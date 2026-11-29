@@ -16,6 +16,13 @@
     alsa-utils
     wayland-utils
     wl-clipboard
+    (texlive.withPackages (ps: with ps; [
+      scheme-medium
+      collection-langpolish
+      collection-latexextra
+      collection-fontsrecommended
+      biber
+    ]))
 
     #(ocrmypdf.override {
     #  tesseract = tesseract.override {
