@@ -21,6 +21,8 @@
       collection-langpolish
       collection-latexextra
       collection-fontsrecommended
+      newtx
+      fontaxes
       biber
     ]))
 
