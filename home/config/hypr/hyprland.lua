@@ -1,0 +1,296 @@
+-- ============================================================
+-- Hyprland — Catppuccin Mocha (Lua config)
+-- ============================================================
+
+-- ---------- Monitors (base fallback) ----------
+-- Used until hyprmoncfg applies a saved layout (loaded at the end of this file).
+
+-- eDP-1 — main display
+hl.monitor({
+    output   = "eDP-1",
+    mode     = "preferred",
+    position = "auto",
+    scale    = 1.2,
+})
+
+-- Lenovo — optional, independent, positioned to the right
+hl.monitor({
+    output   = "desc:Lenovo Group Limited T24m-29 V90CA7RF",
+    mode     = "1920x1080@60",
+    position = "auto-center-right",
+    scale    = 1.0,
+})
+
+-- Fallback — mirror the main display for any unknown output (e.g. HDMI projector)
+hl.monitor({
+    output   = "",
+    mode     = "preferred",
+    position = "auto",
+    scale    = 1.0,
+    mirror   = "eDP-1",
+})
+
+-- Workaround for mirror rendering artifacts: disable damage tracking whenever
+-- any monitor is mirroring, and restore default (2) when mirroring ends.
+local function sync_mirror_damage_tracking()
+    local has_mirror = false
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        if m.is_mirror then
+            has_mirror = true
+            break
+        end
+    end
+
+    hl.config({
+        debug = {
+            damage_tracking = has_mirror and 0 or 2,
+        },
+    })
+end
+
+hl.on("hyprland.start", sync_mirror_damage_tracking)
+hl.on("config.reloaded", sync_mirror_damage_tracking)
+hl.on("monitor.added", sync_mirror_damage_tracking)
+hl.on("monitor.removed", sync_mirror_damage_tracking)
+hl.on("monitor.layout_changed", sync_mirror_damage_tracking)
+
+
+-- ---------- Environment ----------
+
+hl.env("XCURSOR_THEME", "catppuccin-mocha-dark-cursors")
+hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_SIZE", "24")
+hl.env("TZDIR", "/etc/zoneinfo")
+
+
+-- ---------- General / Layout / Decoration / Input ----------
+
+hl.config({
+    general = {
+        gaps_in     = 5,
+        gaps_out    = 10,
+        border_size = 2,
+
+        col = {
+            active_border   = { colors = { "rgba(cba6f7ee)", "rgba(89b4faee)" }, angle = 45 },
+            inactive_border = "rgba(45475aaa)",
+        },
+
+        layout        = "dwindle",
+        allow_tearing = false,
+    },
+
+    xwayland = {
+        force_zero_scaling = true,
+    },
+
+    dwindle = {
+        preserve_split = true,
+    },
+
+    misc = {
+        disable_hyprland_logo    = true,
+        disable_splash_rendering = true,
+    },
+
+    decoration = {
+        rounding = 8,
+
+        blur = {
+            enabled           = true,
+            size              = 8,
+            passes            = 3,
+            new_optimizations = true,
+        },
+    },
+
+    animations = {
+        enabled = true,
+    },
+
+    input = {
+        kb_layout          = "pl",
+        follow_mouse       = 1,
+        numlock_by_default = true,
+
+        touchpad = {
+            natural_scroll = true,
+        },
+    },
+})
+
+
+-- ---------- Rules ----------
+
+hl.layer_rule({
+    name  = "waybar-blur",
+    match = { namespace = "waybar" },
+    blur  = true,
+})
+
+hl.window_rule({
+    name    = "xwayland-no-blur",
+    match   = { xwayland = true },
+    no_blur = true,
+})
+
+
+-- ---------- Animations ----------
+
+hl.curve("macos",      { type = "bezier", points = { { 0.22, 1.0 }, { 0.36, 1.0 } } })
+hl.curve("macosOut",   { type = "bezier", points = { { 0.16, 1.0 }, { 0.3,  1.0 } } })
+hl.curve("macosInOut", { type = "bezier", points = { { 0.4,  0.0 }, { 0.2,  1.0 } } })
+
+-- Windows
+hl.animation({ leaf = "windows",    enabled = true, speed = 6, bezier = "macos" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 6, bezier = "macosOut" })
+
+-- UI
+hl.animation({ leaf = "border",     enabled = true, speed = 6, bezier = "macos" })
+hl.animation({ leaf = "fade",       enabled = true, speed = 6, bezier = "macosOut" })
+
+-- Workspaces
+hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "macosInOut" })
+
+
+-- ---------- Devices ----------
+
+hl.device({
+    name          = "tpps/2-elan-trackpoint",
+    sensitivity   = -0.2,
+    scroll_factor = 0.5,
+})
+
+
+-- ---------- Keybinds ----------
+
+local mainMod = "SUPER"
+
+-- Terminal
+hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("foot"))
+
+-- Close window
+hl.bind(mainMod .. " + Q", hl.dsp.window.close())
+
+-- Fullscreen
+hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
+
+-- Toggle floating
+hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+
+-- Reload config
+hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload"))
+
+-- Exit Hyprland
+hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.exec_cmd("wlogout"))
+
+-- Lock Hyprland
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
+
+-- Fuzzel
+hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("fuzzel"))
+
+-- Toggle split
+hl.bind(mainMod .. " + P", hl.dsp.layout("togglesplit"))
+
+
+-- ---------- Focus ----------
+
+hl.bind(mainMod .. " + Left",  hl.dsp.focus({ direction = "left" }))
+hl.bind(mainMod .. " + Right", hl.dsp.focus({ direction = "right" }))
+hl.bind(mainMod .. " + Up",    hl.dsp.focus({ direction = "up" }))
+hl.bind(mainMod .. " + Down",  hl.dsp.focus({ direction = "down" }))
+
+
+-- ---------- Move windows ----------
+
+hl.bind(mainMod .. " + SHIFT + Left",  hl.dsp.window.move({ direction = "left" }))
+hl.bind(mainMod .. " + SHIFT + Right", hl.dsp.window.move({ direction = "right" }))
+hl.bind(mainMod .. " + SHIFT + Up",    hl.dsp.window.move({ direction = "up" }))
+hl.bind(mainMod .. " + SHIFT + Down",  hl.dsp.window.move({ direction = "down" }))
+
+
+-- ---------- Resize windows ----------
+
+hl.bind(mainMod .. " + CTRL + Left",  hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true })
+hl.bind(mainMod .. " + CTRL + Right", hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeating = true })
+hl.bind(mainMod .. " + CTRL + Up",    hl.dsp.window.resize({ x = 0,   y = -40, relative = true }), { repeating = true })
+hl.bind(mainMod .. " + CTRL + Down",  hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true })
+
+
+-- ---------- Workspaces ----------
+
+for i = 1, 9 do
+    hl.bind(mainMod .. " + " .. i,         hl.dsp.focus({ workspace = i }))
+    hl.bind(mainMod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+end
+
+
+-- ---------- Mouse ----------
+
+hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
+hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+
+-- ---------- Brightness ----------
+
+hl.bind(
+    "XF86MonBrightnessUp",
+    hl.dsp.exec_cmd([[brightnessctl set 5%+ && notify-send -h string:x-canonical-private-synchronous:brightness -h int:value:$(brightnessctl -m | cut -d, -f4 | tr -d '%') "Brightness"]]),
+    { locked = true, repeating = true }
+)
+hl.bind(
+    "XF86MonBrightnessDown",
+    hl.dsp.exec_cmd([[brightnessctl set 5%- && notify-send -h string:x-canonical-private-synchronous:brightness -h int:value:$(brightnessctl -m | cut -d, -f4 | tr -d '%') "Brightness"]]),
+    { locked = true, repeating = true }
+)
+
+
+-- ---------- Audio ----------
+
+hl.bind(
+    "XF86AudioRaiseVolume",
+    hl.dsp.exec_cmd([[wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ && notify-send -h string:x-canonical-private-synchronous:volume -h int:value:$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{printf "%.0f", $2 * 100}') "Volume"]]),
+    { locked = true, repeating = true }
+)
+hl.bind(
+    "XF86AudioLowerVolume",
+    hl.dsp.exec_cmd([[wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && notify-send -h string:x-canonical-private-synchronous:volume -h int:value:$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{printf "%.0f", $2 * 100}') "Volume"]]),
+    { locked = true, repeating = true }
+)
+
+hl.bind(
+    "XF86AudioMute",
+    hl.dsp.exec_cmd([[wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && notify-send -h string:x-canonical-private-synchronous:volume "Volume"]]),
+    { locked = true }
+)
+hl.bind(
+    "XF86AudioMicMute",
+    hl.dsp.exec_cmd([[wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && notify-send -h string:x-canonical-private-synchronous:mic "Microphone"]]),
+    { locked = true }
+)
+
+
+-- ---------- Media ----------
+
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"),       { locked = true })
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+
+
+-- ---------- Screenshots ----------
+
+hl.bind("Print",             hl.dsp.exec_cmd("hyprshot -m output --clipboard-only"))
+hl.bind("ALT + Print",       hl.dsp.exec_cmd("hyprshot -m window --clipboard-only"))
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("hyprshot -m region --raw | swappy -f -"))
+
+
+-- ---------- Dynamic Monitors (hyprmoncfg) ----------
+-- Loaded last so saved hyprmoncfg profiles override the fallback rules above.
+
+local hyprmoncfg_monitors = os.getenv("HOME") .. "/.config/hypr/hyprmoncfg-monitors.lua"
+local f = io.open(hyprmoncfg_monitors, "r")
+if f then
+    f:close()
+    dofile(hyprmoncfg_monitors)
+end

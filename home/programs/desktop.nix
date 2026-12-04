@@ -20,6 +20,7 @@
     hypridle
     hyprlock
     hyprpaper
+    hyprmoncfg
     brightnessctl
 
     # Terminal

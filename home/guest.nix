@@ -3,7 +3,6 @@
 {
   imports = [
     ./programs/desktop.nix
-    ./programs/hyprdynamicmonitors.nix
     ./services/desktop.nix
   ];
 
@@ -76,8 +75,8 @@
     "hypr/hypridle.conf".source =
       ./config/hypr/hypridle.conf;
 
-    "hypr/hyprland.conf".source =
-      ./config/hypr/hyprland.conf;
+    "hypr/hyprland.lua".source =
+      ./config/hypr/hyprland.lua;
 
     "hypr/hyprlock.conf".source =
       ./config/hypr/hyprlock.conf;

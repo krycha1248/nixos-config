@@ -1,4 +1,4 @@
-{ config, lib, pkgs, hyprdynamicmonitors, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   systemd.user.services.waybar = {
@@ -91,17 +91,17 @@
     };
   };
 
-  systemd.user.services.hyprdynamicmonitors = {
+  systemd.user.services.hyprmoncfgd = {
     Unit = {
-      Description = "Hyprdynamicmonitors";
+      Description = "Hyprmoncfg automatic monitor profile switcher daemon";
       PartOf = [ "graphical-session.target" ];
       After = [ "graphical-session.target" ];
     };
 
     Service = {
-      ExecStart = "${hyprdynamicmonitors.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/hyprdynamicmonitors run";
+      ExecStart = "${pkgs.hyprmoncfg}/bin/hyprmoncfgd";
       Restart = "on-failure";
-      RestartSec = 2;
+      RestartSec = 3;
     };
 
     Install = {

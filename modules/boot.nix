@@ -1,7 +1,7 @@
 { pkgs, unstable, ... }:
 
 {
-  boot.kernelPackages = unstable.linuxPackages_zen;
+  boot.kernelPackages = pkgs.linuxPackages_zen;
 
   boot.loader.systemd-boot.enable = false;
 
@@ -28,7 +28,7 @@
   };
 
   boot.consoleLogLevel = 0;
-  boot.initrd.verbose = false;
+  #boot.initrd.verbose = false;
 
   boot.kernelParams = [
     "quiet"

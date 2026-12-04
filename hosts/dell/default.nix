@@ -74,7 +74,9 @@
 
   security.pam.services = {
     sudo.fprintAuth = true;
-    login.fprintAuth = true;
+    # greetd includes login via `auth substack login`, so fprintAuth must be
+    # disabled on login as well to avoid fingerprint prompts at the login manager.
+    login.fprintAuth = false;
     polkit-1.fprintAuth = true;
     greetd.fprintAuth = false;
     hyprlock.fprintAuth = true;
