@@ -93,6 +93,10 @@ hl.config({
         disable_splash_rendering = true,
     },
 
+    render = {
+        cm_enabled = false,
+    },
+
     decoration = {
         rounding = 8,
 
@@ -132,6 +136,22 @@ hl.window_rule({
     name    = "xwayland-no-blur",
     match   = { xwayland = true },
     no_blur = true,
+})
+
+hl.window_rule({
+    name            = "bitwarden-chrome-ext-class",
+    match           = { class = "^chrome-nngceckbapebfimnlniiiahkandclblb-.*$" },
+    float           = true,
+    center          = true,
+    persistent_size = true,
+})
+
+hl.window_rule({
+    name            = "bitwarden-chrome-ext-title",
+    match           = { initial_title = "^(.*_crx_nngceckbapebfimnlniiiahkandclblb.*|Extension: \\(Bitwarden.*)$" },
+    float           = true,
+    center          = true,
+    persistent_size = true,
 })
 
 
