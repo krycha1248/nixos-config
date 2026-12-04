@@ -104,6 +104,11 @@
 
     "mako/config".source =
       ./config/mako/config;
+
+    "Thunar/uca.xml" = {
+      source = ./config/Thunar/uca.xml;
+      force = true;
+    };
   };
 
   home.activation.reloadHyprland =
