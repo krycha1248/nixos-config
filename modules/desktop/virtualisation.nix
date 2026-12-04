@@ -16,7 +16,7 @@
   nixpkgs.overlays = [
     (final: prev: {
       virtualbox = prev.virtualbox.overrideAttrs (oldAttrs: {
-        nativeBuildInputs = (oldAttrs.nativeBuildInputs or []) ++ [ pkgs.makeBinaryWrapper ];
+        nativeBuildInputs = (oldAttrs.nativeBuildInputs or []) ++ [ final.makeBinaryWrapper ];
         postFixup = (oldAttrs.postFixup or "") + ''
           wrapProgram $out/bin/VirtualBox --set QT_SCALE_FACTOR 1.5
         '';

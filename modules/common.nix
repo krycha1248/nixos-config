@@ -7,6 +7,7 @@
 
   imports = [
     ./desktop/hyprland.nix
+    ./desktop/audio.nix
     ./desktop/graphics.nix
     ./desktop/gaming.nix
     ./desktop/hardware.nix
@@ -16,7 +17,6 @@
     ./desktop/thunar.nix
     ./desktop/obs.nix
     ./desktop/virtualisation.nix
-    ./desktop/android.nix
     ./system-packages.nix
     ./boot.nix
     ./networking.nix

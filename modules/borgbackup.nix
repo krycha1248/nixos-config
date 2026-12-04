@@ -53,6 +53,7 @@ in
       "re:^home/krystian/Android(/|$)"
       "re:(^|/)\\.android/(avd|cache|build-cache)(/|$)"
       "re:(^|/)\\.local/share/docker(/|$)"
+      "re:(^|/)\\.local/share/bottles(/|$)"
 
       # Dev artifacts
       "re:(^|/)node_modules(/|$)"
@@ -61,9 +62,10 @@ in
       "re:(^|/)\\.dotnet(/|$)"
       "re:(^|/)\\.local/share/pnpm/store(/|$)"
 
-      # Electron app caches (Chrome, VSCode, Discord, Teams...)
+      # Electron app caches (Chrome, VSCode, Cursor, Discord, Teams...)
       "re:(^|/)(Cache|Code Cache|GPUCache|GPUCacheData|ShaderCache|GrShaderCache|DawnGraphiteCache|DawnWebGPUCache|Shared Dictionary)(/|$)"
       "re:(^|/)\\.config/Code/(CachedExtensionVSIXs|CachedData)(/|$)"
+      "re:(^|/)\\.config/Cursor/(CachedExtensionVSIXs|CachedData)(/|$)"
       "re:(^|/)google-chrome/Default/Extensions(/|$)"
       "re:(^|/)google-chrome/.*/Service Worker/CacheStorage(/|$)"
       "re:(^|/)google-chrome/extensions_crx_cache(/|$)"

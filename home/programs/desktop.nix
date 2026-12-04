@@ -7,7 +7,6 @@
     poweralertd
     fuzzel
     waybar
-    swaybg
     mako
     hyprshot
     swappy

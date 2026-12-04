@@ -161,8 +161,6 @@
     },
 
     "battery": {
-        "bat": "BAT0",
-        "adapter": "AC",
         "interval": 5,
 
         "states": {
