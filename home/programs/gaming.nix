@@ -1,7 +1,7 @@
-{ pkgs, unstable, ... }:
+{ pkgs, ... }:
 
 {
   home.packages = [
-    (unstable.bottles.override { removeWarningPopup = true; })
+    (pkgs.bottles.override { removeWarningPopup = true; })
   ];
 }
