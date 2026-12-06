@@ -3,6 +3,15 @@
   ...
 }:
 let
+  cursorTheme = "catppuccin-mocha-dark-cursors";
+  cursorSize = 24;
+
+  sddmKcmInputRc = pkgs.writeText "sddm-kcminputrc" ''
+    [Mouse]
+    cursorTheme=${cursorTheme}
+    cursorSize=${toString cursorSize}
+  '';
+
   wallpapersDir = ../../home/config/wallpapers;
   wallpaperFiles = builtins.sort builtins.lessThan (
     builtins.filter
@@ -599,12 +608,28 @@ in
       extraPackages = [
         sddmTheme
       ];
-      settings.Theme = {
-        CursorTheme = "catppuccin-mocha-dark-cursors";
-        CursorSize = 24;
+      settings = {
+        General = {
+          GreeterEnvironment = "QT_WAYLAND_SHELL_INTEGRATION=layer-shell,XCURSOR_THEME=${cursorTheme},XCURSOR_SIZE=${toString cursorSize},XCURSOR_PATH=/run/current-system/sw/share/icons";
+        };
+        Theme = {
+          CursorTheme = cursorTheme;
+          CursorSize = cursorSize;
+        };
       };
     };
   };
+
+  systemd.services.display-manager.environment = {
+    XCURSOR_THEME = cursorTheme;
+    XCURSOR_SIZE = toString cursorSize;
+    XCURSOR_PATH = "/run/current-system/sw/share/icons";
+  };
+
+  systemd.tmpfiles.rules = [
+    "d /var/lib/sddm/.config 0755 sddm sddm -"
+    "L+ /var/lib/sddm/.config/kcminputrc - - - - ${sddmKcmInputRc}"
+  ];
 
   environment.systemPackages = [
     sddmTheme
