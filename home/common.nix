@@ -87,8 +87,8 @@
     "hypr/hyprpaper.conf".source =
       ./config/hypr/hyprpaper.conf;
 
-    "hypr/wallpaper.png".source =
-      ./config/hypr/wallpaper.png;
+    "hypr/wallpaper2.jpg".source =
+      ./config/hypr/wallpaper2.jpg;
 
     "quickshell/shell.qml".source =
       ./config/quickshell/shell.qml;
