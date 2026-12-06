@@ -6,17 +6,17 @@
 }
 
 window {
-    background-color: rgba(17, 17, 27, 0.94);
+    background-color: alpha(@surface, 0.94);
 }
 
 button {
-    background-color: #1e1e2e;
+    background-color: @surface_container;
 
     background-repeat: no-repeat;
     background-position: center;
     background-size: 46px;
 
-    border: 2px solid #313244;
+    border: 2px solid @outline_variant;
     border-radius: 24px;
 
     margin: 12px;
@@ -41,72 +41,48 @@ button:focus {
 
 /* LOCK */
 
-#lock {
-    background-image: url("icons/lock_white.png");
-}
-
 #lock:hover,
 #lock:focus {
-    background-color: rgba(137, 180, 250, 0.14);
-    border-color: #89b4fa;
+    background-color: alpha(@primary, 0.16);
+    border-color: @primary;
 }
 
 /* SUSPEND */
 
-#suspend {
-    background-image: url("icons/suspend_white.png");
-}
-
 #suspend:hover,
 #suspend:focus {
-    background-color: rgba(203, 166, 247, 0.14);
-    border-color: #cba6f7;
+    background-color: alpha(@secondary, 0.16);
+    border-color: @secondary;
 }
 
 /* HIBERNATE */
 
-#hibernate {
-    background-image: url("icons/hibernate_white.png");
-}
-
 #hibernate:hover,
 #hibernate:focus {
-    background-color: rgba(203, 166, 247, 0.14);
-    border-color: #cba6f7;
+    background-color: alpha(@secondary, 0.16);
+    border-color: @secondary;
 }
 
 /* LOGOUT */
 
-#logout {
-    background-image: url("icons/logout_white.png");
-}
-
 #logout:hover,
 #logout:focus {
-    background-color: rgba(245, 194, 231, 0.14);
-    border-color: #f5c2e7;
+    background-color: alpha(@tertiary, 0.16);
+    border-color: @tertiary;
 }
 
 /* REBOOT */
 
-#reboot {
-    background-image: url("icons/reboot_white.png");
-}
-
 #reboot:hover,
 #reboot:focus {
-    background-color: rgba(249, 226, 175, 0.14);
-    border-color: #f9e2af;
+    background-color: alpha(@tertiary, 0.16);
+    border-color: @tertiary;
 }
 
 /* SHUTDOWN */
 
-#shutdown {
-    background-image: url("icons/shutdown_white.png");
-}
-
 #shutdown:hover,
 #shutdown:focus {
-    background-color: rgba(243, 139, 168, 0.14);
-    border-color: #f38ba8;
+    background-color: alpha(@error, 0.16);
+    border-color: @error;
 }

@@ -4,6 +4,7 @@
   home.packages = with pkgs; [
     # Wayland
     quickshell
+    matugen
     poweralertd
     fuzzel
     waybar

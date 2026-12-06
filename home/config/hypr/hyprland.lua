@@ -59,8 +59,28 @@ hl.on("monitor.layout_changed", sync_mirror_damage_tracking)
 
 hl.env("XCURSOR_THEME", "catppuccin-mocha-dark-cursors")
 hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_THEME", "catppuccin-mocha-dark-cursors")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("TZDIR", "/etc/zoneinfo")
+
+
+-- ---------- Dynamic Theme (matugen) ----------
+
+local theme = {
+    primary         = "4ae583",
+    tertiary        = "22c7b8",
+    outline_variant = "2a4244",
+}
+
+local matugen_file = os.getenv("HOME") .. "/.cache/matugen/hyprland.lua"
+local mf = io.open(matugen_file, "r")
+if mf then
+    mf:close()
+    local ok, loaded = pcall(dofile, matugen_file)
+    if ok and type(loaded) == "table" then
+        theme = loaded
+    end
+end
 
 
 -- ---------- General / Layout / Decoration / Input ----------
@@ -72,8 +92,8 @@ hl.config({
         border_size = 2,
 
         col = {
-            active_border   = { colors = { "rgba(cba6f7ee)", "rgba(89b4faee)" }, angle = 45 },
-            inactive_border = "rgba(45475aaa)",
+            active_border   = { colors = { "rgba(" .. theme.primary .. "ee)", "rgba(" .. theme.tertiary .. "ee)" }, angle = 45 },
+            inactive_border = "rgba(" .. theme.outline_variant .. "aa)",
         },
 
         layout        = "dwindle",
@@ -91,6 +111,7 @@ hl.config({
     misc = {
         disable_hyprland_logo    = true,
         disable_splash_rendering = true,
+        background_color         = "0x000000",
     },
 
     render = {
@@ -160,8 +181,12 @@ hl.animation({ leaf = "windows",    enabled = true, speed = 6, bezier = "macos" 
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 6, bezier = "macosOut" })
 
 -- UI
-hl.animation({ leaf = "border",     enabled = true, speed = 6, bezier = "macos" })
-hl.animation({ leaf = "fade",       enabled = true, speed = 6, bezier = "macosOut" })
+hl.animation({ leaf = "border",        enabled = true, speed = 6, bezier = "macos" })
+hl.animation({ leaf = "fade",          enabled = true, speed = 6, bezier = "macosOut" })
+hl.animation({ leaf = "layersIn",      enabled = true, speed = 5, bezier = "macos",    style = "fade" })
+hl.animation({ leaf = "layersOut",     enabled = true, speed = 4, bezier = "macosOut", style = "fade" })
+hl.animation({ leaf = "fadeLayersIn",  enabled = true, speed = 5, bezier = "macos" })
+hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 4, bezier = "macosOut" })
 
 -- Workspaces
 hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "macosInOut" })
@@ -203,6 +228,9 @@ hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
 
 -- Fuzzel
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("fuzzel"))
+
+-- Wallpaper & theme picker
+hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("set-wallpaper"))
 
 -- Toggle split
 hl.bind(mainMod .. " + P", hl.dsp.layout("togglesplit"))

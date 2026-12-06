@@ -8,8 +8,8 @@
    ========================= */
 
 window#waybar {
-  background: transparent;
-  background-color: transparent;
+  background: @bar_bg;
+  background-color: @bar_bg;
   background-image: none;
   box-shadow: none;
   border: none;
@@ -26,14 +26,15 @@ window#waybar {
    ========================= */
 
 tooltip {
-  background: #181825;
-  border: 1px solid #313244;
+  background: @surface_container;
+  border: 1px solid @outline_variant;
   border-radius: 8px;
   padding: 4px 8px;
 }
 
 tooltip label {
-  color: #cdd6f4;
+  color: @on_surface;
+  text-shadow: none;
 }
 
 /* =========================
@@ -49,8 +50,9 @@ tooltip label {
   min-width: 20px;
   padding: 0 6px;
 
-  color: #585b70;
+  color: @bar_fg_muted;
   background: transparent;
+  text-shadow: 0 1px 2px @bar_shadow;
 
   border: none;
   border-radius: 6px;
@@ -61,13 +63,13 @@ tooltip label {
 }
 
 #workspaces button.active {
-  color: #cdd6f4;
+  color: @bar_fg;
   background: transparent;
 }
 
 #workspaces button:hover {
-  color: #cdd6f4;
-  background: rgba(205, 214, 244, 0.12);
+  color: @bar_fg;
+  background: alpha(@bar_fg, 0.14);
 }
 
 /* =========================
@@ -76,7 +78,8 @@ tooltip label {
 
 #window {
   margin-left: 4px;
-  color: #cdd6f4;
+  color: @bar_fg;
+  text-shadow: 0 1px 2px @bar_shadow;
 }
 
 /* =========================
@@ -87,8 +90,9 @@ tooltip label {
   margin: 0;
   padding: 0 10px;
 
-  color: #cdd6f4;
+  color: @bar_fg;
   font-weight: bold;
+  text-shadow: 0 1px 2px @bar_shadow;
 }
 
 /* =========================
@@ -106,6 +110,7 @@ tooltip label {
 #battery {
   margin: 0 2px;
   padding: 0 7px;
+  text-shadow: 0 1px 2px @bar_shadow;
 }
 
 /* =========================
@@ -113,7 +118,7 @@ tooltip label {
    ========================= */
 
 #cpu {
-  color: #89b4fa;
+  color: @bar_primary;
 }
 
 /* =========================
@@ -121,7 +126,7 @@ tooltip label {
    ========================= */
 
 #memory {
-  color: #cba6f7;
+  color: @bar_tertiary;
 }
 
 /* =========================
@@ -129,7 +134,7 @@ tooltip label {
    ========================= */
 
 #temperature {
-  color: #f9e2af;
+  color: @bar_secondary;
 }
 
 /* =========================
@@ -137,7 +142,7 @@ tooltip label {
    ========================= */
 
 #network {
-  color: #89dceb;
+  color: @bar_tertiary;
 }
 
 /* =========================
@@ -145,7 +150,7 @@ tooltip label {
    ========================= */
 
 #bluetooth {
-  color: #89b4fa;
+  color: @bar_secondary;
 }
 
 /* =========================
@@ -153,11 +158,11 @@ tooltip label {
    ========================= */
 
 #pulseaudio {
-  color: #a6e3a1;
+  color: @bar_primary;
 }
 
 #pulseaudio.microphone {
-  color: #f5c2e7;
+  color: @bar_fg_muted;
 }
 
 /* =========================
@@ -165,7 +170,7 @@ tooltip label {
    ========================= */
 
 #backlight {
-  color: #f9e2af;
+  color: @bar_secondary;
 }
 
 /* =========================
@@ -173,20 +178,20 @@ tooltip label {
    ========================= */
 
 #battery {
-  color: #a6e3a1;
+  color: @bar_primary;
 }
 
 #battery.warning {
-  color: #f9e2af;
+  color: @bar_tertiary;
 }
 
 #battery.critical {
-  color: #f38ba8;
+  color: @bar_error;
 }
 
 #battery.charging,
 #battery.plugged {
-  color: #a6e3a1;
+  color: @bar_primary;
 }
 
 /* =========================
@@ -207,10 +212,10 @@ menu {
   font-family: "Inter", sans-serif;
   font-size: 14px;
 
-  background: #181825;
-  color: #cdd6f4;
+  background: @surface_container;
+  color: @on_surface;
 
-  border: 1px solid #313244;
+  border: 1px solid @outline_variant;
   border-radius: 8px;
   padding: 4px;
 }
@@ -219,22 +224,23 @@ menuitem {
   font-family: "Inter", sans-serif;
   font-size: 14px;
 
-  color: #cdd6f4;
+  color: @on_surface;
   padding: 6px 10px;
   border-radius: 6px;
 }
 
 menuitem:hover {
-  background: #313244;
-  color: #ffffff;
+  background: @surface_container_high;
+  color: @primary;
 }
 
 menuitem:disabled {
-  color: #585b70;
+  color: @outline;
 }
 
 menuitem label {
   font-family: "Inter", sans-serif;
   font-size: 14px;
   color: inherit;
+  text-shadow: none;
 }

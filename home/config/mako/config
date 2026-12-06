@@ -16,10 +16,10 @@ max-icon-size=48
 
 background-color=#181825ee
 text-color=#cdd6f4ff
-border-color=#89b4faff
+border-color=#4ae583ee
+include=~/.cache/matugen/mako.conf
 
 [urgency=high]
-border-color=#f38ba8ff
 default-timeout=0
 
 [urgency=low]

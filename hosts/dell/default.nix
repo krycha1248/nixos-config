@@ -67,6 +67,22 @@
     };
   };
 
+  # Prevent USB autosuspend from wedging the Broadcom ControlVault 3 sensor.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0a5c", ATTR{idProduct}=="5843", ATTR{power/control}="on"
+  '';
+
+  # Allow fprintd verify for processes spawned from systemd --user (such as
+  # hyprlock launched by hypridle.service), which run outside the active
+  # logind seat scope and otherwise fail Polkit's allow_active check.
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (action.id == "net.reactivated.fprint.device.verify" && subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+      }
+    });
+  '';
+
 
   # ------------------------------------------------------------
   # Fingerprint authentication
@@ -74,11 +90,13 @@
 
   security.pam.services = {
     sudo.fprintAuth = true;
-    # greetd includes login via `auth substack login`, so fprintAuth must be
+    # sddm includes login via `auth substack login`, so fprintAuth must be
     # disabled on login as well to avoid fingerprint prompts at the login manager.
     login.fprintAuth = false;
     polkit-1.fprintAuth = true;
-    greetd.fprintAuth = false;
-    hyprlock.fprintAuth = true;
+    sddm.fprintAuth = false;
+    # hyprlock handles fprintd natively via `auth.fingerprint` in hyprlock.conf;
+    # enabling pam_fprintd here causes both to fight over Claim() on the sensor.
+    hyprlock.fprintAuth = false;
   };
 }

@@ -1,0 +1,46 @@
+[config]
+reload_apps = false
+
+[templates.hyprland]
+input_path = '~/.config/matugen/templates/hyprland.lua'
+output_path = '~/.cache/matugen/hyprland.lua'
+
+[templates.waybar]
+input_path = '~/.config/matugen/templates/waybar.css'
+output_path = '~/.cache/matugen/waybar.css'
+
+[templates.waybar_clock]
+input_path = '~/.config/matugen/templates/waybar-clock.jsonc'
+output_path = '~/.cache/matugen/waybar-clock.jsonc'
+
+[templates.fuzzel]
+input_path = '~/.config/matugen/templates/fuzzel.ini'
+output_path = '~/.cache/matugen/fuzzel.ini'
+
+[templates.mako]
+input_path = '~/.config/matugen/templates/mako.conf'
+output_path = '~/.cache/matugen/mako.conf'
+
+[templates.foot]
+input_path = '~/.config/matugen/templates/foot.ini'
+output_path = '~/.cache/matugen/foot.ini'
+
+[templates.hyprlock]
+input_path = '~/.config/matugen/templates/hyprlock.conf'
+output_path = '~/.cache/matugen/hyprlock.conf'
+
+[templates.wlogout]
+input_path = '~/.config/matugen/templates/wlogout.css'
+output_path = '~/.cache/matugen/wlogout.css'
+
+[templates.quickshell]
+input_path = '~/.config/matugen/templates/quickshell.json'
+output_path = '~/.cache/matugen/quickshell.json'
+
+[templates.gtk]
+input_path = '~/.config/matugen/templates/gtk.css'
+output_path = '~/.cache/matugen/gtk.css'
+
+[templates.folders]
+input_path = '~/.config/matugen/templates/folder-colors.env'
+output_path = '~/.cache/matugen/folder-colors.env'

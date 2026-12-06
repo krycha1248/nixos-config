@@ -4,6 +4,7 @@
   boot.kernelPackages = pkgs.linuxPackages_zen;
 
   boot.loader.systemd-boot.enable = false;
+  boot.loader.timeout = 5;
 
   boot.lanzaboote = {
     enable = true;
@@ -28,15 +29,17 @@
   };
 
   boot.consoleLogLevel = 0;
-  #boot.initrd.verbose = false;
 
   boot.kernelParams = [
     "quiet"
     "splash"
+    "vt.global_cursor_default=0"
     "systemd.show_status=false"
     "rd.systemd.show_status=false"
     "udev.log_level=0"
     "rd.udev.log_level=0"
+    "udev.log_priority=3"
+    "rd.udev.log_priority=3"
   ];
 
   services.logind.settings.Login = {

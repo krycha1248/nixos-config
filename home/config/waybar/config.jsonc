@@ -3,6 +3,10 @@
     "position": "top",
     "height": 32,
     "spacing": 0,
+    "reload_style_on_change": true,
+    "include": [
+        "__WAYBAR_CLOCK_JSON__"
+    ],
 
     "modules-left": [
         "hyprland/workspaces",
@@ -39,25 +43,6 @@
         "format": "{}",
         "max-length": 60,
         "separate-outputs": true
-    },
-
-    "clock": {
-        "format": "  {:%H:%M}",
-        "format-alt": "  {:%d.%m.%Y}",
-        "tooltip-format": "<tt>{calendar}</tt>",
-        "calendar": {
-            "mode": "month",
-            "mode-mon-col": 3,
-            "weeks-pos": "right",
-            "on-scroll": 1,
-            "format": {
-                "months": "<span color='#89b4fa'><b>{}</b></span>",
-                "days": "<span color='#cdd6f4'>{}</span>",
-                "weeks": "<span color='#a6adc8'>W{}</span>",
-                "weekdays": "<span color='#f5c2e7'>{}</span>",
-                "today": "<span color='#f38ba8'><b><u>{}</u></b></span>"
-            }
-        }
     },
 
     "cpu": {

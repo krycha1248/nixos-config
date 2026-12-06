@@ -74,6 +74,7 @@ in
 
       # Misc regenerable files
       "re:(^|/)\\.zcompdump[^/]*$"
+      "re:^home/krystian/\\.local/share/icons/Papirus-Matugen(/|$)"
     ];
 
     repo = "ssh://${borgUser}@${borgHost}:${borgPort}/srv/borg/${host}";
