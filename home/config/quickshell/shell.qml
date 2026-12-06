@@ -44,7 +44,7 @@ ShellRoot {
                 anchors {
                     horizontalCenter: parent.horizontalCenter
                     top: parent.top
-                    topMargin: root.height * 0.10
+                    topMargin: root.height * 0.14
                 }
 
                 text: Qt.formatTime(shell.now, "HH:mm:ss")
@@ -53,7 +53,7 @@ ShellRoot {
 
                 font {
                     family: "CodeNewRoman Nerd Font Mono"
-                    pixelSize: root.height * 0.09
+                    pixelSize: root.height * 0.11
                     weight: Font.Normal
                 }
 
@@ -72,7 +72,7 @@ ShellRoot {
 
                     font {
                         family: "Inter"
-                        pixelSize: root.height * 0.022
+                        pixelSize: root.height * 0.027
                         weight: Font.Normal
                     }
                 }
