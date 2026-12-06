@@ -57,14 +57,17 @@ let
         width: Screen.width
         height: Screen.height
 
-        // Palette matching ~/.cache/matugen/hyprlock.conf (wallpaper3.jpg)
-        readonly property color colPrimary: "#a3d398"
-        readonly property color colPrimaryOutline: "#88a3d398"
-        readonly property color colSecondary: "#baccb3"
-        readonly property color colSurfaceInner: "#8c10140f"
-        readonly property color colOnSurface: "#e0e4da"
-        readonly property color colOnSurfaceVariant: "#c2c8bc"
-        readonly property color colError: "#ffb4ab"
+        // Neutral monochrome frosted-glass palette (works with any wallpaper)
+        readonly property color colPrimary: "#f2f2f2"
+        readonly property color colPrimaryOutline: "#66ffffff"
+        readonly property color colSubtleOutline: "#33ffffff"
+        readonly property color colSecondary: "#b3ffffff"
+        readonly property color colSurfaceInner: "#78121212"
+        readonly property color colSurfaceHover: "#a6121212"
+        readonly property color colSurfaceSubtle: "#44121212"
+        readonly property color colOnSurface: "#f2f2f2"
+        readonly property color colOnSurfaceVariant: "#b8b8b8"
+        readonly property color colError: "#ff8a80"
 
         property string currentUser: userModel.lastUser !== "" ? userModel.lastUser : "krystian"
         property int currentSessionIndex: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
@@ -311,7 +314,7 @@ let
                         height: 30
                         width: userLabel.implicitWidth + 24
                         radius: 15
-                        color: selected ? "#8c10140f" : (userMouse.containsMouse ? "#5510140f" : "transparent")
+                        color: selected ? root.colSurfaceInner : (userMouse.containsMouse ? root.colSurfaceSubtle : "transparent")
                         border.width: selected ? 1 : 0
                         border.color: root.colPrimaryOutline
                         scale: userMouse.pressed ? 0.96 : (userMouse.containsMouse ? 1.03 : 1.0)
@@ -456,9 +459,9 @@ let
                         width: 40
                         height: 40
                         radius: 20
-                        color: btnMouse.containsMouse ? "#b010140f" : root.colSurfaceInner
+                        color: btnMouse.containsMouse ? root.colSurfaceHover : root.colSurfaceInner
                         border.width: 1
-                        border.color: btnMouse.containsMouse ? root.colPrimaryOutline : "#44a3d398"
+                        border.color: btnMouse.containsMouse ? root.colPrimaryOutline : root.colSubtleOutline
                         scale: btnMouse.pressed ? 0.92 : (btnMouse.containsMouse ? 1.06 : 1.0)
 
                         Behavior on border.color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
@@ -497,9 +500,9 @@ let
                 height: 36
                 width: sessionLabel.implicitWidth + 28
                 radius: 18
-                color: sessMouse.containsMouse ? "#b010140f" : root.colSurfaceInner
+                color: sessMouse.containsMouse ? root.colSurfaceHover : root.colSurfaceInner
                 border.width: 1
-                border.color: sessMouse.containsMouse ? root.colPrimaryOutline : "#44a3d398"
+                border.color: sessMouse.containsMouse ? root.colPrimaryOutline : root.colSubtleOutline
                 scale: sessMouse.pressed ? 0.96 : (sessMouse.containsMouse ? 1.03 : 1.0)
 
                 Behavior on border.color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
