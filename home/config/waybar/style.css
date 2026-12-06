@@ -8,7 +8,7 @@
    ========================= */
 
 window#waybar {
-  background: rgba(17, 17, 27, 0.72);
+  background: rgba(17, 17, 27, 0.0);
   border: none;
   border-radius: 0;
 }
