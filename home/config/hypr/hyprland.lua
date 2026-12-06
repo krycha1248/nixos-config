@@ -126,12 +126,6 @@ hl.config({
 
 -- ---------- Rules ----------
 
-hl.layer_rule({
-    name  = "waybar-blur",
-    match = { namespace = "waybar" },
-    blur  = true,
-})
-
 hl.window_rule({
     name    = "xwayland-no-blur",
     match   = { xwayland = true },

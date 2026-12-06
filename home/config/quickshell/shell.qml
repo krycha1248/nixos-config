@@ -3,72 +3,79 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
 
-PanelWindow {
-    id: root
+ShellRoot {
+    id: shell
 
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
+    property date now: new Date()
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: shell.now = new Date()
     }
 
-    color: "transparent"
+    Variants {
+        model: Quickshell.screens
 
-    exclusionMode: ExclusionMode.Ignore
+        PanelWindow {
+            id: root
 
-    WlrLayershell.layer: WlrLayer.Background
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-    Text {
-        id: clock
-
-        anchors {
-            horizontalCenter: parent.horizontalCenter
-            top: parent.top
-            topMargin: root.height * 0.10
-        }
-
-        text: Qt.formatTime(new Date(), "HH:mm:ss")
-
-        color: "#cdd6f4"
-
-        font {
-            family: "CodeNewRoman Nerd Font Mono"
-            pixelSize: root.height * 0.09
-            weight: Font.Normal
-        }
-
-        Text {
-            id: date
+            required property var modelData
+            screen: modelData
 
             anchors {
-                top: parent.bottom
-                horizontalCenter: parent.horizontalCenter
-                topMargin: root.height * 0.01
+                top: true
+                bottom: true
+                left: true
+                right: true
             }
 
-            text: Qt.formatDate(new Date(), "dddd, d MMMM")
+            color: "transparent"
 
-            color: "#a6adc8"
+            exclusionMode: ExclusionMode.Ignore
 
-            font {
-                family: "Inter"
-                pixelSize: root.height * 0.022
-                weight: Font.Normal
-            }
-        }
+            WlrLayershell.layer: WlrLayer.Background
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-        Timer {
-            interval: 1000
-            running: true
-            repeat: true
+            Text {
+                id: clock
 
-            onTriggered: {
-                const now = new Date()
+                anchors {
+                    horizontalCenter: parent.horizontalCenter
+                    top: parent.top
+                    topMargin: root.height * 0.10
+                }
 
-                clock.text = Qt.formatTime(now, "HH:mm:ss")
-                date.text = Qt.formatDate(now, "dddd, d MMMM")
+                text: Qt.formatTime(shell.now, "HH:mm:ss")
+
+                color: "#cdd6f4"
+
+                font {
+                    family: "CodeNewRoman Nerd Font Mono"
+                    pixelSize: root.height * 0.09
+                    weight: Font.Normal
+                }
+
+                Text {
+                    id: date
+
+                    anchors {
+                        top: parent.bottom
+                        horizontalCenter: parent.horizontalCenter
+                        topMargin: root.height * 0.01
+                    }
+
+                    text: Qt.formatDate(shell.now, "dddd, d MMMM")
+
+                    color: "#a6adc8"
+
+                    font {
+                        family: "Inter"
+                        pixelSize: root.height * 0.022
+                        weight: Font.Normal
+                    }
+                }
             }
         }
     }
