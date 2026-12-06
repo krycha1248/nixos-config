@@ -30,6 +30,7 @@ ShellRoot {
     property string pendingPassword: ""
     property bool isChecking: false
     property bool isUnlocking: false
+    property bool animateUnlock: false
     property bool isFailed: false
     property string statusError: ""
     property int shakeCounter: 0
@@ -72,18 +73,32 @@ ShellRoot {
         startFprint()
     }
 
+    function checkMediaAndBlank() {
+        if (isUnlocking || isSuspending || dpmsOff)
+            return
+        if (!mediaCheckProc.running)
+            mediaCheckProc.running = true
+    }
+
     function turnDpmsOff() {
         if (isUnlocking || isSuspending || dpmsOff)
             return
+        // Freeze clock/UI updates first so no frames are queued once outputs power off.
         dpmsOff = true
-        if (!dpmsOffProc.running)
-            dpmsOffProc.running = true
+        dpmsOffDelayTimer.restart()
     }
 
     function turnDpmsOn() {
+        dpmsOffDelayTimer.stop()
+        if (mediaCheckProc.running)
+            mediaCheckProc.running = false
         dpmsOff = false
-        if (!dpmsOnProc.running)
-            dpmsOnProc.running = true
+        now = new Date()
+        Quickshell.execDetached([
+            "/run/current-system/sw/bin/hyprctl",
+            "dispatch",
+            "hl.dsp.dpms({ action = \"on\" })"
+        ])
     }
 
     function onUserActivity() {
@@ -110,20 +125,22 @@ ShellRoot {
     }
 
     function triggerFailure(msg) {
+        const wasDpmsOff = dpmsOff
+        if (!isUnlocking && !isSuspending && wasDpmsOff)
+            turnDpmsOn()
         isFailed = true
         statusError = msg
         passwordText = ""
-        shakeCounter += 1
-        if (!isUnlocking && !isSuspending) {
-            if (dpmsOff)
-                turnDpmsOn()
+        if (!wasDpmsOff)
+            shakeCounter += 1
+        if (!isUnlocking && !isSuspending)
             dpmsTimer.restart()
-        }
     }
 
     function unlockSuccess() {
         if (isUnlocking)
             return
+        const wasDpmsOff = dpmsOff
         isUnlocking = true
         isChecking = false
         isFailed = false
@@ -131,13 +148,30 @@ ShellRoot {
         passwordText = ""
         pendingPassword = ""
         dpmsTimer.stop()
-        turnDpmsOn()
+        dpmsOffDelayTimer.stop()
+        if (mediaCheckProc.running)
+            mediaCheckProc.running = false
         stopFprint()
         if (sleepMonitor.running)
             sleepMonitor.running = false
         if (pam.active)
             pam.abort()
-        unlockFinishTimer.start()
+
+        if (wasDpmsOff) {
+            // Skip fade-out animation while outputs are powered off so Qt's render
+            // thread never blocks waiting for wl_surface.frame before unlocking.
+            sessionLock.locked = false
+            Quickshell.execDetached([
+                "/run/current-system/sw/bin/hyprctl",
+                "dispatch",
+                "hl.dsp.dpms({ action = \"on\" })"
+            ])
+            quitTimer.interval = 150
+            quitTimer.restart()
+        } else {
+            animateUnlock = true
+            unlockFinishTimer.start()
+        }
     }
 
     // Load dynamic Matugen palette
@@ -155,7 +189,7 @@ ShellRoot {
 
     Timer {
         interval: 1000
-        running: true
+        running: !root.dpmsOff && !root.isSuspending && !root.isUnlocking
         repeat: true
         onTriggered: root.now = new Date()
     }
@@ -167,13 +201,14 @@ ShellRoot {
         repeat: false
         onTriggered: {
             sessionLock.locked = false
-            quitTimer.start()
+            quitTimer.interval = 100
+            quitTimer.restart()
         }
     }
 
     Timer {
         id: quitTimer
-        interval: 50
+        interval: 100
         repeat: false
         onTriggered: Qt.quit()
     }
@@ -196,30 +231,50 @@ ShellRoot {
         }
     }
 
-    // Blank displays 10s after entering lockscreen (or after last input while locked)
+    // Blank displays 10s after entering lockscreen (or after last input while locked),
+    // unless media playback / idle inhibitor is active.
     Timer {
         id: dpmsTimer
         interval: 10000
         repeat: false
-        onTriggered: root.turnDpmsOff()
+        onTriggered: root.checkMediaAndBlank()
     }
 
+    // Check active systemd idle inhibitors (sway-audio-idle-inhibit) and MPRIS players
+    // before DPMS off so HDMI/DisplayPort monitor audio and video playback keep running.
     Process {
-        id: dpmsOffProc
+        id: mediaCheckProc
         command: [
-            "/run/current-system/sw/bin/hyprctl",
-            "dispatch",
-            "hl.dsp.dpms({ action = \"off\" })"
+            "/bin/sh",
+            "-c",
+            "PATH=\"/run/current-system/sw/bin:/etc/profiles/per-user/$USER/bin:$PATH\"; busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager BlockInhibited 2>/dev/null | grep -q idle && exit 0; command -v playerctl >/dev/null 2>&1 && playerctl -a status 2>/dev/null | grep -qx Playing && exit 0; exit 1"
         ]
+
+        onExited: (exitCode, exitStatus) => {
+            if (root.isUnlocking || root.isSuspending || root.dpmsOff)
+                return
+            if (exitCode === 0) {
+                dpmsTimer.restart()
+            } else {
+                root.turnDpmsOff()
+            }
+        }
     }
 
-    Process {
-        id: dpmsOnProc
-        command: [
-            "/run/current-system/sw/bin/hyprctl",
-            "dispatch",
-            "hl.dsp.dpms({ action = \"on\" })"
-        ]
+    // Let Qt finish any pending frame while displays are still on before DPMS off
+    Timer {
+        id: dpmsOffDelayTimer
+        interval: 50
+        repeat: false
+        onTriggered: {
+            if (root.dpmsOff && !root.isUnlocking && !root.isSuspending) {
+                Quickshell.execDetached([
+                    "/run/current-system/sw/bin/hyprctl",
+                    "dispatch",
+                    "hl.dsp.dpms({ action = \"off\" })"
+                ])
+            }
+        }
     }
 
     // Native PAM password verification (uses /etc/pam.d/quickshell-lock, pure pam_unix)
@@ -353,10 +408,14 @@ ShellRoot {
                 if (line.indexOf("boolean true") !== -1) {
                     root.isSuspending = true
                     dpmsTimer.stop()
+                    dpmsOffDelayTimer.stop()
+                    if (mediaCheckProc.running)
+                        mediaCheckProc.running = false
                     root.dpmsOff = true
                     root.stopFprint()
                 } else if (line.indexOf("boolean false") !== -1) {
                     root.dpmsOff = false
+                    root.now = new Date()
                     root.fprintSleeping = true
                     sleepResumeTimer.restart()
                 }
@@ -381,14 +440,16 @@ ShellRoot {
             Item {
                 id: surfaceRoot
                 anchors.fill: parent
-                opacity: root.isUnlocking ? 0.0 : 1.0
-                scale: root.isUnlocking ? 1.03 : 1.0
+                opacity: root.animateUnlock ? 0.0 : 1.0
+                scale: root.animateUnlock ? 1.03 : 1.0
                 transformOrigin: Item.Center
 
                 Behavior on opacity {
+                    enabled: !root.dpmsOff
                     NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                 }
                 Behavior on scale {
+                    enabled: !root.dpmsOff
                     NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
                 }
 
@@ -567,16 +628,22 @@ ShellRoot {
 
                     // Fingerprint status / error hint below password pill
                     Row {
+                        readonly property bool showError: !root.dpmsOff && root.isFailed && root.statusError !== ""
+                        readonly property bool showFprint: !root.dpmsOff && !showError && root.fprintActive
+
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.top: passwordBox.bottom
                         anchors.topMargin: 14
                         spacing: 7
-                        opacity: (root.isFailed && root.statusError !== "") ? 0.95 : (root.fprintActive ? 0.65 : 0.0)
+                        opacity: showError ? 0.95 : (showFprint ? 0.65 : 0.0)
 
-                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Behavior on opacity {
+                            enabled: !root.dpmsOff
+                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                        }
 
                         Text {
-                            visible: !(root.isFailed && root.statusError !== "") && root.fprintActive
+                            visible: parent.showFprint
                             anchors.verticalCenter: parent.verticalCenter
                             text: "󰈷"
                             color: root.colOnSurfaceVariant
@@ -587,15 +654,18 @@ ShellRoot {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: root.isFailed && root.statusError !== ""
+                            text: parent.showError
                                 ? root.statusError
-                                : (root.fprintActive ? "Touch sensor to unlock" : "")
-                            color: root.isFailed ? root.colError : root.colOnSurfaceVariant
+                                : (parent.showFprint ? "Touch sensor to unlock" : "")
+                            color: parent.showError ? root.colError : root.colOnSurfaceVariant
                             font.family: "Inter"
                             font.pixelSize: 13
                             renderType: Text.NativeRendering
 
-                            Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on color {
+                                enabled: !root.dpmsOff
+                                ColorAnimation { duration: 180; easing.type: Easing.OutCubic }
+                            }
                         }
                     }
 
