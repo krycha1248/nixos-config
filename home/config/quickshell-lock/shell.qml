@@ -35,7 +35,7 @@ ShellRoot {
     property string statusError: ""
     property int shakeCounter: 0
 
-    // Fingerprint & DPMS state (prevents Broadcom thermal lockout + blanks display after 10s idle)
+    // Fingerprint & DPMS state (prevents Broadcom thermal lockout + blanks display after 2m idle)
     property bool fprintSupported: true
     readonly property bool fprintActive: fprintProc.running
     property bool fprintSleeping: false
@@ -231,11 +231,11 @@ ShellRoot {
         }
     }
 
-    // Blank displays 10s after entering lockscreen (or after last input while locked),
+    // Blank displays 2 minutes after entering lockscreen (or after last input while locked),
     // unless media playback / idle inhibitor is active.
     Timer {
         id: dpmsTimer
-        interval: 10000
+        interval: 120000
         repeat: false
         onTriggered: root.checkMediaAndBlank()
     }
