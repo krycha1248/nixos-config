@@ -37,6 +37,27 @@
     };
   };
 
+  systemd.user.services.sway-audio-idle-inhibit = {
+    Unit = {
+      Description = "Inhibit idle/sleep while audio is active";
+      PartOf = [ "graphical-session.target" ];
+      After = [
+        "graphical-session.target"
+        "pipewire-pulse.service"
+      ];
+    };
+
+    Service = {
+      ExecStart = "${pkgs.sway-audio-idle-inhibit}/bin/sway-audio-idle-inhibit";
+      Restart = "on-failure";
+      RestartSec = 2;
+    };
+
+    Install = {
+      WantedBy = [ "graphical-session.target" ];
+    };
+  };
+
   systemd.user.services.hyprpaper = {
     Unit = {
       Description = "Hyprpaper";

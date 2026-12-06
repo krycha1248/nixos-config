@@ -25,15 +25,5 @@
       fontaxes
       biber
     ]))
-
-    #(ocrmypdf.override {
-    #  tesseract = tesseract.override {
-    #    enableLanguages = [
-    #      "eng"
-    #      "pol"
-    #      "osd"
-    #    ];
-    #  };
-    #})
   ];
 }

@@ -23,8 +23,7 @@ let
     then wallpapersDir + "/wallpaper4.jpg"
     else wallpapersDir + "/${builtins.head wallpaperFiles}";
 
-  # Pre-scale, blur, and dim the login wallpaper to match hyprlock.conf
-  # (blur_passes=3, blur_size=8, brightness=0.8172, contrast=0.8916).
+  # Pre-scale, blur, and dim the login wallpaper
   sddmWallpaper = pkgs.runCommand "sddm-wallpaper.jpg" {
     nativeBuildInputs = [ pkgs.imagemagick ];
   } ''
@@ -34,19 +33,19 @@ let
       -quality 90 $out
   '';
 
-  sddmTheme = pkgs.runCommand "sddm-hyprlock-theme" { } ''
-    themeDir="$out/share/sddm/themes/hyprlock"
+  sddmTheme = pkgs.runCommand "sddm-minimal-theme" { } ''
+    themeDir="$out/share/sddm/themes/minimal"
     mkdir -p "$themeDir"
 
     cat > "$themeDir/metadata.desktop" <<'EOF'
     [SddmGreeterTheme]
-    Name=Hyprlock Match
-    Description=Minimal SDDM theme matching hyprlock
+    Name=Minimal
+    Description=Minimal neutral frosted-glass SDDM theme
     Type=sddm-theme
     Version=1.0
     MainScript=Main.qml
     ConfigFile=theme.conf
-    Theme-Id=hyprlock
+    Theme-Id=minimal
     Theme-API=2.0
     QtVersion=6
     EOF
@@ -280,7 +279,7 @@ let
             }
 
             // =========================
-            // TIME (matches hyprlock position 0, 180)
+            // TIME
             // =========================
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -294,7 +293,7 @@ let
             }
 
             // =========================
-            // DATE (matches hyprlock position 0, 80)
+            // DATE
             // =========================
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -361,7 +360,7 @@ let
             }
 
             // =========================
-            // PASSWORD PILL (matches hyprlock 300x54, position 0, -100)
+            // PASSWORD PILL
             // =========================
             Rectangle {
                 id: passwordBox
@@ -575,7 +574,7 @@ in
     withUWSM = true;
   };
 
-  security.pam.services.hyprlock = { };
+  security.pam.services.quickshell-lock = { };
 
   xdg.portal = {
     enable = true;
@@ -588,6 +587,8 @@ in
 
   environment.sessionVariables = {
     NIXOS_OZONE_WL = "1";
+    QT_QPA_PLATFORM = "wayland;xcb";
+    QT_SCALE_FACTOR_ROUNDING_POLICY = "PassThrough";
     UWSM_SILENT_START = "2";
   };
 
@@ -604,7 +605,7 @@ in
         compositor = "kwin";
       };
       autoNumlock = true;
-      theme = "hyprlock";
+      theme = "minimal";
       extraPackages = [
         sddmTheme
       ];
@@ -639,5 +640,6 @@ in
   fonts.packages = [
     pkgs.inter
     pkgs.nerd-fonts.code-new-roman
+    pkgs.nerd-fonts.jetbrains-mono
   ];
 }

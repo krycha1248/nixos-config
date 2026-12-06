@@ -12,5 +12,6 @@
   "on_surface_dark": "{{colors.on_surface.dark.hex}}",
   "on_surface_variant_dark": "{{colors.on_surface_variant.dark.hex}}",
   "on_surface_light": "{{colors.on_surface.light.hex}}",
-  "on_surface_variant_light": "{{colors.on_surface_variant.light.hex}}"
+  "on_surface_variant_light": "{{colors.on_surface_variant.light.hex}}",
+  "error": "{{colors.error.default.hex}}"
 }

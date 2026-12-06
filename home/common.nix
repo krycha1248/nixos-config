@@ -31,6 +31,14 @@ let
     done
   '';
 
+  qsLock = pkgs.writeShellScriptBin "qs-lock" ''
+    set -euo pipefail
+    if ${pkgs.procps}/bin/pgrep -u "$USER" -f "quickshell-lock" >/dev/null 2>&1; then
+      exit 0
+    fi
+    exec ${pkgs.quickshell}/bin/qs -p "$HOME/.config/quickshell-lock"
+  '';
+
   setWallpaper = pkgs.writeShellScriptBin "set-wallpaper" ''
     set -euo pipefail
 
@@ -45,6 +53,12 @@ let
 
       mkdir -p "$CACHE_DIR"
       ln -sfn "$WALLPAPER" "$CURRENT_LINK"
+
+      # Pre-blur lockscreen wallpaper for Quickshell lockscreen
+      ${pkgs.imagemagick}/bin/magick "$WALLPAPER" \
+        -resize 1920x1080^ -gravity center -extent 1920x1080 \
+        -blur 0x12 -modulate 82,100,100 -brightness-contrast 0x-6 \
+        -quality 90 "$CACHE_DIR/lock-wallpaper.jpg" 2>/dev/null || true
 
       local FULL_LUMA CLOCK_LUMA TOP_STRIP_MAX MODE TOP_BRIGHT
       FULL_LUMA=$(${pkgs.imagemagick}/bin/magick "$WALLPAPER" -resize 128x128 -colorspace Gray -format "%[fx:int(mean*100)]" info: 2>/dev/null || echo 20)
@@ -304,6 +318,7 @@ in
 
   home.packages = [
     setWallpaper
+    qsLock
   ];
 
   # ------------------------------------------------------------
@@ -405,9 +420,6 @@ in
     "hypr/hyprland.lua".source =
       ./config/hypr/hyprland.lua;
 
-    "hypr/hyprlock.conf".source =
-      ./config/hypr/hyprlock.conf;
-
     "hypr/hyprpaper.conf".source =
       ./config/hypr/hyprpaper.conf;
 
@@ -419,6 +431,9 @@ in
 
     "quickshell/shell.qml".source =
       ./config/quickshell/shell.qml;
+
+    "quickshell-lock/shell.qml".source =
+      ./config/quickshell-lock/shell.qml;
 
     "wlogout".source =
       wlogoutConfigDir;

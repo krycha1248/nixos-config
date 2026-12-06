@@ -25,10 +25,6 @@ output_path = '~/.cache/matugen/mako.conf'
 input_path = '~/.config/matugen/templates/foot.ini'
 output_path = '~/.cache/matugen/foot.ini'
 
-[templates.hyprlock]
-input_path = '~/.config/matugen/templates/hyprlock.conf'
-output_path = '~/.cache/matugen/hyprlock.conf'
-
 [templates.wlogout]
 input_path = '~/.config/matugen/templates/wlogout.css'
 output_path = '~/.cache/matugen/wlogout.css'

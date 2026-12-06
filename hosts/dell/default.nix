@@ -73,7 +73,7 @@
   '';
 
   # Allow fprintd verify for processes spawned from systemd --user (such as
-  # hyprlock launched by hypridle.service), which run outside the active
+  # quickshell-lock launched by hypridle.service), which run outside the active
   # logind seat scope and otherwise fail Polkit's allow_active check.
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {
@@ -95,8 +95,8 @@
     login.fprintAuth = false;
     polkit-1.fprintAuth = true;
     sddm.fprintAuth = false;
-    # hyprlock handles fprintd natively via `auth.fingerprint` in hyprlock.conf;
-    # enabling pam_fprintd here causes both to fight over Claim() on the sensor.
-    hyprlock.fprintAuth = false;
+    # quickshell-lock runs fprintd-verify in parallel with PAM password auth;
+    # enabling pam_fprintd here would cause both to fight over Claim() on the sensor.
+    quickshell-lock.fprintAuth = false;
   };
 }
