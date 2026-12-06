@@ -10,8 +10,8 @@ let
       (builtins.attrNames (builtins.readDir wallpapersDir))
   );
   sddmWallpaperSrc =
-    if builtins.pathExists (wallpapersDir + "/wallpaper3.jpg")
-    then wallpapersDir + "/wallpaper3.jpg"
+    if builtins.pathExists (wallpapersDir + "/wallpaper4.jpg")
+    then wallpapersDir + "/wallpaper4.jpg"
     else wallpapersDir + "/${builtins.head wallpaperFiles}";
 
   # Pre-scale, blur, and dim the login wallpaper to match hyprlock.conf
