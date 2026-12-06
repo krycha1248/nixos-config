@@ -61,7 +61,7 @@ tooltip label {
 }
 
 #workspaces button.active {
-  color: #89b4fa;
+  color: #cdd6f4;
   background: transparent;
 }
 
@@ -76,7 +76,7 @@ tooltip label {
 
 #window {
   margin-left: 4px;
-  color: #a6adc8;
+  color: #cdd6f4;
 }
 
 /* =========================
