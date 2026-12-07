@@ -33,6 +33,8 @@
     texstudio
   ];
 
+  xdg.configFile."mimeapps.list".force = true;
+
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {
@@ -42,10 +44,14 @@
       "x-scheme-handler/about" = "google-chrome.desktop";
       "x-scheme-handler/unknown" = "google-chrome.desktop";
       "x-scheme-handler/mailto" = "thunderbird.desktop";
+      "x-scheme-handler/mid" = "thunderbird.desktop";
+      "message/rfc822" = "thunderbird.desktop";
+      "x-scheme-handler/bitwarden" = "bitwarden.desktop";
+      "x-scheme-handler/web+msteams" = "teams-for-linux.desktop";
 
       "inode/directory" = "thunar.desktop";
 
-      "application/pdf" = "org.pwmt.zathura.desktop";
+      "application/pdf" = "org.pwmt.zathura-pdf-mupdf.desktop";
 
       "image/png" = "imv.desktop";
       "image/jpeg" = "imv.desktop";
@@ -67,6 +73,7 @@
       "text/plain" = "code.desktop";
       "application/json" = "code.desktop";
 
+      "application/vnd.oasis.opendocument.text" = "writer.desktop";
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document" = "onlyoffice-desktopeditors.desktop";
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" = "onlyoffice-desktopeditors.desktop";
       "application/vnd.openxmlformats-officedocument.presentationml.presentation" = "onlyoffice-desktopeditors.desktop";
