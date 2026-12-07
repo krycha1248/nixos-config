@@ -55,6 +55,11 @@
     };
   };
 
+  # Enable S0ix power management on MX450 so the GPU enters low power during s2idle suspend.
+  boot.extraModprobeConfig = ''
+    options nvidia NVreg_EnableS0ixPowerManagement=1
+  '';
+
   # ------------------------------------------------------------
   # Fingerprint reader
   # ------------------------------------------------------------

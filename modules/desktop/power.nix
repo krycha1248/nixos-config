@@ -1,69 +1,73 @@
-{ pkgs, ... }:
-
-let
-  powerProfileSync = pkgs.writeShellScript "power-profile-sync" ''
-    online=""
-    for f in /sys/class/power_supply/*/online; do
-      v="$(cat "$f" 2>/dev/null)" && [ -n "$v" ] && online="$v" && break
-    done
-
-    if [ "$online" = "1" ]; then
-      ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set balanced
-    else
-      ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set power-saver
-    fi
-  '';
-in
+{ ... }:
 
 {
   # ------------------------------------------------------------
-  # Power management
+  # Power management (TLP + tlp-pd + thermald + UPower)
   # ------------------------------------------------------------
 
   powerManagement.enable = true;
   services.thermald.enable = true;
 
-  services.power-profiles-daemon.enable = true;
-  services.upower.enable = true;
+  services.power-profiles-daemon.enable = false;
 
-  systemd.services.power-profile-sync = {
-    description = "Set power profile based on AC state";
+  services.tlp = {
+    enable = true;
+    pd.enable = true;
 
-    wantedBy = [
-      "multi-user.target"
-      "suspend.target"
-    ];
-    after = [
-      "multi-user.target"
-      "suspend.target"
-    ];
+    settings = {
+      # Auto-switch profiles on AC/battery changes (including across suspend),
+      # while preserving manual profile overrides until the power source changes.
+      TLP_AUTO_SWITCH = 2;
+      TLP_PROFILE_AC = "BAL";
+      TLP_PROFILE_BAT = "SAV";
 
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = powerProfileSync;
+      # Profiles: PRF (performance -> *_ON_AC), BAL (balanced -> *_ON_BAT), SAV (power-saver -> *_ON_SAV)
+      CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
+      CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_performance";
+      CPU_ENERGY_PERF_POLICY_ON_SAV = "power";
+
+      PLATFORM_PROFILE_ON_AC = "performance";
+      PLATFORM_PROFILE_ON_BAT = "balanced";
+      PLATFORM_PROFILE_ON_SAV = "low-power";
+
+      # Keep PCIe ASPM conservative on AC/balanced (safe for USB-C/DP docks),
+      # enable deep ASPM savings in power-saver mode.
+      PCIE_ASPM_ON_AC = "default";
+      PCIE_ASPM_ON_BAT = "default";
+      PCIE_ASPM_ON_SAV = "powersupersave";
+
+      RUNTIME_PM_ON_AC = "on";
+      RUNTIME_PM_ON_BAT = "auto";
+      RUNTIME_PM_ON_SAV = "auto";
+
+      # Protect Broadcom ControlVault 3 fingerprint sensor and peripherals from USB autosuspend.
+      USB_DENYLIST = "0a5c:5843";
+      USB_EXCLUDE_AUDIO = 1;
+      USB_EXCLUDE_BTUSB = 1;
+      USB_EXCLUDE_PHONE = 1;
+      USB_EXCLUDE_PRINTER = 1;
     };
   };
 
-  services.udev.extraRules = ''
-    SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ATTR{online}=="1", TAG+="systemd", ENV{SYSTEMD_WANTS}="power-profile-ac.service"
-    SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ATTR{online}=="0", TAG+="systemd", ENV{SYSTEMD_WANTS}="power-profile-battery.service"
+  # Encrypted swap inside LUKS (same LVM path on both dell and thinkpad)
+  boot.resumeDevice = "/dev/mapper/nixos--vg-swap";
+
+  services.upower = {
+    enable = true;
+    usePercentageForPolicy = true;
+    percentageLow = 20;
+    percentageCritical = 10;
+    percentageAction = 5;
+    criticalPowerAction = "Hibernate";
+  };
+
+  # Allow switching power profiles from systemd --user services (e.g. Waybar),
+  # which run outside the active logind seat scope.
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile" && subject.isInGroup("users")) {
+        return polkit.Result.YES;
+      }
+    });
   '';
-
-  systemd.services.power-profile-ac = {
-    description = "Set balanced power profile on AC";
-
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${pkgs.power-profiles-daemon}/bin/powerprofilesctl set balanced";
-    };
-  };
-
-  systemd.services.power-profile-battery = {
-    description = "Set power saver profile on battery";
-
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${pkgs.power-profiles-daemon}/bin/powerprofilesctl set power-saver";
-    };
-  };
 }

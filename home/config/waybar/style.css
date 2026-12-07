@@ -107,7 +107,7 @@ tooltip label {
 #pulseaudio,
 #pulseaudio.microphone,
 #backlight,
-#battery {
+#custom-battery {
   margin: 0 2px;
   padding: 0 7px;
   text-shadow: 0 1px 2px @bar_shadow;
@@ -177,20 +177,20 @@ tooltip label {
    BATTERY
    ========================= */
 
-#battery {
+#custom-battery {
   color: @bar_primary;
 }
 
-#battery.warning {
+#custom-battery.warning {
   color: @bar_tertiary;
 }
 
-#battery.critical {
+#custom-battery.critical {
   color: @bar_error;
 }
 
-#battery.charging,
-#battery.plugged {
+#custom-battery.charging,
+#custom-battery.plugged {
   color: @bar_primary;
 }
 

@@ -9,6 +9,130 @@ let
     exec ${pkgs.quickshell}/bin/qs -p "$HOME/.config/quickshell-lock"
   '';
 
+  waybarBattery = pkgs.writeShellScriptBin "waybar-battery" ''
+    set -euo pipefail
+
+    BAT_DIR=""
+    for d in /sys/class/power_supply/BAT*; do
+      if [ -d "$d" ]; then
+        BAT_DIR="$d"
+        break
+      fi
+    done
+
+    if [ -z "$BAT_DIR" ]; then
+      printf '{"text":"","tooltip":"","class":""}\n'
+      exit 0
+    fi
+
+    CAP=$(cat "$BAT_DIR/capacity" 2>/dev/null || echo 0)
+    STATUS=$(cat "$BAT_DIR/status" 2>/dev/null || echo "Unknown")
+
+    PROFILE="unknown"
+    if [ -x /run/current-system/sw/bin/tlpctl ]; then
+      PROFILE=$(/run/current-system/sw/bin/tlpctl get 2>/dev/null || echo "unknown")
+    elif [ -x /run/current-system/sw/bin/powerprofilesctl ]; then
+      PROFILE=$(/run/current-system/sw/bin/powerprofilesctl get 2>/dev/null || echo "unknown")
+    fi
+
+    case "$PROFILE" in
+      performance) PROFILE_LABEL="Performance" ;;
+      balanced)    PROFILE_LABEL="Balanced" ;;
+      power-saver) PROFILE_LABEL="Power Saver" ;;
+      *)           PROFILE_LABEL="$PROFILE" ;;
+    esac
+
+    case "$STATUS" in
+      Charging)
+        ICON="󰂄"
+        CLASS="charging"
+        STATUS_LABEL="Charging"
+        ;;
+      Full)
+        ICON="󰚥"
+        CLASS="plugged"
+        STATUS_LABEL="Full"
+        ;;
+      "Not charging")
+        ICON="󰚥"
+        CLASS="plugged"
+        STATUS_LABEL="Plugged in · charge threshold"
+        ;;
+      *)
+        ICONS=("󰁺" "󰁻" "󰁼" "󰁽" "󰁾" "󰁿" "󰂀" "󰂁" "󰂂" "󰁹")
+        IDX=$(( CAP / 10 ))
+        [ "$IDX" -gt 9 ] && IDX=9
+        [ "$IDX" -lt 0 ] && IDX=0
+        ICON="''${ICONS[$IDX]}"
+        CLASS=""
+        if [ "$CAP" -le 15 ]; then
+          CLASS="critical"
+        elif [ "$CAP" -le 30 ]; then
+          CLASS="warning"
+        fi
+        STATUS_LABEL="Discharging"
+        ;;
+    esac
+
+    POWER_W=""
+    TIME_LINE=""
+    HEALTH=""
+    UP_DEV=$(${pkgs.upower}/bin/upower -e 2>/dev/null | ${pkgs.gnugrep}/bin/grep -m1 '/battery_' || true)
+    if [ -n "$UP_DEV" ]; then
+      UP_INFO=$(${pkgs.upower}/bin/upower -i "$UP_DEV" 2>/dev/null || true)
+      RAW_RATE=$(printf '%s\n' "$UP_INFO" | ${pkgs.gawk}/bin/awk -F':' '/energy-rate:/ {gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}')
+      if [ -n "$RAW_RATE" ]; then
+        POWER_W=$(printf '%s\n' "$RAW_RATE" | ${pkgs.gawk}/bin/awk '{if ($1 + 0 >= 0.2) printf "%.1f W", $1}')
+      fi
+      if [ "$STATUS" = "Discharging" ]; then
+        RAW_TIME=$(printf '%s\n' "$UP_INFO" | ${pkgs.gawk}/bin/awk -F':' '/time to empty:/ {gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}')
+        [ -n "$RAW_TIME" ] && TIME_LINE="Remaining: $RAW_TIME"
+      elif [ "$STATUS" = "Charging" ]; then
+        RAW_TIME=$(printf '%s\n' "$UP_INFO" | ${pkgs.gawk}/bin/awk -F':' '/time to full:/ {gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}')
+        [ -n "$RAW_TIME" ] && TIME_LINE="Time to full: $RAW_TIME"
+      fi
+      HEALTH=$(printf '%s\n' "$UP_INFO" | ${pkgs.gawk}/bin/awk -F':' '/capacity:/ {gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}')
+    fi
+
+    TOOLTIP="Profile: $PROFILE_LABEL"$'\n'"Battery: ''${CAP}% ($STATUS_LABEL)"
+    [ -n "$POWER_W" ] && TOOLTIP="$TOOLTIP"$'\n'"Power: $POWER_W"
+    [ -n "$TIME_LINE" ] && TOOLTIP="$TOOLTIP"$'\n'"$TIME_LINE"
+    [ -n "$HEALTH" ] && TOOLTIP="$TOOLTIP"$'\n'"Health: $HEALTH"
+    TOOLTIP="$TOOLTIP"$'\n'"Click to switch profile"
+
+    ${pkgs.jq}/bin/jq -cn \
+      --arg text "$ICON  ''${CAP}%" \
+      --arg tooltip "$TOOLTIP" \
+      --arg class "$CLASS" \
+      '{text: $text, tooltip: $tooltip, class: $class}'
+  '';
+
+  waybarPowerProfileCycle = pkgs.writeShellScriptBin "waybar-power-profile-cycle" ''
+    set -euo pipefail
+
+    CTL=""
+    if [ -x /run/current-system/sw/bin/tlpctl ]; then
+      CTL="/run/current-system/sw/bin/tlpctl"
+    elif [ -x /run/current-system/sw/bin/powerprofilesctl ]; then
+      CTL="/run/current-system/sw/bin/powerprofilesctl"
+    else
+      exit 1
+    fi
+
+    CUR=$("$CTL" get 2>/dev/null || echo "balanced")
+    case "$CUR" in
+      power-saver) NEXT="balanced";    LABEL="Balanced" ;;
+      balanced)    NEXT="performance"; LABEL="Performance" ;;
+      *)           NEXT="power-saver"; LABEL="Power Saver" ;;
+    esac
+
+    "$CTL" set "$NEXT"
+    ${pkgs.procps}/bin/pkill -RTMIN+8 waybar 2>/dev/null || true
+    ${pkgs.libnotify}/bin/notify-send \
+      -h string:x-canonical-private-synchronous:power-profile \
+      "Power Profile" "$LABEL" 2>/dev/null || true
+  '';
+
   waybarConfigDir = pkgs.runCommand "waybar-config" { } ''
     mkdir -p $out
     sed "s|__WAYBAR_CLOCK_JSON__|${config.home.homeDirectory}/.cache/matugen/waybar-clock.jsonc|g" \
@@ -34,6 +158,8 @@ in
 {
   home.packages = [
     qsLock
+    waybarBattery
+    waybarPowerProfileCycle
   ];
 
   home.sessionVariables = {

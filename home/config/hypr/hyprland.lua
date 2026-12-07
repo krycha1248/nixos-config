@@ -172,6 +172,13 @@ hl.window_rule({
     persistent_size = true,
 })
 
+hl.layer_rule({
+    name         = "fuzzel-blur",
+    match        = { namespace = "^(launcher|fuzzel)$" },
+    blur         = true,
+    ignore_alpha = 0.5,
+})
+
 
 -- ---------- Animations ----------
 
