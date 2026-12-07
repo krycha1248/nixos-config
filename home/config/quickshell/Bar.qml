@@ -75,8 +75,8 @@ Variants {
             right: true
         }
 
-        implicitHeight: 40
-        exclusiveZone: 40
+        implicitHeight: 36
+        exclusiveZone: 36
         exclusionMode: ExclusionMode.Normal
         color: "transparent"
         WlrLayershell.namespace: "quickshell-bar"
@@ -101,14 +101,14 @@ Variants {
             RowLayout {
                 id: leftRow
                 anchors.left: parent.left
-                anchors.leftMargin: 10
+                anchors.leftMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
+                spacing: 4
 
                 // Workspaces strip with real app icons
                 Row {
                     id: wsRow
-                    spacing: 4
+                    spacing: 3
 
                     WheelHandler {
                         onWheel: event => {
@@ -128,9 +128,9 @@ Variants {
                             readonly property bool isActive: modelData.focused || modelData.active
                             readonly property var wins: modelData.toplevels ? modelData.toplevels.values : []
 
-                            height: 30
-                            width: Math.max(28, wsContent.implicitWidth + 10)
-                            radius: 8
+                            height: 28
+                            width: Math.max(30, wsContent.implicitWidth + 8)
+                            radius: 7
                             color: wsHover.hovered
                                 ? Qt.rgba(barVariants.shell.barFg.r, barVariants.shell.barFg.g, barVariants.shell.barFg.b, 0.22)
                                 : isActive
@@ -152,7 +152,7 @@ Variants {
                             Row {
                                 id: wsContent
                                 anchors.centerIn: parent
-                                spacing: 4
+                                spacing: 3
 
                                 Repeater {
                                     model: wsPill.wins
@@ -172,8 +172,8 @@ Variants {
                                             return barVariants.shell.resolveAppIcon(appId)
                                         }
 
-                                        width: 23
-                                        height: 23
+                                        width: 22
+                                        height: 22
                                         radius: 6
                                         anchors.verticalCenter: parent.verticalCenter
                                         color: "transparent"
@@ -224,9 +224,9 @@ Variants {
             Rectangle {
                 id: centerPill
                 anchors.centerIn: parent
-                height: 32
-                width: clockLabel.implicitWidth + 20
-                radius: 9
+                height: 28
+                width: clockLabel.implicitWidth + 16
+                radius: 7
                 color: (barVariants.shell.activePopup === "calendar" && barVariants.shell.activePopupScreen === barWin.modelData)
                     ? Qt.rgba(barVariants.shell.barPrimary.r, barVariants.shell.barPrimary.g, barVariants.shell.barPrimary.b, 0.24)
                     : clockArea.containsMouse
@@ -269,18 +269,18 @@ Variants {
             RowLayout {
                 id: rightRow
                 anchors.right: parent.right
-                anchors.rightMargin: 10
+                anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
+                spacing: 3
 
                 // MPRIS pill
                 Rectangle {
                     id: mprisPill
                     readonly property var player: barVariants.shell.activeMediaPlayer
                     visible: player !== null && (player.trackTitle || "").trim().length > 0
-                    height: 32
-                    implicitWidth: Math.min(290, mprisText.implicitWidth + 18)
-                    radius: 9
+                    height: 28
+                    implicitWidth: Math.min(280, mprisText.implicitWidth + 14)
+                    radius: 7
                     color: (barVariants.shell.activePopup === "media" && barVariants.shell.activePopupScreen === barWin.modelData)
                         ? Qt.rgba(barVariants.shell.barPrimary.r, barVariants.shell.barPrimary.g, barVariants.shell.barPrimary.b, 0.24)
                         : mprisArea.containsMouse
@@ -351,9 +351,9 @@ Variants {
 
                 // Network pill
                 Rectangle {
-                    height: 32
-                    implicitWidth: netText.implicitWidth + 16
-                    radius: 9
+                    height: 28
+                    implicitWidth: netText.implicitWidth + 12
+                    radius: 7
                     color: netArea.containsMouse
                         ? Qt.rgba(barVariants.shell.barFg.r, barVariants.shell.barFg.g, barVariants.shell.barFg.b, 0.16)
                         : "transparent"
@@ -384,9 +384,9 @@ Variants {
                 // Bluetooth pill
                 Rectangle {
                     visible: Bluetooth.defaultAdapter !== null
-                    height: 32
-                    implicitWidth: btText.implicitWidth + 16
-                    radius: 9
+                    height: 28
+                    implicitWidth: btText.implicitWidth + 12
+                    radius: 7
                     color: btArea.containsMouse
                         ? Qt.rgba(barVariants.shell.barFg.r, barVariants.shell.barFg.g, barVariants.shell.barFg.b, 0.16)
                         : "transparent"
@@ -418,9 +418,9 @@ Variants {
 
                 // Speaker Volume pill
                 Rectangle {
-                    height: 32
-                    implicitWidth: volText.implicitWidth + 16
-                    radius: 9
+                    height: 28
+                    implicitWidth: volText.implicitWidth + 12
+                    radius: 7
                     color: volArea.containsMouse
                         ? Qt.rgba(barVariants.shell.barFg.r, barVariants.shell.barFg.g, barVariants.shell.barFg.b, 0.16)
                         : "transparent"
@@ -465,9 +465,9 @@ Variants {
 
                 // Microphone pill
                 Rectangle {
-                    height: 32
-                    implicitWidth: micText.implicitWidth + 16
-                    radius: 9
+                    height: 28
+                    implicitWidth: micText.implicitWidth + 12
+                    radius: 7
                     color: micArea.containsMouse
                         ? Qt.rgba(barVariants.shell.barFg.r, barVariants.shell.barFg.g, barVariants.shell.barFg.b, 0.16)
                         : "transparent"
@@ -513,9 +513,9 @@ Variants {
                 // Battery pill
                 Rectangle {
                     visible: barVariants.shell.hasBattery
-                    height: 32
-                    implicitWidth: batText.implicitWidth + 16
-                    radius: 9
+                    height: 28
+                    implicitWidth: batText.implicitWidth + 12
+                    radius: 7
                     color: batArea.containsMouse
                         ? Qt.rgba(barVariants.shell.barFg.r, barVariants.shell.barFg.g, barVariants.shell.barFg.b, 0.16)
                         : "transparent"
@@ -558,8 +558,8 @@ Variants {
                 // System Tray
                 Row {
                     visible: SystemTray.items.values.length > 0
-                    spacing: 5
-                    Layout.leftMargin: 3
+                    spacing: 4
+                    Layout.leftMargin: 2
 
                     Repeater {
                         model: SystemTray.items.values
@@ -567,9 +567,9 @@ Variants {
                         delegate: Rectangle {
                             id: trayWrap
                             required property var modelData
-                            width: 25
-                            height: 30
-                            radius: 7
+                            width: 24
+                            height: 28
+                            radius: 6
                             color: trayArea.containsMouse
                                 ? Qt.rgba(barVariants.shell.barFg.r, barVariants.shell.barFg.g, barVariants.shell.barFg.b, 0.16)
                                 : "transparent"
@@ -612,9 +612,9 @@ Variants {
                 // Control Center & Notification Bell button
                 Rectangle {
                     id: bellPill
-                    height: 32
-                    width: 34
-                    radius: 9
+                    height: 28
+                    width: 30
+                    radius: 7
                     color: (barVariants.shell.activePopup === "control-center" && barVariants.shell.activePopupScreen === barWin.modelData)
                         ? Qt.rgba(barVariants.shell.barPrimary.r, barVariants.shell.barPrimary.g, barVariants.shell.barPrimary.b, 0.28)
                         : bellArea.containsMouse
@@ -632,20 +632,20 @@ Variants {
                         style: Text.Raised
                         styleColor: barVariants.shell.barShadow
                         font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 18
+                        font.pixelSize: 17
                     }
 
                     // Unread indicator dot
                     Rectangle {
                         visible: !barVariants.shell.dndEnabled && barVariants.shell.unreadNotifications > 0
-                        width: 8
-                        height: 8
+                        width: 7
+                        height: 7
                         radius: 4
                         color: barVariants.shell.barPrimary
                         anchors.top: parent.top
                         anchors.right: parent.right
-                        anchors.topMargin: 5
-                        anchors.rightMargin: 5
+                        anchors.topMargin: 4
+                        anchors.rightMargin: 4
                     }
 
                     MouseArea {
