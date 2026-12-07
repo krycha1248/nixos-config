@@ -17,8 +17,8 @@ let
         ${pkgs.brightnessctl}/bin/brightnessctl -c backlight set 5%+ >/dev/null
         PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | cut -d, -f4 | tr -d '%')
         ${pkgs.libnotify}/bin/notify-send \
-          -t 1500 \
-          -i display-brightness \
+          -t 2000 \
+          -i display-brightness-symbolic \
           -h string:x-canonical-private-synchronous:brightness \
           -h "int:value:$PCT" \
           "Brightness" "''${PCT}%"
@@ -32,8 +32,8 @@ let
         ${pkgs.brightnessctl}/bin/brightnessctl -c backlight --min-value="$MIN" set 5%- >/dev/null
         PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | cut -d, -f4 | tr -d '%')
         ${pkgs.libnotify}/bin/notify-send \
-          -t 1500 \
-          -i display-brightness \
+          -t 2000 \
+          -i display-brightness-symbolic \
           -h string:x-canonical-private-synchronous:brightness \
           -h "int:value:$PCT" \
           "Brightness" "''${PCT}%"
@@ -58,23 +58,23 @@ let
 
         if printf '%s\n' "$OUT" | ${pkgs.gnugrep}/bin/grep -q 'MUTED'; then
           ${pkgs.libnotify}/bin/notify-send \
-            -t 1500 \
-            -i audio-volume-muted \
+            -t 2000 \
+            -i audio-volume-muted-symbolic \
             -h string:x-canonical-private-synchronous:volume \
             -h int:value:0 \
             "Volume" "Muted"
         else
           if [ "$PCT" -eq 0 ]; then
-            ICON="audio-volume-muted"
+            ICON="audio-volume-muted-symbolic"
           elif [ "$PCT" -le 33 ]; then
-            ICON="audio-volume-low"
+            ICON="audio-volume-low-symbolic"
           elif [ "$PCT" -le 66 ]; then
-            ICON="audio-volume-medium"
+            ICON="audio-volume-medium-symbolic"
           else
-            ICON="audio-volume-high"
+            ICON="audio-volume-high-symbolic"
           fi
           ${pkgs.libnotify}/bin/notify-send \
-            -t 1500 \
+            -t 2000 \
             -i "$ICON" \
             -h string:x-canonical-private-synchronous:volume \
             -h "int:value:$PCT" \
@@ -87,14 +87,14 @@ let
         OUT=$(${pkgs.wireplumber}/bin/wpctl get-volume @DEFAULT_AUDIO_SOURCE@)
         if printf '%s\n' "$OUT" | ${pkgs.gnugrep}/bin/grep -q 'MUTED'; then
           ${pkgs.libnotify}/bin/notify-send \
-            -t 1500 \
-            -i microphone-sensitivity-muted \
+            -t 2000 \
+            -i microphone-sensitivity-muted-symbolic \
             -h string:x-canonical-private-synchronous:mic \
             "Microphone" "Muted"
         else
           ${pkgs.libnotify}/bin/notify-send \
-            -t 1500 \
-            -i microphone-sensitivity-high \
+            -t 2000 \
+            -i microphone-sensitivity-high-symbolic \
             -h string:x-canonical-private-synchronous:mic \
             "Microphone" "Active"
         fi
@@ -211,16 +211,16 @@ let
 
     CUR=$("$CTL" get 2>/dev/null || echo "balanced")
     case "$CUR" in
-      power-saver) NEXT="balanced";    LABEL="Balanced" ;;
-      balanced)    NEXT="performance"; LABEL="Performance" ;;
-      *)           NEXT="power-saver"; LABEL="Power Saver" ;;
+      power-saver) NEXT="balanced";    LABEL="Balanced";    ICON="power-profile-balanced-symbolic" ;;
+      balanced)    NEXT="performance"; LABEL="Performance"; ICON="power-profile-performance-symbolic" ;;
+      *)           NEXT="power-saver"; LABEL="Power Saver"; ICON="power-profile-power-saver-symbolic" ;;
     esac
 
     "$CTL" set "$NEXT"
     ${pkgs.procps}/bin/pkill -RTMIN+8 waybar 2>/dev/null || true
     ${pkgs.libnotify}/bin/notify-send \
       -t 2000 \
-      -i preferences-system-power \
+      -i "$ICON" \
       -h string:x-canonical-private-synchronous:power-profile \
       "Power Profile" "$LABEL" 2>/dev/null || true
   '';
@@ -245,13 +245,6 @@ let
       echo '@import url("file://${config.home.homeDirectory}/.cache/matugen/wlogout-icons.css");'
       cat ${../config/wlogout/style.css}
     } > $out/style.css
-  '';
-
-  makoConfigFile = pkgs.runCommand "mako-config" { } ''
-    {
-      echo "icon-path=${pkgs.papirus-icon-theme}/share/icons/Papirus-Dark:${pkgs.papirus-icon-theme}/share/icons/Papirus:${pkgs.hicolor-icon-theme}/share/icons/hicolor"
-      cat ${../config/mako/config}
-    } > $out
   '';
 in
 {
@@ -301,9 +294,6 @@ in
     "foot/foot.ini".source =
       ../config/foot/foot.ini;
 
-    "mako/config".source =
-      makoConfigFile;
-
     "Thunar/uca.xml" = {
       source = ../config/Thunar/uca.xml;
       force = true;
@@ -316,10 +306,21 @@ in
 
   home.activation.reloadHyprland =
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      if [ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-        ${pkgs.hyprland}/bin/hyprctl reload || true
+      HYPR_SIG="''${HYPRLAND_INSTANCE_SIGNATURE:-}"
+      if [ -z "$HYPR_SIG" ]; then
+        HYPR_DIR="/run/user/$(${pkgs.coreutils}/bin/id -u)/hypr"
+        if [ -d "$HYPR_DIR" ]; then
+          for d in "$HYPR_DIR"/*; do
+            if [ -S "$d/.socket.sock" ]; then
+              HYPR_SIG="$(${pkgs.coreutils}/bin/basename "$d")"
+              break
+            fi
+          done
+        fi
+      fi
+      if [ -n "$HYPR_SIG" ]; then
+        HYPRLAND_INSTANCE_SIGNATURE="$HYPR_SIG" ${pkgs.hyprland}/bin/hyprctl reload >/dev/null 2>&1 || true
         ${pkgs.procps}/bin/pkill -SIGUSR2 waybar 2>/dev/null || true
-        ${pkgs.mako}/bin/makoctl reload 2>/dev/null || true
       fi
     '';
 }

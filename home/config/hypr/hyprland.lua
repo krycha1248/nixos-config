@@ -180,10 +180,11 @@ hl.layer_rule({
 })
 
 hl.layer_rule({
-    name         = "mako-blur",
-    match        = { namespace = "^(notifications|mako)$" },
+    name         = "notifications-blur",
+    match        = { namespace = "^quickshell-notifications$" },
     blur         = true,
     ignore_alpha = 0.5,
+    animation    = "fade",
 })
 
 

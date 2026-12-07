@@ -236,7 +236,6 @@ EOF
 
         ${pkgs.quickshell}/bin/qs ipc -p "$HOME/.config/quickshell" call shell reloadTheme >/dev/null 2>&1 || true
         ${pkgs.procps}/bin/pkill -SIGUSR2 waybar 2>/dev/null || true
-        ${pkgs.mako}/bin/makoctl reload 2>/dev/null || true
       fi
     }
 

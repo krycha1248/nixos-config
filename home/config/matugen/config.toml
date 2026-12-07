@@ -17,10 +17,6 @@ output_path = '~/.cache/matugen/waybar-clock.jsonc'
 input_path = '~/.config/matugen/templates/fuzzel.ini'
 output_path = '~/.cache/matugen/fuzzel.ini'
 
-[templates.mako]
-input_path = '~/.config/matugen/templates/mako.conf'
-output_path = '~/.cache/matugen/mako.conf'
-
 [templates.foot]
 input_path = '~/.config/matugen/templates/foot.ini'
 output_path = '~/.cache/matugen/foot.ini'

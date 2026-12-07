@@ -8,7 +8,6 @@
     poweralertd
     fuzzel
     waybar
-    mako
     hyprshot
     swappy
     libnotify
