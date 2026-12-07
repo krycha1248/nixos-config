@@ -7,6 +7,21 @@
 
   home.file.".p10k.zsh".source = ../config/zsh/p10k.zsh;
 
+  programs.eza = {
+    enable = true;
+    enableZshIntegration = true;
+    icons = "auto";
+    git = true;
+    extraOptions = [
+      "--group-directories-first"
+      "--header"
+      "--color-scale=all"
+      "--hyperlink"
+      "--smart-group"
+      "--git-repos"
+    ];
+  };
+
   programs.zsh = {
     enable = true;
 
@@ -45,7 +60,7 @@
         # Files
         # ------------------------------------------------------------
 
-        l = "ls -lah";
+        l = "eza -la";
       }
       // lib.mkIf (config.home.username == "krystian") {
         # ------------------------------------------------------------
