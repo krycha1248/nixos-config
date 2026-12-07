@@ -20,13 +20,15 @@ ShellRoot {
     property string barMode: "dark_transparent" // "light" | "dark_scrim" | "dark_transparent"
 
     // Popups, Modals & Control Center state
-    property string activePopup: "" // "" | "calendar" | "media" | "control-center" | "tray-menu" | "launcher" | "clipboard" | "power" | "wallpaper"
+    property string activePopup: "" // "" | "calendar" | "media" | "control-center" | "tray-menu" | "launcher" | "clipboard" | "shortcuts" | "power" | "wallpaper"
     property var activePopupScreen: null
     property string ccSection: "" // "" | "network" | "bluetooth" | "audio"
     property var activeTrayMenu: null
     property int trayMenuRightMargin: 16
-    property bool nightLightEnabled: false
+    property bool nightLightEnabled: (new Date().getHours() >= 21 || new Date().getHours() < 7)
     property int nightLightTemp: 4200
+    property bool caffeineEnabled: false
+    property bool isRecording: false
     property int brightnessPct: 50
     property bool hasBacklight: false
     property var launcherCounts: ({})
@@ -641,6 +643,45 @@ ShellRoot {
             Quickshell.execDetached(["hyprctl", "hyprsunset", "identity"])
     }
 
+    function setNightLightTemp(kelvin) {
+        const clamped = Math.max(2500, Math.min(6000, Math.round(kelvin / 100) * 100))
+        nightLightTemp = clamped
+        nightLightEnabled = true
+        Quickshell.execDetached(["hyprctl", "hyprsunset", "temperature", String(clamped)])
+    }
+
+    function toggleCaffeine() {
+        caffeineEnabled = !caffeineEnabled
+    }
+
+    function toggleRecording(mode) {
+        closePopups()
+        Quickshell.execDetached(["screen-record", mode || "region"])
+    }
+
+    Process {
+        id: caffeineProc
+        running: shell.caffeineEnabled
+        command: [
+            "systemd-inhibit",
+            "--what=idle",
+            "--who=Quickshell",
+            "--why=Caffeine enabled",
+            "--mode=block",
+            "sleep",
+            "infinity"
+        ]
+    }
+
+    Process {
+        id: recCheckProc
+        running: true
+        command: ["sh", "-c", "pgrep -u \"$USER\" -x wf-recorder >/dev/null 2>&1"]
+        onExited: (code, status) => {
+            shell.isRecording = (code === 0)
+        }
+    }
+
     Component.onCompleted: {
         Hyprland.refreshToplevels()
         // Touch async D-Bus / XDG services so they initialize immediately
@@ -681,6 +722,14 @@ ShellRoot {
 
         function toggleClipboard(): void {
             shell.togglePopup("clipboard", shell.focusedScreen())
+        }
+
+        function toggleShortcuts(): void {
+            shell.togglePopup("shortcuts", shell.focusedScreen())
+        }
+
+        function setRecording(active: bool): void {
+            shell.isRecording = active
         }
 
         function togglePowerMenu(): void {
@@ -832,6 +881,7 @@ ShellRoot {
     ControlCenter { shell: shell }
     AppLauncher { shell: shell }
     ClipboardPopup { shell: shell }
+    ShortcutsPopup { shell: shell }
     PowerMenu { shell: shell }
     WallpaperPicker { shell: shell }
 }

@@ -40,6 +40,68 @@ LazyLoader {
 
         property string query: ""
 
+        readonly property string calcResult: {
+            const raw = query.trim()
+            if (raw.length === 0)
+                return ""
+            const explicit = raw.startsWith("=")
+            const expr = (explicit ? raw.slice(1) : raw).trim()
+            if (expr.length === 0)
+                return ""
+            if (!explicit) {
+                if (!/^[0-9.(+\-]|^(sqrt|sin|cos|tan|abs|round|floor|ceil|log|ln|pow|pi|e)\b/i.test(expr))
+                    return ""
+                if (!/[+\-*/%^()]/.test(expr))
+                    return ""
+            }
+            if (!/^[0-9a-zA-Z_+\-*/%^().,\s]+$/.test(expr))
+                return ""
+            const tokens = expr.match(/[a-zA-Z_]+/g) || []
+            const allowed = {
+                sqrt: "Math.sqrt",
+                sin: "Math.sin",
+                cos: "Math.cos",
+                tan: "Math.tan",
+                abs: "Math.abs",
+                round: "Math.round",
+                floor: "Math.floor",
+                ceil: "Math.ceil",
+                log: "Math.log10",
+                ln: "Math.log",
+                pow: "Math.pow",
+                pi: "Math.PI",
+                e: "Math.E"
+            }
+            for (let i = 0; i < tokens.length; i++) {
+                if (!(tokens[i].toLowerCase() in allowed))
+                    return ""
+            }
+            try {
+                const jsExpr = expr
+                    .replace(/\^/g, "**")
+                    .replace(/[a-zA-Z_]+/g, m => allowed[m.toLowerCase()])
+                const val = Function('"use strict"; return (' + jsExpr + ')')()
+                if (typeof val !== "number" || !isFinite(val))
+                    return ""
+                const cleaned = Math.abs(val) < 1e15 ? Number(val.toPrecision(12)) : val
+                const str = String(cleaned)
+                if (!explicit && str === expr)
+                    return ""
+                return str
+            } catch (e) {
+                return ""
+            }
+        }
+
+        function copyCalcResult() {
+            if (!calcResult)
+                return
+            const res = calcResult
+            launcherLoader.shell.closePopups()
+            Quickshell.execDetached(["wl-copy", "--", res])
+            Quickshell.execDetached(["notify-send", "-t", "2000", "-i", "accessories-calculator-symbolic", "Calculator", "Copied: " + res])
+        }
+
         readonly property var filteredApps: {
             const q = query.trim().toLowerCase()
             const all = DesktopEntries.applications.values
@@ -170,6 +232,10 @@ LazyLoader {
         }
 
         function launchCurrent() {
+            if (calcResult.length > 0 && (query.trim().startsWith("=") || filteredApps.length === 0)) {
+                copyCalcResult()
+                return
+            }
             const list = filteredApps
             if (list.length > 0) {
                 const idx = Math.max(0, Math.min(appList.currentIndex, list.length - 1))
@@ -363,6 +429,61 @@ LazyLoader {
                     color: Qt.rgba(launcherLoader.shell.colOutline.r, launcherLoader.shell.colOutline.g, launcherLoader.shell.colOutline.b, 0.45)
                 }
 
+                // Calculator result card (when query evaluates to a math result)
+                Rectangle {
+                    visible: launcherWin.calcResult.length > 0
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 52
+                    Layout.leftMargin: 8
+                    Layout.rightMargin: 8
+                    Layout.topMargin: 8
+                    radius: 10
+                    color: calcArea.containsMouse || launcherWin.filteredApps.length === 0 || launcherWin.query.trim().startsWith("=")
+                        ? Qt.rgba(launcherLoader.shell.colPrimary.r, launcherLoader.shell.colPrimary.g, launcherLoader.shell.colPrimary.b, 0.22)
+                        : launcherLoader.shell.colGlassSubtle
+                    border.width: 1
+                    border.color: launcherLoader.shell.colPrimary
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 10
+
+                        Text {
+                            text: "󰃬"
+                            color: launcherLoader.shell.colPrimary
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 20
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "= " + launcherWin.calcResult
+                            color: launcherLoader.shell.colText
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 19
+                            font.bold: true
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            text: "Enter to copy"
+                            color: launcherLoader.shell.colMuted
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                        }
+                    }
+
+                    MouseArea {
+                        id: calcArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: launcherWin.copyCalcResult()
+                    }
+                }
+
                 // App list
                 Item {
                     Layout.fillWidth: true
@@ -370,7 +491,7 @@ LazyLoader {
                     Layout.margins: 6
 
                     Text {
-                        visible: launcherWin.filteredApps.length === 0
+                        visible: launcherWin.filteredApps.length === 0 && launcherWin.calcResult.length === 0
                         anchors.centerIn: parent
                         text: launcherWin.query.trim().length > 0
                             ? ('Run "' + launcherWin.query.trim() + '"')

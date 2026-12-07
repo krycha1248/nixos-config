@@ -9,6 +9,81 @@ let
     exec ${pkgs.quickshell}/bin/qs -p "$HOME/.config/quickshell-lock"
   '';
 
+  tesseractPolEng = pkgs.tesseract.override {
+    enableLanguages = [
+      "eng"
+      "pol"
+      "osd"
+    ];
+  };
+
+  ocrScreenshot = pkgs.writeShellScriptBin "ocr-screenshot" ''
+    set -euo pipefail
+    IMG=$(${pkgs.coreutils}/bin/mktemp --suffix=.png)
+    trap 'rm -f "$IMG"' EXIT
+
+    if ! ${pkgs.hyprshot}/bin/hyprshot -m region --raw > "$IMG" 2>/dev/null || [ ! -s "$IMG" ]; then
+      exit 0
+    fi
+
+    TEXT=$(${tesseractPolEng}/bin/tesseract "$IMG" stdout -l pol+eng --psm 6 2>/dev/null \
+      | ${pkgs.gnused}/bin/sed -e 's/[[:space:]]*$//' \
+      | ${pkgs.gawk}/bin/awk 'NF { p = 1 } p' \
+      || true)
+
+    if [ -z "$TEXT" ]; then
+      ${pkgs.libnotify}/bin/notify-send -t 2500 -i edit-find-symbolic "OCR" "No text detected"
+      exit 0
+    fi
+
+    printf '%s' "$TEXT" | ${pkgs.wl-clipboard}/bin/wl-copy
+    PREVIEW=$(printf '%s' "$TEXT" | ${pkgs.coreutils}/bin/tr '\n' ' ' | ${pkgs.coreutils}/bin/cut -c1-120)
+    ${pkgs.libnotify}/bin/notify-send -t 3000 -i edit-copy-symbolic "OCR copied to clipboard" "$PREVIEW"
+  '';
+
+  screenRecord = pkgs.writeShellScriptBin "screen-record" ''
+    set -euo pipefail
+    PIDFILE="''${XDG_RUNTIME_DIR:-/tmp}/wf-recorder.pid"
+    PATHFILE="''${XDG_RUNTIME_DIR:-/tmp}/wf-recorder.path"
+
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+      kill -INT "$(cat "$PIDFILE")" 2>/dev/null || true
+      rm -f "$PIDFILE"
+      ${pkgs.quickshell}/bin/qs ipc -p "$HOME/.config/quickshell" call shell setRecording false >/dev/null 2>&1 || true
+      if [ -f "$PATHFILE" ]; then
+        OUT=$(cat "$PATHFILE")
+        rm -f "$PATHFILE"
+        printf '%s' "$OUT" | ${pkgs.wl-clipboard}/bin/wl-copy
+        ${pkgs.libnotify}/bin/notify-send -t 4000 -i media-playback-stop-symbolic "Recording saved" "$OUT"
+      fi
+      exit 0
+    fi
+
+    MODE="''${1:-region}"
+    OUTDIR="$HOME/Videos/Recordings"
+    mkdir -p "$OUTDIR"
+    OUT="$OUTDIR/rec-$(${pkgs.coreutils}/bin/date +%Y%m%d-%H%M%S).mp4"
+
+    ARGS=()
+    if [ "$MODE" = "screen" ]; then
+      MON=$(${pkgs.hyprland}/bin/hyprctl monitors -j | ${pkgs.jq}/bin/jq -r '.[] | select(.focused) | .name' | head -n 1)
+      if [ -n "$MON" ]; then
+        ARGS+=(-o "$MON")
+      fi
+    else
+      GEOM=$(${pkgs.slurp}/bin/slurp 2>/dev/null || true)
+      [ -z "$GEOM" ] && exit 0
+      ARGS+=(-g "$GEOM")
+    fi
+
+    printf '%s' "$OUT" > "$PATHFILE"
+    ${pkgs.wf-recorder}/bin/wf-recorder "''${ARGS[@]}" -f "$OUT" >/dev/null 2>&1 &
+    REC_PID=$!
+    printf '%s' "$REC_PID" > "$PIDFILE"
+    ${pkgs.quickshell}/bin/qs ipc -p "$HOME/.config/quickshell" call shell setRecording true >/dev/null 2>&1 || true
+    ${pkgs.libnotify}/bin/notify-send -t 2500 -i media-record-symbolic "Recording started" "$(basename "$OUT")"
+  '';
+
   osdControl = pkgs.writeShellScriptBin "osd-control" ''
     set -euo pipefail
 
@@ -106,6 +181,8 @@ in
   home.packages = [
     qsLock
     osdControl
+    ocrScreenshot
+    screenRecord
   ];
 
   home.sessionVariables = {
@@ -128,6 +205,20 @@ in
 
     "hypr/hyprpaper.conf".source =
       ../config/hypr/hyprpaper.conf;
+
+    "hypr/hyprsunset.conf".text = ''
+      max-gamma = 150
+
+      profile {
+          time = 7:00
+          identity = true
+      }
+
+      profile {
+          time = 21:00
+          temperature = 4200
+      }
+    '';
 
     "quickshell" = {
       source = ../config/quickshell;

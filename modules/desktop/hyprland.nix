@@ -448,6 +448,36 @@ let
                 renderType: Text.NativeRendering
             }
 
+            // Caps Lock warning pill
+            Rectangle {
+                readonly property bool capsActive: typeof keyboard !== "undefined" && keyboard.capsLock
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: passwordBox.bottom
+                anchors.topMargin: root.isFailed ? 36 : 12
+                height: 24
+                width: sddmCapsLabel.implicitWidth + 20
+                radius: 12
+                color: root.colSurfaceInner
+                border.width: 1
+                border.color: root.colError
+                opacity: capsActive ? 0.95 : 0.0
+                visible: opacity > 0.01
+
+                Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on anchors.topMargin { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+                Text {
+                    id: sddmCapsLabel
+                    anchors.centerIn: parent
+                    text: "󰪛  CAPS LOCK"
+                    color: root.colError
+                    font.family: "CodeNewRoman Nerd Font Mono"
+                    font.pixelSize: 11
+                    font.bold: true
+                    renderType: Text.NativeRendering
+                }
+            }
+
             // =========================
             // BOTTOM-LEFT: POWER ACTIONS
             // =========================

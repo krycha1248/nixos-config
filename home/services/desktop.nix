@@ -125,7 +125,7 @@
     };
 
     Service = {
-      ExecStart = "${pkgs.hyprsunset}/bin/hyprsunset --identity";
+      ExecStart = "${pkgs.hyprsunset}/bin/hyprsunset";
       Restart = "on-failure";
       RestartSec = 2;
     };

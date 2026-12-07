@@ -273,6 +273,87 @@ Variants {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 3
 
+                // Screen Recording indicator pill (click to stop)
+                Rectangle {
+                    id: recPill
+                    visible: barVariants.shell.isRecording
+                    height: 28
+                    implicitWidth: recRow.implicitWidth + 14
+                    radius: 7
+                    color: recArea.containsMouse
+                        ? Qt.rgba(barVariants.shell.barError.r, barVariants.shell.barError.g, barVariants.shell.barError.b, 0.34)
+                        : Qt.rgba(barVariants.shell.barError.r, barVariants.shell.barError.g, barVariants.shell.barError.b, 0.20)
+
+                    Row {
+                        id: recRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Rectangle {
+                            id: recDot
+                            width: 8
+                            height: 8
+                            radius: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: barVariants.shell.barError
+
+                            SequentialAnimation on opacity {
+                                running: barVariants.shell.isRecording
+                                loops: Animation.Infinite
+                                NumberAnimation { to: 0.25; duration: 600; easing.type: Easing.InOutSine }
+                                NumberAnimation { to: 1.0;  duration: 600; easing.type: Easing.InOutSine }
+                            }
+                        }
+
+                        Text {
+                            text: "REC"
+                            color: barVariants.shell.barError
+                            style: Text.Raised
+                            styleColor: barVariants.shell.barShadow
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 13
+                            font.bold: true
+                        }
+                    }
+
+                    MouseArea {
+                        id: recArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: barVariants.shell.toggleRecording("region")
+                    }
+                }
+
+                // Caffeine active indicator pill (click to disable)
+                Rectangle {
+                    visible: barVariants.shell.caffeineEnabled
+                    height: 28
+                    width: 28
+                    radius: 7
+                    color: cafArea.containsMouse
+                        ? Qt.rgba(barVariants.shell.barFg.r, barVariants.shell.barFg.g, barVariants.shell.barFg.b, 0.16)
+                        : "transparent"
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰅶"
+                        color: barVariants.shell.barSecondary
+                        style: Text.Raised
+                        styleColor: barVariants.shell.barShadow
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 16
+                    }
+
+                    MouseArea {
+                        id: cafArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: barVariants.shell.toggleCaffeine()
+                    }
+                }
+
                 // MPRIS pill
                 Rectangle {
                     id: mprisPill

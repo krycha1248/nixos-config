@@ -34,6 +34,12 @@ ShellRoot {
     property bool isFailed: false
     property string statusError: ""
     property int shakeCounter: 0
+    property bool capsLockOn: false
+
+    function refreshCapsLock() {
+        if (!capsCheckProc.running)
+            capsCheckProc.running = true
+    }
 
     // Fingerprint & DPMS state (prevents Broadcom thermal lockout + blanks display after 2m idle)
     property bool fprintSupported: true
@@ -423,9 +429,31 @@ ShellRoot {
         }
     }
 
+    Timer {
+        id: capsDelayTimer
+        interval: 40
+        repeat: false
+        onTriggered: root.refreshCapsLock()
+    }
+
+    Process {
+        id: capsCheckProc
+        command: [
+            "/bin/sh",
+            "-c",
+            "for f in /sys/class/leds/*::capslock/brightness; do [ -r \"$f\" ] && [ \"$(cat \"$f\" 2>/dev/null)\" = \"1\" ] && { echo 1; exit 0; }; done; echo 0"
+        ]
+        stdout: SplitParser {
+            onRead: line => {
+                root.capsLockOn = (line.trim() === "1")
+            }
+        }
+    }
+
     Component.onCompleted: {
         startFprint()
         dpmsTimer.restart()
+        refreshCapsLock()
     }
 
     // Wayland ext-session-lock-v1 across all connected monitors
@@ -522,6 +550,51 @@ ShellRoot {
                     }
 
                     // =========================
+                    // CAPS LOCK WARNING
+                    // =========================
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: passwordBox.top
+                        anchors.bottomMargin: 12
+                        height: 26
+                        width: capsRow.implicitWidth + 20
+                        radius: 13
+                        color: root.colSurfaceInner
+                        border.width: 1
+                        border.color: root.colError
+                        opacity: (!root.dpmsOff && root.capsLockOn) ? 0.95 : 0.0
+                        visible: opacity > 0.01
+
+                        Behavior on opacity {
+                            enabled: !root.dpmsOff
+                            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                        }
+
+                        Row {
+                            id: capsRow
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "󰪛"
+                                color: root.colError
+                                font.family: "CodeNewRoman Nerd Font Mono"
+                                font.pixelSize: 13
+                                renderType: Text.NativeRendering
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "CAPS LOCK"
+                                color: root.colError
+                                font.family: "Inter"
+                                font.pixelSize: 11
+                                font.bold: true
+                                renderType: Text.NativeRendering
+                            }
+                        }
+                    }
+
+                    // =========================
                     // PASSWORD PILL
                     // =========================
                     Rectangle {
@@ -614,6 +687,8 @@ ShellRoot {
 
                             Keys.onPressed: (event) => {
                                 root.onUserActivity()
+                                if (event.key === Qt.Key_CapsLock)
+                                    capsDelayTimer.restart()
                                 event.accepted = false
                             }
                             Keys.onReturnPressed: root.submitPassword()

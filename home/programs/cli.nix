@@ -9,14 +9,25 @@
     htop
     btop
     jq
-    yazi
     fastfetch
     tree
     cowsay
     opencode
     bitwarden-cli
+    comma
     python3
   ];
+
+  programs.yazi = {
+    enable = true;
+    enableZshIntegration = true;
+    shellWrapperName = "y";
+  };
+
+  programs.nix-index = {
+    enable = true;
+    enableZshIntegration = true;
+  };
 
   programs.fzf = {
     enable = true;

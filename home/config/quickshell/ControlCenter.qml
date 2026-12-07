@@ -667,6 +667,104 @@ LazyLoader {
                                     onClicked: ccLoader.shell.togglePopup("clipboard", ccLoader.shell.activePopupScreen || ccLoader.shell.focusedScreen())
                                 }
                             }
+
+                            // Caffeine (Keep Awake) tile
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 58
+                                radius: 13
+                                color: ccLoader.shell.caffeineEnabled
+                                    ? Qt.rgba(ccLoader.shell.colSecondary.r, ccLoader.shell.colSecondary.g, ccLoader.shell.colSecondary.b, 0.24)
+                                    : ccLoader.shell.colGlassSubtle
+                                border.width: 1
+                                border.color: ccLoader.shell.caffeineEnabled ? ccLoader.shell.colSecondary : ccLoader.shell.colOutline
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 14
+                                    spacing: 12
+
+                                    Text {
+                                        text: ccLoader.shell.caffeineEnabled ? "󰅶" : "󰾪"
+                                        color: ccLoader.shell.caffeineEnabled ? ccLoader.shell.colSecondary : ccLoader.shell.colMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 20
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+                                        Text {
+                                            text: "Caffeine"
+                                            color: ccLoader.shell.colText
+                                            font.family: "Inter"
+                                            font.pixelSize: 14
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            text: ccLoader.shell.caffeineEnabled ? "Keeping awake" : "Off"
+                                            color: ccLoader.shell.colMuted
+                                            font.family: "Inter"
+                                            font.pixelSize: 12
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ccLoader.shell.toggleCaffeine()
+                                }
+                            }
+
+                            // Screen Record tile
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 58
+                                radius: 13
+                                color: ccLoader.shell.isRecording
+                                    ? Qt.rgba(ccLoader.shell.colError.r, ccLoader.shell.colError.g, ccLoader.shell.colError.b, 0.24)
+                                    : recTileArea.containsMouse ? ccLoader.shell.colContainerHigh : ccLoader.shell.colGlassSubtle
+                                border.width: 1
+                                border.color: ccLoader.shell.isRecording ? ccLoader.shell.colError : ccLoader.shell.colOutline
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 14
+                                    spacing: 12
+
+                                    Text {
+                                        text: "󰑊"
+                                        color: ccLoader.shell.isRecording ? ccLoader.shell.colError : ccLoader.shell.colMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 20
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+                                        Text {
+                                            text: "Record"
+                                            color: ccLoader.shell.colText
+                                            font.family: "Inter"
+                                            font.pixelSize: 14
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            text: ccLoader.shell.isRecording ? "Click to stop" : "Select region"
+                                            color: ccLoader.shell.isRecording ? ccLoader.shell.colError : ccLoader.shell.colMuted
+                                            font.family: "Inter"
+                                            font.pixelSize: 12
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: recTileArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ccLoader.shell.toggleRecording("region")
+                                }
+                            }
                         }
 
                         // ---------- Expandable inline Wi-Fi list ----------
@@ -1300,6 +1398,77 @@ LazyLoader {
                                         color: ccLoader.shell.colMuted
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 14
+                                    }
+                                }
+
+                                // Night Light temperature slider (visible when Night Light is active)
+                                RowLayout {
+                                    visible: ccLoader.shell.nightLightEnabled
+                                    Layout.fillWidth: true
+                                    spacing: 12
+
+                                    Item {
+                                        width: 34
+                                        height: 34
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "󰖔"
+                                            color: ccLoader.shell.colTertiary
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 19
+                                        }
+                                    }
+
+                                    Item {
+                                        Layout.fillWidth: true
+                                        implicitHeight: 24
+
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            height: 10
+                                            radius: 5
+                                            color: ccLoader.shell.colContainerHigh
+
+                                            Rectangle {
+                                                anchors.left: parent.left
+                                                anchors.top: parent.top
+                                                anchors.bottom: parent.bottom
+                                                width: parent.width * Math.max(0, Math.min(1, (ccLoader.shell.nightLightTemp - 2500) / 3500.0))
+                                                radius: 5
+                                                color: ccLoader.shell.colTertiary
+                                            }
+                                        }
+
+                                        WheelHandler {
+                                            onWheel: event => {
+                                                if (event.angleDelta.y > 0)
+                                                    ccLoader.shell.setNightLightTemp(ccLoader.shell.nightLightTemp + 100)
+                                                else if (event.angleDelta.y < 0)
+                                                    ccLoader.shell.setNightLightTemp(ccLoader.shell.nightLightTemp - 100)
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            function updateFromX(mx) {
+                                                const ratio = Math.max(0, Math.min(1, mx / width))
+                                                ccLoader.shell.setNightLightTemp(2500 + ratio * 3500)
+                                            }
+                                            onPressed: mouse => updateFromX(mouse.x)
+                                            onPositionChanged: mouse => { if (pressed) updateFromX(mouse.x) }
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.preferredWidth: 46
+                                        horizontalAlignment: Text.AlignRight
+                                        text: ccLoader.shell.nightLightTemp + "K"
+                                        color: ccLoader.shell.colMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 13
                                     }
                                 }
                             }

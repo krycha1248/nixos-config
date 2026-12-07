@@ -26,6 +26,10 @@ LazyLoader {
         property string query: ""
         property var rawItems: []
         property bool loading: true
+        property var readyThumbs: ({})
+        property int thumbVersion: 0
+
+        readonly property string thumbDir: "/tmp/qs-clip-thumbs"
 
         readonly property var filteredItems: {
             const q = query.trim().toLowerCase()
@@ -67,6 +71,37 @@ LazyLoader {
             onExited: {
                 clipWin.rawItems = listProc.buffer
                 clipWin.loading = false
+
+                const imgIds = []
+                for (let i = 0; i < clipWin.rawItems.length && imgIds.length < 24; i++) {
+                    if (clipWin.rawItems[i].isImage)
+                        imgIds.push(clipWin.rawItems[i].id)
+                }
+                if (imgIds.length > 0) {
+                    thumbProc.command = [
+                        "sh",
+                        "-c",
+                        "dir=\"$1\"; shift; mkdir -p \"$dir\"; for id in \"$@\"; do f=\"$dir/$id\"; if [ ! -s \"$f\" ]; then cliphist decode \"$id\" > \"$f.tmp\" 2>/dev/null && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -s \"$f\" ] && echo \"$id\"; done",
+                        "--",
+                        clipWin.thumbDir
+                    ].concat(imgIds)
+                    thumbProc.running = true
+                }
+            }
+        }
+
+        Process {
+            id: thumbProc
+            stdout: SplitParser {
+                onRead: id => {
+                    const clean = id.trim()
+                    if (clean.length > 0) {
+                        const next = Object.assign({}, clipWin.readyThumbs)
+                        next[clean] = true
+                        clipWin.readyThumbs = next
+                        clipWin.thumbVersion += 1
+                    }
+                }
             }
         }
 
@@ -93,7 +128,7 @@ LazyLoader {
         function deleteEntry(item) {
             if (!item)
                 return
-            Quickshell.execDetached(["sh", "-c", "printf '%s\\n' \"$1\" | cliphist delete", "--", item.raw])
+            Quickshell.execDetached(["sh", "-c", "printf '%s\\n' \"$1\" | cliphist delete; rm -f \"$2/$3\"", "--", item.raw, thumbDir, item.id])
             const next = []
             for (let i = 0; i < rawItems.length; i++) {
                 if (rawItems[i].id !== item.id)
@@ -111,8 +146,9 @@ LazyLoader {
         }
 
         function clearAll() {
-            Quickshell.execDetached(["cliphist", "wipe"])
+            Quickshell.execDetached(["sh", "-c", "cliphist wipe; rm -rf \"$1\"", "--", thumbDir])
             rawItems = []
+            readyThumbs = ({})
         }
 
         function moveSelection(delta) {
@@ -361,9 +397,10 @@ LazyLoader {
                             required property int index
 
                             readonly property bool isCurrent: clipList.currentIndex === index
+                            readonly property bool thumbReady: !!(clipRow.modelData.isImage && clipWin.thumbVersion >= 0 && clipWin.readyThumbs[clipRow.modelData.id])
 
                             width: clipList.width
-                            height: 40
+                            height: clipRow.modelData.isImage ? 68 : 40
                             radius: 8
                             color: isCurrent
                                 ? Qt.rgba(clipLoader.shell.colPrimary.r, clipLoader.shell.colPrimary.g, clipLoader.shell.colPrimary.b, 0.20)
@@ -382,8 +419,38 @@ LazyLoader {
                                 anchors.rightMargin: 8
                                 spacing: 10
 
+                                Rectangle {
+                                    visible: clipRow.modelData.isImage
+                                    Layout.preferredWidth: 76
+                                    Layout.preferredHeight: 52
+                                    radius: 6
+                                    color: clipLoader.shell.colGlassSubtle
+                                    clip: true
+
+                                    Image {
+                                        anchors.fill: parent
+                                        source: clipRow.thumbReady ? ("file://" + clipWin.thumbDir + "/" + clipRow.modelData.id) : ""
+                                        sourceSize.width: 152
+                                        sourceSize.height: 104
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        cache: false
+                                        smooth: true
+                                    }
+
+                                    Text {
+                                        visible: !clipRow.thumbReady
+                                        anchors.centerIn: parent
+                                        text: "󰋩"
+                                        color: clipLoader.shell.colMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 18
+                                    }
+                                }
+
                                 Text {
-                                    text: clipRow.modelData.isImage ? "󰋩" : "󰈙"
+                                    visible: !clipRow.modelData.isImage
+                                    text: "󰈙"
                                     color: clipRow.isCurrent ? clipLoader.shell.colPrimary : clipLoader.shell.colMuted
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 16
@@ -394,7 +461,7 @@ LazyLoader {
                                     text: clipRow.modelData.preview || ""
                                     color: clipRow.isCurrent ? clipLoader.shell.colPrimary : clipLoader.shell.colText
                                     font.family: "Inter"
-                                    font.pixelSize: 15
+                                    font.pixelSize: clipRow.modelData.isImage ? 13 : 15
                                     font.weight: clipRow.isCurrent ? Font.Medium : Font.Normal
                                     elide: Text.ElideRight
                                     maximumLineCount: 1

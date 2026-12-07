@@ -67,9 +67,9 @@
         # NixOS (nh)
         # ------------------------------------------------------------
 
-        ns = "nh os switch";
-        nt = "nh os test";
-        nb = "nh os boot";
+        ns = "nh os switch ~/nixos";
+        nt = "nh os test ~/nixos";
+        nb = "nh os boot ~/nixos";
 
         # ------------------------------------------------------------
         # Flake
@@ -82,8 +82,8 @@
         # Update + rebuild
         # ------------------------------------------------------------
 
-        nsu = "nh os switch --update";
-        nbu = "nh os boot --update";
+        nsu = "nh os switch --update ~/nixos";
+        nbu = "nh os boot --update ~/nixos";
 
         # ------------------------------------------------------------
         # Garbage collection

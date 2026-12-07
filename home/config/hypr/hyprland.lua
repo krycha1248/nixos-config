@@ -319,6 +319,10 @@ hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call 
 -- Clipboard history popup
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleClipboard"))
 
+-- Shortcuts cheat sheet popup
+hl.bind(mainMod .. " + slash",         hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleShortcuts"))
+hl.bind(mainMod .. " + SHIFT + slash", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleShortcuts"))
+
 -- Color picker (copies hex to clipboard)
 hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
 
@@ -400,11 +404,14 @@ hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"),       { locked = tru
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
 
--- ---------- Screenshots ----------
+-- ---------- Screenshots, OCR & Screen Recording ----------
 
 hl.bind("Print",             hl.dsp.exec_cmd("hyprshot -m output --clipboard-only"))
 hl.bind("ALT + Print",       hl.dsp.exec_cmd("hyprshot -m window --clipboard-only"))
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("hyprshot -m region --raw | swappy -f -"))
+hl.bind("SUPER + SHIFT + O", hl.dsp.exec_cmd("ocr-screenshot"))
+hl.bind("SUPER + R",         hl.dsp.exec_cmd("screen-record region"))
+hl.bind("SUPER + ALT + R",   hl.dsp.exec_cmd("screen-record screen"))
 
 
 -- ---------- Dynamic Monitors (hyprmoncfg) ----------

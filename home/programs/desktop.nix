@@ -8,6 +8,8 @@
     poweralertd
     hyprshot
     swappy
+    slurp
+    wf-recorder
     cliphist
     wl-clip-persist
     hyprpicker
