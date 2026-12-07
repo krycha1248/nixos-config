@@ -14,7 +14,6 @@
     cowsay
     opencode
     bitwarden-cli
-    comma
     python3
   ];
 
@@ -28,6 +27,8 @@
     enable = true;
     enableZshIntegration = true;
   };
+
+  programs.nix-index-database.comma.enable = true;
 
   programs.fzf = {
     enable = true;
