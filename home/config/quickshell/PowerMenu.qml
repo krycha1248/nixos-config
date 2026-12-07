@@ -23,6 +23,32 @@ LazyLoader {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
         property int selectedIndex: 0
+        property real lastMouseX: -1
+        property real lastMouseY: -1
+        property int parkedIndex: -1
+        property bool keyboardMode: true
+
+        Timer {
+            id: pwrOpenSettle
+            interval: 80
+            running: true
+        }
+
+        function indexUnder(rootX, rootY) {
+            if (rootX < 0 || rootY < 0)
+                return -1
+            const local = pwrRow.mapFromItem(pwrCard, rootX, rootY)
+            if (local.x < 0 || local.y < 0 || local.x >= pwrRow.width || local.y >= pwrRow.height)
+                return -1
+            const stride = 110 + 4
+            const idx = Math.floor(local.x / stride)
+            return (idx >= 0 && idx < actions.length) ? idx : -1
+        }
+
+        function lockKeyboard() {
+            keyboardMode = true
+            parkedIndex = indexUnder(lastMouseX, lastMouseY)
+        }
 
         readonly property var actions: [
             { id: "lock",      label: "Lock",      icon: "󰌾", danger: false },
@@ -53,18 +79,47 @@ LazyLoader {
             }
         }
 
-        implicitWidth: pwrRow.implicitWidth + 30
-        implicitHeight: 150
+        implicitWidth: pwrRow.implicitWidth + 18
+        implicitHeight: 124
 
         Rectangle {
+            id: pwrCard
             anchors.fill: parent
             anchors.margins: 1
-            radius: 16
+            radius: 14
             color: powerLoader.shell.colGlass
 
             HyprBorder {
                 shell: powerLoader.shell
-                radius: 16
+                radius: 14
+            }
+
+            HoverHandler {
+                onPointChanged: {
+                    const p = point.position
+                    if (powerWin.lastMouseX < 0) {
+                        powerWin.lastMouseX = p.x
+                        powerWin.lastMouseY = p.y
+                        if (pwrOpenSettle.running) {
+                            powerWin.parkedIndex = powerWin.indexUnder(p.x, p.y)
+                            return
+                        }
+                    } else {
+                        if (Math.abs(p.x - powerWin.lastMouseX) < 2 && Math.abs(p.y - powerWin.lastMouseY) < 2)
+                            return
+                        powerWin.lastMouseX = p.x
+                        powerWin.lastMouseY = p.y
+                    }
+                    const idx = powerWin.indexUnder(p.x, p.y)
+                    if (idx < 0)
+                        return
+                    if (powerWin.keyboardMode) {
+                        if (idx === powerWin.parkedIndex)
+                            return
+                        powerWin.keyboardMode = false
+                    }
+                    powerWin.selectedIndex = idx
+                }
             }
 
             focus: true
@@ -73,13 +128,15 @@ LazyLoader {
             Keys.onEscapePressed: powerLoader.shell.closePopups()
             Keys.onReturnPressed: powerWin.runAction(powerWin.actions[powerWin.selectedIndex].id)
             Keys.onEnterPressed: powerWin.runAction(powerWin.actions[powerWin.selectedIndex].id)
-            Keys.onLeftPressed: powerWin.selectedIndex = (powerWin.selectedIndex + 5) % 6
-            Keys.onRightPressed: powerWin.selectedIndex = (powerWin.selectedIndex + 1) % 6
+            Keys.onLeftPressed: { powerWin.lockKeyboard(); powerWin.selectedIndex = (powerWin.selectedIndex + 5) % 6 }
+            Keys.onRightPressed: { powerWin.lockKeyboard(); powerWin.selectedIndex = (powerWin.selectedIndex + 1) % 6 }
             Keys.onTabPressed: event => {
+                powerWin.lockKeyboard()
                 powerWin.selectedIndex = (powerWin.selectedIndex + 1) % 6
                 event.accepted = true
             }
             Keys.onBacktabPressed: event => {
+                powerWin.lockKeyboard()
                 powerWin.selectedIndex = (powerWin.selectedIndex + 5) % 6
                 event.accepted = true
             }
@@ -95,7 +152,7 @@ LazyLoader {
             RowLayout {
                 id: pwrRow
                 anchors.centerIn: parent
-                spacing: 8
+                spacing: 4
 
                 Repeater {
                     model: powerWin.actions
@@ -108,9 +165,9 @@ LazyLoader {
                         readonly property bool isSelected: powerWin.selectedIndex === index
                         readonly property color accent: modelData.danger ? powerLoader.shell.colError : powerLoader.shell.colPrimary
 
-                        Layout.preferredWidth: 118
-                        Layout.preferredHeight: 120
-                        radius: 12
+                        Layout.preferredWidth: 110
+                        Layout.preferredHeight: 104
+                        radius: 10
                         color: isSelected
                             ? Qt.rgba(accent.r, accent.g, accent.b, 0.22)
                             : "transparent"
@@ -119,7 +176,7 @@ LazyLoader {
 
                         ColumnLayout {
                             anchors.centerIn: parent
-                            spacing: 10
+                            spacing: 6
 
                             Text {
                                 Layout.alignment: Qt.AlignHCenter
@@ -128,7 +185,7 @@ LazyLoader {
                                     ? pwrTile.accent
                                     : (pwrTile.modelData.danger ? powerLoader.shell.colError : powerLoader.shell.colText)
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 38
+                                font.pixelSize: 36
                             }
 
                             Text {
@@ -143,9 +200,8 @@ LazyLoader {
 
                         MouseArea {
                             anchors.fill: parent
-                            hoverEnabled: true
+                            hoverEnabled: false
                             cursorShape: Qt.PointingHandCursor
-                            onEntered: powerWin.selectedIndex = pwrTile.index
                             onClicked: powerWin.runAction(pwrTile.modelData.id)
                         }
                     }

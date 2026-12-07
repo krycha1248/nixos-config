@@ -41,8 +41,8 @@ LazyLoader {
             right: Math.max(8, trayMenuLoader.shell.trayMenuRightMargin)
         }
 
-        implicitWidth: 264
-        implicitHeight: Math.max(50, menuCol.implicitHeight + 18)
+        implicitWidth: 224
+        implicitHeight: Math.max(40, menuCol.implicitHeight + 14)
         color: "transparent"
         exclusionMode: ExclusionMode.Normal
         exclusiveZone: 0
@@ -50,16 +50,14 @@ LazyLoader {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
+        // Matches default adw-gtk3 / GTK popover context menu styling
         Rectangle {
             anchors.fill: parent
             anchors.margins: 1
-            radius: 12
-            color: trayMenuLoader.shell.colGlass
-
-            HyprBorder {
-                shell: trayMenuLoader.shell
-                radius: 12
-            }
+            radius: 10
+            color: trayMenuLoader.shell.colContainerHigh
+            border.color: Qt.rgba(trayMenuLoader.shell.colText.r, trayMenuLoader.shell.colText.g, trayMenuLoader.shell.colText.b, 0.14)
+            border.width: 1
 
             focus: true
             Keys.onEscapePressed: {
@@ -76,37 +74,39 @@ LazyLoader {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 8
-                spacing: 3
+                anchors.margins: 6
+                spacing: 2
 
                 // Back button when inside a submenu
                 Rectangle {
                     visible: trayMenuWin.menuStack.length > 0
                     Layout.fillWidth: true
-                    height: 32
-                    radius: 7
-                    color: backArea.containsMouse ? trayMenuLoader.shell.colGlassSubtle : "transparent"
+                    height: 30
+                    radius: 6
+                    color: backArea.containsMouse
+                        ? Qt.rgba(trayMenuLoader.shell.colText.r, trayMenuLoader.shell.colText.g, trayMenuLoader.shell.colText.b, 0.10)
+                        : "transparent"
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
-                        spacing: 8
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 6
 
                         Text {
                             text: "‹"
-                            color: trayMenuLoader.shell.colPrimary
-                            font.pixelSize: 16
+                            color: trayMenuLoader.shell.colText
+                            font.pixelSize: 15
                             font.bold: true
                         }
 
                         Text {
                             Layout.fillWidth: true
                             text: trayMenuWin.menuStack.length > 0 ? trayMenuWin.menuStack[trayMenuWin.menuStack.length - 1].title : "Back"
-                            color: trayMenuLoader.shell.colPrimary
+                            color: trayMenuLoader.shell.colText
                             font.family: "Inter"
                             font.pixelSize: 13
-                            font.bold: true
+                            font.weight: Font.Medium
                             elide: Text.ElideRight
                         }
                     }
@@ -124,18 +124,18 @@ LazyLoader {
                     visible: trayMenuWin.menuStack.length > 0
                     Layout.fillWidth: true
                     height: 1
-                    color: trayMenuLoader.shell.colOutline
+                    color: Qt.rgba(trayMenuLoader.shell.colText.r, trayMenuLoader.shell.colText.g, trayMenuLoader.shell.colText.b, 0.12)
                 }
 
                 Text {
                     visible: !menuOpener.children || menuOpener.children.values.length === 0
                     Layout.fillWidth: true
-                    Layout.margins: 8
+                    Layout.margins: 6
                     horizontalAlignment: Text.AlignHCenter
                     text: "Loading menu..."
                     color: trayMenuLoader.shell.colMuted
                     font.family: "Inter"
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                 }
 
                 Repeater {
@@ -145,27 +145,27 @@ LazyLoader {
                         id: entryWrap
                         required property var modelData
                         Layout.fillWidth: true
-                        implicitHeight: modelData.isSeparator ? 9 : 38
+                        implicitHeight: modelData.isSeparator ? 9 : 30
 
                         // Separator line
                         Rectangle {
                             visible: entryWrap.modelData.isSeparator
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 8
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
                             height: 1
-                            color: Qt.rgba(trayMenuLoader.shell.colOutline.r, trayMenuLoader.shell.colOutline.g, trayMenuLoader.shell.colOutline.b, 0.75)
+                            color: Qt.rgba(trayMenuLoader.shell.colText.r, trayMenuLoader.shell.colText.g, trayMenuLoader.shell.colText.b, 0.12)
                         }
 
                         // Clickable entry
                         Rectangle {
                             visible: !entryWrap.modelData.isSeparator
                             anchors.fill: parent
-                            radius: 8
+                            radius: 6
                             color: (entryWrap.modelData.enabled && itemArea.containsMouse)
-                                ? trayMenuLoader.shell.colGlassSubtle
+                                ? Qt.rgba(trayMenuLoader.shell.colText.r, trayMenuLoader.shell.colText.g, trayMenuLoader.shell.colText.b, 0.10)
                                 : "transparent"
 
                             RowLayout {
@@ -187,17 +187,17 @@ LazyLoader {
                                         ? trayMenuLoader.shell.colPrimary
                                         : trayMenuLoader.shell.colMuted
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 14
+                                    font.pixelSize: 13
                                 }
 
                                 // Optional item icon
                                 Image {
                                     visible: !!(entryWrap.modelData.icon && entryWrap.modelData.icon.length > 0 && status !== Image.Error)
-                                    Layout.preferredWidth: 18
-                                    Layout.preferredHeight: 18
+                                    Layout.preferredWidth: 16
+                                    Layout.preferredHeight: 16
                                     source: entryWrap.modelData.icon || ""
-                                    sourceSize.width: 24
-                                    sourceSize.height: 24
+                                    sourceSize.width: 20
+                                    sourceSize.height: 20
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
                                 }
@@ -207,10 +207,10 @@ LazyLoader {
                                     Layout.fillWidth: true
                                     text: (entryWrap.modelData.text || "").replace(/&([^&])/g, "$1")
                                     color: entryWrap.modelData.enabled
-                                        ? (itemArea.containsMouse ? trayMenuLoader.shell.colPrimary : trayMenuLoader.shell.colText)
+                                        ? trayMenuLoader.shell.colText
                                         : Qt.rgba(trayMenuLoader.shell.colMuted.r, trayMenuLoader.shell.colMuted.g, trayMenuLoader.shell.colMuted.b, 0.50)
                                     font.family: "Inter"
-                                    font.pixelSize: 15
+                                    font.pixelSize: 13
                                     elide: Text.ElideRight
                                     textFormat: Text.PlainText
                                 }
@@ -220,7 +220,7 @@ LazyLoader {
                                     visible: !!entryWrap.modelData.hasChildren
                                     text: "›"
                                     color: trayMenuLoader.shell.colMuted
-                                    font.pixelSize: 16
+                                    font.pixelSize: 15
                                 }
                             }
 

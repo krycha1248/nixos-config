@@ -133,6 +133,7 @@ LazyLoader {
             const count = filteredApps.length
             if (count <= 0)
                 return
+            appList.lockKeyboard()
             let next = appList.currentIndex + delta
             if (next < 0)
                 next = count - 1
@@ -143,10 +144,11 @@ LazyLoader {
         }
 
         // Fixed dimensions so the window never jumps or resizes while filtering
-        implicitWidth: Math.min(622, screen ? screen.width - 48 : 622)
-        implicitHeight: 502
+        implicitWidth: Math.min(602, screen ? screen.width - 48 : 602)
+        implicitHeight: 442
 
         Rectangle {
+            id: launcherCard
             anchors.fill: parent
             anchors.margins: 1
             radius: 16
@@ -157,6 +159,43 @@ LazyLoader {
                 radius: 16
             }
 
+            Timer {
+                id: appOpenSettle
+                interval: 80
+                running: true
+            }
+
+            // Window-level HoverHandler never fires from ListView scrolling
+            HoverHandler {
+                id: launcherHover
+                onPointChanged: {
+                    const p = point.position
+                    if (appList.lastMouseX < 0) {
+                        appList.lastMouseX = p.x
+                        appList.lastMouseY = p.y
+                        if (appOpenSettle.running) {
+                            appList.parkedIndex = appList.indexUnder(p.x, p.y)
+                            return
+                        }
+                    } else {
+                        if (Math.abs(p.x - appList.lastMouseX) < 2 && Math.abs(p.y - appList.lastMouseY) < 2)
+                            return
+                        appList.lastMouseX = p.x
+                        appList.lastMouseY = p.y
+                    }
+                    const idx = appList.indexUnder(p.x, p.y)
+                    if (idx < 0)
+                        return
+                    if (appList.keyboardMode) {
+                        if (idx === appList.parkedIndex)
+                            return
+                        appList.keyboardMode = false
+                    }
+                    if (appList.currentIndex !== idx)
+                        appList.currentIndex = idx
+                }
+            }
+
             ColumnLayout {
                 anchors.fill: parent
                 spacing: 0
@@ -164,19 +203,19 @@ LazyLoader {
                 // Search input
                 Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 64
+                    Layout.preferredHeight: 54
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 20
-                        anchors.rightMargin: 20
-                        spacing: 14
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        spacing: 10
 
                         Text {
                             text: "󰍉"
                             color: launcherLoader.shell.colPrimary
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 22
+                            font.pixelSize: 20
                         }
 
                         Item {
@@ -210,6 +249,7 @@ LazyLoader {
 
                                 onTextChanged: {
                                     launcherWin.query = text
+                                    appList.lockKeyboard()
                                     appList.currentIndex = 0
                                     appList.positionViewAtBeginning()
                                 }
@@ -256,7 +296,7 @@ LazyLoader {
                 Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.margins: 10
+                    Layout.margins: 6
 
                     Text {
                         visible: launcherWin.filteredApps.length === 0
@@ -274,10 +314,33 @@ LazyLoader {
                         visible: launcherWin.filteredApps.length > 0
                         anchors.fill: parent
                         clip: true
-                        spacing: 4
+                        spacing: 1
                         currentIndex: 0
+                        property real lastMouseX: -1
+                        property real lastMouseY: -1
+                        property int parkedIndex: -1
+                        property bool keyboardMode: true
                         boundsBehavior: Flickable.StopAtBounds
                         model: launcherWin.filteredApps
+
+                        function indexUnder(rootX, rootY) {
+                            if (rootX < 0 || rootY < 0)
+                                return -1
+                            const local = mapFromItem(launcherCard, rootX, rootY)
+                            if (local.x < 0 || local.y < 0 || local.x >= width || local.y >= height)
+                                return -1
+                            return indexAt(local.x + contentX, local.y + contentY)
+                        }
+
+                        function lockKeyboard() {
+                            keyboardMode = true
+                            parkedIndex = indexUnder(lastMouseX, lastMouseY)
+                        }
+
+                        onContentYChanged: {
+                            if (keyboardMode && lastMouseX >= 0)
+                                parkedIndex = indexUnder(lastMouseX, lastMouseY)
+                        }
 
                         ScrollBar.vertical: ScrollBar {
                             policy: ScrollBar.AsNeeded
@@ -291,24 +354,24 @@ LazyLoader {
                             readonly property bool isCurrent: appList.currentIndex === index
 
                             width: appList.width
-                            height: 52
-                            radius: 10
+                            height: 40
+                            radius: 8
                             color: isCurrent
                                 ? Qt.rgba(launcherLoader.shell.colPrimary.r, launcherLoader.shell.colPrimary.g, launcherLoader.shell.colPrimary.b, 0.20)
                                 : "transparent"
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 14
-                                anchors.rightMargin: 14
-                                spacing: 14
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 10
 
                                 Image {
-                                    Layout.preferredWidth: 32
-                                    Layout.preferredHeight: 32
+                                    Layout.preferredWidth: 26
+                                    Layout.preferredHeight: 26
                                     source: launcherLoader.shell.resolveAppIcon(appRow.modelData.icon || appRow.modelData.id)
-                                    sourceSize.width: 40
-                                    sourceSize.height: 40
+                                    sourceSize.width: 32
+                                    sourceSize.height: 32
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
                                     asynchronous: true
@@ -328,12 +391,8 @@ LazyLoader {
 
                             MouseArea {
                                 anchors.fill: parent
-                                hoverEnabled: true
+                                hoverEnabled: false
                                 cursorShape: Qt.PointingHandCursor
-                                onPositionChanged: {
-                                    if (appList.currentIndex !== appRow.index)
-                                        appList.currentIndex = appRow.index
-                                }
                                 onClicked: launcherWin.launchEntry(appRow.modelData)
                             }
                         }

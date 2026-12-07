@@ -27,6 +27,7 @@ LazyLoader {
         implicitHeight: Math.min(582, screen ? screen.height - 96 : 582)
 
         Rectangle {
+            id: wpCard
             anchors.fill: parent
             anchors.margins: 1
             radius: 16
@@ -35,6 +36,44 @@ LazyLoader {
             HyprBorder {
                 shell: pickerLoader.shell
                 radius: 16
+            }
+
+            Timer {
+                id: wpOpenSettle
+                interval: 80
+                running: true
+            }
+
+            // Window-level HoverHandler never fires from GridView scrolling
+            HoverHandler {
+                id: wpHover
+                onPointChanged: {
+                    const p = point.position
+                    if (grid.lastMouseX < 0) {
+                        grid.lastMouseX = p.x
+                        grid.lastMouseY = p.y
+                        if (wpOpenSettle.running) {
+                            grid.parkedIndex = grid.indexUnder(p.x, p.y)
+                            return
+                        }
+                    } else {
+                        if (Math.abs(p.x - grid.lastMouseX) < 2 && Math.abs(p.y - grid.lastMouseY) < 2)
+                            return
+                        grid.lastMouseX = p.x
+                        grid.lastMouseY = p.y
+                    }
+                    const idx = grid.indexUnder(p.x, p.y)
+                    if (idx < 0)
+                        return
+                    if (grid.keyboardMode) {
+                        if (idx === grid.parkedIndex)
+                            return
+                        grid.keyboardMode = false
+                    }
+                    grid.userNavigated = true
+                    if (grid.currentIndex !== idx)
+                        grid.currentIndex = idx
+                }
             }
 
             Text {
@@ -50,18 +89,45 @@ LazyLoader {
                 id: grid
 
                 anchors.fill: parent
-                anchors.margins: 12
+                anchors.margins: 8
                 clip: true
                 focus: true
                 boundsBehavior: Flickable.StopAtBounds
 
                 property int columns: Math.max(1, Math.floor(width / 290))
+                property real lastMouseX: -1
+                property real lastMouseY: -1
+                property int parkedIndex: -1
+                property bool keyboardMode: true
+                property bool userNavigated: false
                 cellWidth: Math.floor(width / columns)
                 cellHeight: Math.round(cellWidth * 0.60)
 
                 model: pickerLoader.shell.wallpapers
 
+                function indexUnder(rootX, rootY) {
+                    if (rootX < 0 || rootY < 0)
+                        return -1
+                    const local = mapFromItem(wpCard, rootX, rootY)
+                    if (local.x < 0 || local.y < 0 || local.x >= width || local.y >= height)
+                        return -1
+                    return indexAt(local.x + contentX, local.y + contentY)
+                }
+
+                function lockKeyboard() {
+                    userNavigated = true
+                    keyboardMode = true
+                    parkedIndex = indexUnder(lastMouseX, lastMouseY)
+                }
+
+                onContentYChanged: {
+                    if (keyboardMode && lastMouseX >= 0)
+                        parkedIndex = indexUnder(lastMouseX, lastMouseY)
+                }
+
                 function selectActive() {
+                    if (userNavigated)
+                        return
                     const activeIdx = pickerLoader.shell.wallpapers.findIndex(w => w.current)
                     if (activeIdx >= 0) {
                         currentIndex = activeIdx
@@ -85,10 +151,10 @@ LazyLoader {
                     if (currentIndex >= 0 && currentIndex < pickerLoader.shell.wallpapers.length)
                         pickerLoader.shell.applyWallpaper(pickerLoader.shell.wallpapers[currentIndex].path)
                 }
-                Keys.onLeftPressed: moveCurrentIndexLeft()
-                Keys.onRightPressed: moveCurrentIndexRight()
-                Keys.onUpPressed: moveCurrentIndexUp()
-                Keys.onDownPressed: moveCurrentIndexDown()
+                Keys.onLeftPressed: { lockKeyboard(); moveCurrentIndexLeft() }
+                Keys.onRightPressed: { lockKeyboard(); moveCurrentIndexRight() }
+                Keys.onUpPressed: { lockKeyboard(); moveCurrentIndexUp() }
+                Keys.onDownPressed: { lockKeyboard(); moveCurrentIndexDown() }
 
                 ScrollBar.vertical: ScrollBar {
                     policy: ScrollBar.AsNeeded
@@ -106,7 +172,7 @@ LazyLoader {
 
                     Rectangle {
                         anchors.fill: parent
-                        anchors.margins: 5
+                        anchors.margins: 3
                         radius: 10
                         color: pickerLoader.shell.colSurface
 
@@ -147,7 +213,7 @@ LazyLoader {
                                 visible: !!wpCell.modelData.current
                                 anchors.top: parent.top
                                 anchors.right: parent.right
-                                anchors.margins: 8
+                                anchors.margins: 7
                                 width: 12
                                 height: 12
                                 radius: 6
@@ -159,12 +225,8 @@ LazyLoader {
 
                         MouseArea {
                             anchors.fill: parent
-                            hoverEnabled: true
+                            hoverEnabled: false
                             cursorShape: Qt.PointingHandCursor
-                            onPositionChanged: {
-                                if (grid.currentIndex !== wpCell.index)
-                                    grid.currentIndex = wpCell.index
-                            }
                             onClicked: pickerLoader.shell.applyWallpaper(wpCell.modelData.path)
                         }
                     }
