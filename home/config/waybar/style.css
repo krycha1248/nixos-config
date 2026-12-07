@@ -109,6 +109,7 @@ tooltip label {
    RIGHT SIDE MODULES
    ========================= */
 
+#mpris,
 #cpu,
 #memory,
 #temperature,
@@ -121,6 +122,19 @@ tooltip label {
   margin: 0 2px;
   padding: 0 7px;
   text-shadow: 0 1px 2px @bar_shadow;
+}
+
+/* =========================
+   MPRIS
+   ========================= */
+
+#mpris {
+  color: @bar_secondary;
+  margin-right: 6px;
+}
+
+#mpris.paused {
+  color: @bar_fg_muted;
 }
 
 /* =========================

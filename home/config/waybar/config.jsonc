@@ -18,6 +18,7 @@
     ],
 
     "modules-right": [
+        "mpris",
         "network",
         "bluetooth",
         "pulseaudio",
@@ -50,6 +51,37 @@
         "format": "{}",
         "max-length": 60,
         "separate-outputs": true
+    },
+
+    "mpris": {
+        "format": "{player_icon}  {dynamic}",
+        "format-paused": "{status_icon}  {dynamic}",
+        "dynamic-order": [
+            "title",
+            "artist"
+        ],
+        "dynamic-len": 32,
+        "dynamic-importance-order": [
+            "title",
+            "artist"
+        ],
+        "player-icons": {
+            "default": "󰎈",
+            "spotify": "",
+            "chromium": "",
+            "firefox": "",
+            "mpv": "",
+            "vlc": "󰕼"
+        },
+        "status-icons": {
+            "paused": ""
+        },
+        "tooltip-format": "{player} ({status})\n{title} — {artist}\nLMB: Play/Pause · RMB: Next · MMB: Prev",
+        "on-click": "playerctl play-pause",
+        "on-click-right": "playerctl next",
+        "on-click-middle": "playerctl previous",
+        "on-scroll-up": "playerctl next",
+        "on-scroll-down": "playerctl previous"
     },
 
     "cpu": {
