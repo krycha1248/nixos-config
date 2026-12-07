@@ -92,12 +92,21 @@ LazyLoader {
             launcherLoader.shell.recordLauncherUsage(entry.id || entry.name)
             launcherLoader.shell.closePopups()
             if (entry.runInTerminal && Array.isArray(entry.command) && entry.command.length > 0) {
-                const args = ["foot"]
+                const args = ["uwsm", "app", "--", "foot"]
                 if (entry.workingDirectory && String(entry.workingDirectory).length > 0) {
                     args.push("-D")
                     args.push(String(entry.workingDirectory))
                 }
                 args.push("-e")
+                for (let i = 0; i < entry.command.length; i++)
+                    args.push(String(entry.command[i]))
+                Quickshell.execDetached(args)
+            } else if (entry.id && String(entry.id).length > 0) {
+                const idStr = String(entry.id)
+                const desktopId = idStr.endsWith(".desktop") ? idStr : (idStr + ".desktop")
+                Quickshell.execDetached(["uwsm", "app", "--", desktopId])
+            } else if (Array.isArray(entry.command) && entry.command.length > 0) {
+                const args = ["uwsm", "app", "--"]
                 for (let i = 0; i < entry.command.length; i++)
                     args.push(String(entry.command[i]))
                 Quickshell.execDetached(args)
@@ -116,7 +125,7 @@ LazyLoader {
             const cmd = query.trim()
             if (cmd.length > 0) {
                 launcherLoader.shell.closePopups()
-                Quickshell.execDetached(["sh", "-c", cmd])
+                Quickshell.execDetached(["uwsm", "app", "--", "sh", "-c", cmd])
             }
         }
 
@@ -134,17 +143,18 @@ LazyLoader {
         }
 
         // Fixed dimensions so the window never jumps or resizes while filtering
-        implicitWidth: Math.min(480, screen ? screen.width - 48 : 480)
-        implicitHeight: 400
+        implicitWidth: Math.min(622, screen ? screen.width - 48 : 622)
+        implicitHeight: 502
 
         Rectangle {
             anchors.fill: parent
-            radius: 14
+            anchors.margins: 1
+            radius: 16
             color: launcherLoader.shell.colGlass
 
             HyprBorder {
                 shell: launcherLoader.shell
-                radius: 14
+                radius: 16
             }
 
             ColumnLayout {
@@ -154,19 +164,19 @@ LazyLoader {
                 // Search input
                 Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 50
+                    Layout.preferredHeight: 64
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 16
-                        anchors.rightMargin: 16
-                        spacing: 10
+                        anchors.leftMargin: 20
+                        anchors.rightMargin: 20
+                        spacing: 14
 
                         Text {
                             text: "󰍉"
                             color: launcherLoader.shell.colPrimary
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 17
+                            font.pixelSize: 22
                         }
 
                         Item {
@@ -180,7 +190,7 @@ LazyLoader {
                                 text: "Search..."
                                 color: launcherLoader.shell.colMuted
                                 font.family: "Inter"
-                                font.pixelSize: 15
+                                font.pixelSize: 19
                             }
 
                             TextInput {
@@ -192,7 +202,7 @@ LazyLoader {
                                 selectionColor: launcherLoader.shell.colPrimary
                                 selectedTextColor: launcherLoader.shell.colOnPrimary
                                 font.family: "Inter"
-                                font.pixelSize: 15
+                                font.pixelSize: 19
                                 clip: true
                                 focus: true
 
@@ -246,7 +256,7 @@ LazyLoader {
                 Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.margins: 6
+                    Layout.margins: 10
 
                     Text {
                         visible: launcherWin.filteredApps.length === 0
@@ -256,7 +266,7 @@ LazyLoader {
                             : "No applications"
                         color: launcherLoader.shell.colMuted
                         font.family: "Inter"
-                        font.pixelSize: 13
+                        font.pixelSize: 16
                     }
 
                     ListView {
@@ -264,7 +274,7 @@ LazyLoader {
                         visible: launcherWin.filteredApps.length > 0
                         anchors.fill: parent
                         clip: true
-                        spacing: 2
+                        spacing: 4
                         currentIndex: 0
                         boundsBehavior: Flickable.StopAtBounds
                         model: launcherWin.filteredApps
@@ -281,24 +291,24 @@ LazyLoader {
                             readonly property bool isCurrent: appList.currentIndex === index
 
                             width: appList.width
-                            height: 40
-                            radius: 9
+                            height: 52
+                            radius: 10
                             color: isCurrent
                                 ? Qt.rgba(launcherLoader.shell.colPrimary.r, launcherLoader.shell.colPrimary.g, launcherLoader.shell.colPrimary.b, 0.20)
                                 : "transparent"
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
-                                spacing: 11
+                                anchors.leftMargin: 14
+                                anchors.rightMargin: 14
+                                spacing: 14
 
                                 Image {
-                                    Layout.preferredWidth: 24
-                                    Layout.preferredHeight: 24
+                                    Layout.preferredWidth: 32
+                                    Layout.preferredHeight: 32
                                     source: launcherLoader.shell.resolveAppIcon(appRow.modelData.icon || appRow.modelData.id)
-                                    sourceSize.width: 32
-                                    sourceSize.height: 32
+                                    sourceSize.width: 40
+                                    sourceSize.height: 40
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
                                     asynchronous: true
@@ -309,7 +319,7 @@ LazyLoader {
                                     text: appRow.modelData.name || ""
                                     color: appRow.isCurrent ? launcherLoader.shell.colPrimary : launcherLoader.shell.colText
                                     font.family: "Inter"
-                                    font.pixelSize: 14
+                                    font.pixelSize: 17
                                     font.weight: appRow.isCurrent ? Font.Medium : Font.Normal
                                     elide: Text.ElideRight
                                     textFormat: Text.PlainText

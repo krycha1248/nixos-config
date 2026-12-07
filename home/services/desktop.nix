@@ -89,6 +89,7 @@
     Service = {
       Environment = [ "QT_QPA_PLATFORMTHEME=gtk3" ];
       ExecStart = "${pkgs.quickshell}/bin/quickshell -p ${config.home.homeDirectory}/.config/quickshell";
+      KillMode = "process";
       Restart = "on-failure";
       RestartSec = 2;
     };

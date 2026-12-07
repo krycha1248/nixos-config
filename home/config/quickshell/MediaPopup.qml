@@ -66,8 +66,8 @@ LazyLoader {
             right: 16
         }
 
-        implicitWidth: 430
-        implicitHeight: mediaCol.implicitHeight + 36
+        implicitWidth: 432
+        implicitHeight: mediaCol.implicitHeight + 38
         color: "transparent"
         exclusionMode: ExclusionMode.Normal
         exclusiveZone: 0
@@ -77,6 +77,7 @@ LazyLoader {
 
         Rectangle {
             anchors.fill: parent
+            anchors.margins: 1
             radius: 14
             color: mediaLoader.shell.colGlass
 

@@ -53,17 +53,18 @@ LazyLoader {
             }
         }
 
-        implicitWidth: pwrRow.implicitWidth + 20
-        implicitHeight: 104
+        implicitWidth: pwrRow.implicitWidth + 30
+        implicitHeight: 150
 
         Rectangle {
             anchors.fill: parent
-            radius: 14
+            anchors.margins: 1
+            radius: 16
             color: powerLoader.shell.colGlass
 
             HyprBorder {
                 shell: powerLoader.shell
-                radius: 14
+                radius: 16
             }
 
             focus: true
@@ -94,7 +95,7 @@ LazyLoader {
             RowLayout {
                 id: pwrRow
                 anchors.centerIn: parent
-                spacing: 6
+                spacing: 8
 
                 Repeater {
                     model: powerWin.actions
@@ -107,9 +108,9 @@ LazyLoader {
                         readonly property bool isSelected: powerWin.selectedIndex === index
                         readonly property color accent: modelData.danger ? powerLoader.shell.colError : powerLoader.shell.colPrimary
 
-                        Layout.preferredWidth: 84
-                        Layout.preferredHeight: 84
-                        radius: 10
+                        Layout.preferredWidth: 118
+                        Layout.preferredHeight: 120
+                        radius: 12
                         color: isSelected
                             ? Qt.rgba(accent.r, accent.g, accent.b, 0.22)
                             : "transparent"
@@ -118,7 +119,7 @@ LazyLoader {
 
                         ColumnLayout {
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: 10
 
                             Text {
                                 Layout.alignment: Qt.AlignHCenter
@@ -127,7 +128,7 @@ LazyLoader {
                                     ? pwrTile.accent
                                     : (pwrTile.modelData.danger ? powerLoader.shell.colError : powerLoader.shell.colText)
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 26
+                                font.pixelSize: 38
                             }
 
                             Text {
@@ -135,7 +136,7 @@ LazyLoader {
                                 text: pwrTile.modelData.label
                                 color: pwrTile.isSelected ? pwrTile.accent : powerLoader.shell.colMuted
                                 font.family: "Inter"
-                                font.pixelSize: 12
+                                font.pixelSize: 16
                                 font.weight: pwrTile.isSelected ? Font.Medium : Font.Normal
                             }
                         }

@@ -396,6 +396,7 @@ Scope {
 
             Rectangle {
                 anchors.fill: parent
+                anchors.margins: 1
                 radius: 12
                 color: notifRoot.shell.colGlass
 
@@ -546,6 +547,7 @@ Scope {
 
             Rectangle {
                 anchors.fill: parent
+                anchors.margins: 1
                 radius: 12
                 color: notifRoot.shell.colGlass
 
@@ -786,6 +788,7 @@ Scope {
 
             Rectangle {
                 anchors.fill: parent
+                anchors.margins: 1
                 radius: 12
                 color: notifRoot.shell.colGlass
 

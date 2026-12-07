@@ -71,8 +71,8 @@ LazyLoader {
             top: 10
         }
 
-        implicitWidth: 370
-        implicitHeight: calCol.implicitHeight + 36
+        implicitWidth: 372
+        implicitHeight: calCol.implicitHeight + 38
         color: "transparent"
         exclusionMode: ExclusionMode.Normal
         exclusiveZone: 0
@@ -82,6 +82,7 @@ LazyLoader {
 
         Rectangle {
             anchors.fill: parent
+            anchors.margins: 1
             radius: 14
             color: calLoader.shell.colGlass
 

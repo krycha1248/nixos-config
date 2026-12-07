@@ -41,8 +41,8 @@ LazyLoader {
             right: Math.max(8, trayMenuLoader.shell.trayMenuRightMargin)
         }
 
-        implicitWidth: 240
-        implicitHeight: Math.max(44, menuCol.implicitHeight + 16)
+        implicitWidth: 264
+        implicitHeight: Math.max(50, menuCol.implicitHeight + 18)
         color: "transparent"
         exclusionMode: ExclusionMode.Normal
         exclusiveZone: 0
@@ -52,6 +52,7 @@ LazyLoader {
 
         Rectangle {
             anchors.fill: parent
+            anchors.margins: 1
             radius: 12
             color: trayMenuLoader.shell.colGlass
 
@@ -144,7 +145,7 @@ LazyLoader {
                         id: entryWrap
                         required property var modelData
                         Layout.fillWidth: true
-                        implicitHeight: modelData.isSeparator ? 9 : 34
+                        implicitHeight: modelData.isSeparator ? 9 : 38
 
                         // Separator line
                         Rectangle {
@@ -192,11 +193,11 @@ LazyLoader {
                                 // Optional item icon
                                 Image {
                                     visible: !!(entryWrap.modelData.icon && entryWrap.modelData.icon.length > 0 && status !== Image.Error)
-                                    Layout.preferredWidth: 16
-                                    Layout.preferredHeight: 16
+                                    Layout.preferredWidth: 18
+                                    Layout.preferredHeight: 18
                                     source: entryWrap.modelData.icon || ""
-                                    sourceSize.width: 20
-                                    sourceSize.height: 20
+                                    sourceSize.width: 24
+                                    sourceSize.height: 24
                                     fillMode: Image.PreserveAspectFit
                                     smooth: true
                                 }
@@ -209,7 +210,7 @@ LazyLoader {
                                         ? (itemArea.containsMouse ? trayMenuLoader.shell.colPrimary : trayMenuLoader.shell.colText)
                                         : Qt.rgba(trayMenuLoader.shell.colMuted.r, trayMenuLoader.shell.colMuted.g, trayMenuLoader.shell.colMuted.b, 0.50)
                                     font.family: "Inter"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 15
                                     elide: Text.ElideRight
                                     textFormat: Text.PlainText
                                 }

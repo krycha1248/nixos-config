@@ -23,17 +23,18 @@ LazyLoader {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-        implicitWidth: Math.min(820, screen ? screen.width - 64 : 820)
-        implicitHeight: Math.min(500, screen ? screen.height - 96 : 500)
+        implicitWidth: Math.min(962, screen ? screen.width - 64 : 962)
+        implicitHeight: Math.min(582, screen ? screen.height - 96 : 582)
 
         Rectangle {
             anchors.fill: parent
-            radius: 14
+            anchors.margins: 1
+            radius: 16
             color: pickerLoader.shell.colGlass
 
             HyprBorder {
                 shell: pickerLoader.shell
-                radius: 14
+                radius: 16
             }
 
             Text {
@@ -42,19 +43,19 @@ LazyLoader {
                 text: "No wallpapers found"
                 color: pickerLoader.shell.colMuted
                 font.family: "Inter"
-                font.pixelSize: 14
+                font.pixelSize: 17
             }
 
             GridView {
                 id: grid
 
                 anchors.fill: parent
-                anchors.margins: 10
+                anchors.margins: 12
                 clip: true
                 focus: true
                 boundsBehavior: Flickable.StopAtBounds
 
-                property int columns: Math.max(1, Math.floor(width / 250))
+                property int columns: Math.max(1, Math.floor(width / 290))
                 cellWidth: Math.floor(width / columns)
                 cellHeight: Math.round(cellWidth * 0.60)
 
@@ -146,10 +147,10 @@ LazyLoader {
                                 visible: !!wpCell.modelData.current
                                 anchors.top: parent.top
                                 anchors.right: parent.right
-                                anchors.margins: 7
-                                width: 10
-                                height: 10
-                                radius: 5
+                                anchors.margins: 8
+                                width: 12
+                                height: 12
+                                radius: 6
                                 color: pickerLoader.shell.colPrimary
                                 border.color: pickerLoader.shell.colOnPrimary
                                 border.width: 1

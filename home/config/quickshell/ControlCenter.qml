@@ -133,7 +133,7 @@ LazyLoader {
             bottom: 12
         }
 
-        implicitWidth: 460
+        implicitWidth: 462
         color: "transparent"
         exclusionMode: ExclusionMode.Normal
         exclusiveZone: 0
@@ -143,6 +143,7 @@ LazyLoader {
 
         Rectangle {
             anchors.fill: parent
+            anchors.margins: 1
             radius: 16
             color: ccLoader.shell.colGlass
 
@@ -603,7 +604,7 @@ LazyLoader {
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
                                                 ccLoader.shell.closePopups()
-                                                Quickshell.execDetached(["foot", "nmtui"])
+                                                Quickshell.execDetached(["uwsm", "app", "--", "foot", "nmtui"])
                                             }
                                         }
                                     }
@@ -677,7 +678,7 @@ LazyLoader {
                                                     modelData.connect()
                                                 } else {
                                                     ccLoader.shell.closePopups()
-                                                    Quickshell.execDetached(["foot", "nmtui"])
+                                                    Quickshell.execDetached(["uwsm", "app", "--", "foot", "nmtui"])
                                                 }
                                             }
                                         }
@@ -734,7 +735,7 @@ LazyLoader {
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
                                                 ccLoader.shell.closePopups()
-                                                Quickshell.execDetached(["foot", "bluetuith"])
+                                                Quickshell.execDetached(["uwsm", "app", "--", "foot", "bluetuith"])
                                             }
                                         }
                                     }
