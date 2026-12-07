@@ -176,11 +176,7 @@ Variants {
                                         height: 23
                                         radius: 6
                                         anchors.verticalCenter: parent.verticalCenter
-                                        color: isWinActive
-                                            ? Qt.rgba(barVariants.shell.barPrimary.r, barVariants.shell.barPrimary.g, barVariants.shell.barPrimary.b, 0.28)
-                                            : winArea.containsMouse
-                                                ? Qt.rgba(barVariants.shell.barFg.r, barVariants.shell.barFg.g, barVariants.shell.barFg.b, 0.16)
-                                                : "transparent"
+                                        color: "transparent"
 
                                         Image {
                                             anchors.centerIn: parent
