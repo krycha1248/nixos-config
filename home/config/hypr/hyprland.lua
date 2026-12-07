@@ -293,41 +293,16 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- ---------- Brightness ----------
 
-hl.bind(
-    "XF86MonBrightnessUp",
-    hl.dsp.exec_cmd([[brightnessctl set 5%+ && notify-send -h string:x-canonical-private-synchronous:brightness -h int:value:$(brightnessctl -m | cut -d, -f4 | tr -d '%') "Brightness"]]),
-    { locked = true, repeating = true }
-)
-hl.bind(
-    "XF86MonBrightnessDown",
-    hl.dsp.exec_cmd([[brightnessctl set 5%- && notify-send -h string:x-canonical-private-synchronous:brightness -h int:value:$(brightnessctl -m | cut -d, -f4 | tr -d '%') "Brightness"]]),
-    { locked = true, repeating = true }
-)
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("osd-control brightness-up"),   { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("osd-control brightness-down"), { locked = true, repeating = true })
 
 
 -- ---------- Audio ----------
 
-hl.bind(
-    "XF86AudioRaiseVolume",
-    hl.dsp.exec_cmd([[wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ && notify-send -h string:x-canonical-private-synchronous:volume -h int:value:$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{printf "%.0f", $2 * 100}') "Volume"]]),
-    { locked = true, repeating = true }
-)
-hl.bind(
-    "XF86AudioLowerVolume",
-    hl.dsp.exec_cmd([[wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && notify-send -h string:x-canonical-private-synchronous:volume -h int:value:$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{printf "%.0f", $2 * 100}') "Volume"]]),
-    { locked = true, repeating = true }
-)
-
-hl.bind(
-    "XF86AudioMute",
-    hl.dsp.exec_cmd([[wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && notify-send -h string:x-canonical-private-synchronous:volume "Volume"]]),
-    { locked = true }
-)
-hl.bind(
-    "XF86AudioMicMute",
-    hl.dsp.exec_cmd([[wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle && notify-send -h string:x-canonical-private-synchronous:mic "Microphone"]]),
-    { locked = true }
-)
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("osd-control volume-up"),   { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("osd-control volume-down"), { locked = true, repeating = true })
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("osd-control volume-mute"), { locked = true })
+hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("osd-control mic-mute"),    { locked = true })
 
 
 -- ---------- Media ----------

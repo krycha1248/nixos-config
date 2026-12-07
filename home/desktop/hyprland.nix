@@ -9,6 +9,99 @@ let
     exec ${pkgs.quickshell}/bin/qs -p "$HOME/.config/quickshell-lock"
   '';
 
+  osdControl = pkgs.writeShellScriptBin "osd-control" ''
+    set -euo pipefail
+
+    case "''${1:-}" in
+      brightness-up)
+        ${pkgs.brightnessctl}/bin/brightnessctl -c backlight set 5%+ >/dev/null
+        PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | cut -d, -f4 | tr -d '%')
+        ${pkgs.libnotify}/bin/notify-send \
+          -t 1500 \
+          -i display-brightness \
+          -h string:x-canonical-private-synchronous:brightness \
+          -h "int:value:$PCT" \
+          "Brightness" "''${PCT}%"
+        ;;
+
+      brightness-down)
+        # Keep minimum 5% so holding BrightnessDown never turns the display too dark.
+        MAX=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight max)
+        MIN=$(( MAX * 5 / 100 ))
+        [ "$MIN" -lt 1 ] && MIN=1
+        ${pkgs.brightnessctl}/bin/brightnessctl -c backlight --min-value="$MIN" set 5%- >/dev/null
+        PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | cut -d, -f4 | tr -d '%')
+        ${pkgs.libnotify}/bin/notify-send \
+          -t 1500 \
+          -i display-brightness \
+          -h string:x-canonical-private-synchronous:brightness \
+          -h "int:value:$PCT" \
+          "Brightness" "''${PCT}%"
+        ;;
+
+      volume-up|volume-down|volume-mute)
+        case "$1" in
+          volume-up)
+            ${pkgs.wireplumber}/bin/wpctl set-mute @DEFAULT_AUDIO_SINK@ 0
+            ${pkgs.wireplumber}/bin/wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+            ;;
+          volume-down)
+            ${pkgs.wireplumber}/bin/wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+            ;;
+          volume-mute)
+            ${pkgs.wireplumber}/bin/wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+            ;;
+        esac
+
+        OUT=$(${pkgs.wireplumber}/bin/wpctl get-volume @DEFAULT_AUDIO_SINK@)
+        PCT=$(printf '%s\n' "$OUT" | ${pkgs.gawk}/bin/awk '{printf "%.0f", $2 * 100}')
+
+        if printf '%s\n' "$OUT" | ${pkgs.gnugrep}/bin/grep -q 'MUTED'; then
+          ${pkgs.libnotify}/bin/notify-send \
+            -t 1500 \
+            -i audio-volume-muted \
+            -h string:x-canonical-private-synchronous:volume \
+            -h int:value:0 \
+            "Volume" "Muted"
+        else
+          if [ "$PCT" -eq 0 ]; then
+            ICON="audio-volume-muted"
+          elif [ "$PCT" -le 33 ]; then
+            ICON="audio-volume-low"
+          elif [ "$PCT" -le 66 ]; then
+            ICON="audio-volume-medium"
+          else
+            ICON="audio-volume-high"
+          fi
+          ${pkgs.libnotify}/bin/notify-send \
+            -t 1500 \
+            -i "$ICON" \
+            -h string:x-canonical-private-synchronous:volume \
+            -h "int:value:$PCT" \
+            "Volume" "''${PCT}%"
+        fi
+        ;;
+
+      mic-mute)
+        ${pkgs.wireplumber}/bin/wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+        OUT=$(${pkgs.wireplumber}/bin/wpctl get-volume @DEFAULT_AUDIO_SOURCE@)
+        if printf '%s\n' "$OUT" | ${pkgs.gnugrep}/bin/grep -q 'MUTED'; then
+          ${pkgs.libnotify}/bin/notify-send \
+            -t 1500 \
+            -i microphone-sensitivity-muted \
+            -h string:x-canonical-private-synchronous:mic \
+            "Microphone" "Muted"
+        else
+          ${pkgs.libnotify}/bin/notify-send \
+            -t 1500 \
+            -i microphone-sensitivity-high \
+            -h string:x-canonical-private-synchronous:mic \
+            "Microphone" "Active"
+        fi
+        ;;
+    esac
+  '';
+
   waybarBattery = pkgs.writeShellScriptBin "waybar-battery" ''
     set -euo pipefail
 
@@ -151,10 +244,18 @@ let
       cat ${../config/wlogout/style.css}
     } > $out/style.css
   '';
+
+  makoConfigFile = pkgs.runCommand "mako-config" { } ''
+    {
+      echo "icon-path=${pkgs.papirus-icon-theme}/share/icons/Papirus-Dark:${pkgs.papirus-icon-theme}/share/icons/Papirus:${pkgs.hicolor-icon-theme}/share/icons/hicolor"
+      cat ${../config/mako/config}
+    } > $out
+  '';
 in
 {
   home.packages = [
     qsLock
+    osdControl
     waybarBattery
     waybarPowerProfileCycle
   ];
@@ -199,7 +300,7 @@ in
       ../config/foot/foot.ini;
 
     "mako/config".source =
-      ../config/mako/config;
+      makoConfigFile;
 
     "Thunar/uca.xml" = {
       source = ../config/Thunar/uca.xml;
