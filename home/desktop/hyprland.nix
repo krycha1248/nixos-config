@@ -140,6 +140,10 @@ in
     "foot/foot.ini".source =
       ../config/foot/foot.ini;
 
+    "xdg-terminals.list".text = ''
+      foot.desktop
+    '';
+
     "Thunar/uca.xml" = {
       source = ../config/Thunar/uca.xml;
       force = true;

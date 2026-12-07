@@ -39,8 +39,20 @@ LazyLoader {
                 const genericL = String(app.genericName || "").toLowerCase()
                 const commentL = String(app.comment || "").toLowerCase()
                 const idL = String(app.id || "").toLowerCase()
-                const keywordsL = Array.isArray(app.keywords) ? app.keywords.join(" ").toLowerCase() : ""
-                const catsL = Array.isArray(app.categories) ? app.categories.join(" ").toLowerCase() : ""
+                let keywordsL = ""
+                if (app.keywords && app.keywords.length > 0) {
+                    const kw = []
+                    for (let ki = 0; ki < app.keywords.length; ki++)
+                        kw.push(String(app.keywords[ki]))
+                    keywordsL = kw.join(" ").toLowerCase()
+                }
+                let catsL = ""
+                if (app.categories && app.categories.length > 0) {
+                    const ct = []
+                    for (let ci = 0; ci < app.categories.length; ci++)
+                        ct.push(String(app.categories[ci]))
+                    catsL = ct.join(" ").toLowerCase()
+                }
 
                 let score = 0
                 if (q.length === 0) {
@@ -90,14 +102,25 @@ LazyLoader {
             if (!entry)
                 return
             launcherLoader.shell.recordLauncherUsage(entry.id || entry.name)
+
+            // If the app is already running in the system tray (e.g. Bitwarden/Discord minimized to tray),
+            // wake or focus it directly instead of spawning a second instance that exits silently.
+            if (!entry.runInTerminal) {
+                const trayItem = launcherLoader.shell.findTrayItemForApp(entry)
+                if (trayItem) {
+                    launcherLoader.shell.activateTrayItem(trayItem)
+                    return
+                }
+            }
+
             launcherLoader.shell.closePopups()
-            if (entry.runInTerminal && Array.isArray(entry.command) && entry.command.length > 0) {
+            const hasCmd = !!(entry.command && entry.command.length > 0)
+            if (entry.runInTerminal && hasCmd) {
                 const args = ["uwsm", "app", "--", "foot"]
                 if (entry.workingDirectory && String(entry.workingDirectory).length > 0) {
                     args.push("-D")
                     args.push(String(entry.workingDirectory))
                 }
-                args.push("-e")
                 for (let i = 0; i < entry.command.length; i++)
                     args.push(String(entry.command[i]))
                 Quickshell.execDetached(args)
@@ -105,7 +128,7 @@ LazyLoader {
                 const idStr = String(entry.id)
                 const desktopId = idStr.endsWith(".desktop") ? idStr : (idStr + ".desktop")
                 Quickshell.execDetached(["uwsm", "app", "--", desktopId])
-            } else if (Array.isArray(entry.command) && entry.command.length > 0) {
+            } else if (hasCmd) {
                 const args = ["uwsm", "app", "--"]
                 for (let i = 0; i < entry.command.length; i++)
                     args.push(String(entry.command[i]))

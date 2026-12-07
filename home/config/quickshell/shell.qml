@@ -504,6 +504,35 @@ ShellRoot {
         return null
     }
 
+    function findTrayItemForApp(entry) {
+        if (!entry)
+            return null
+        const idNorm = String(entry.id || "").toLowerCase().replace(/\.desktop$/, "").trim()
+        const nameNorm = String(entry.name || "").toLowerCase().trim()
+        const needles = [idNorm, nameNorm].filter(s => s.length >= 3)
+        if (needles.length === 0)
+            return null
+
+        const items = SystemTray.items.values
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i]
+            if (!item || item.onlyMenu)
+                continue
+            const itemId = String(item.id || "").toLowerCase()
+                .replace(/_status_icon_\d+$/, "")
+                .replace(/^chrome_status_icon_\d+$/, "")
+                .trim()
+            const itemTitle = String(item.title || "").toLowerCase().trim()
+            for (let j = 0; j < needles.length; j++) {
+                const n = needles[j]
+                if ((itemId.length > 0 && (itemId === n || itemId.endsWith("." + n)))
+                    || (itemTitle.length > 0 && itemTitle === n))
+                    return item
+            }
+        }
+        return null
+    }
+
     function activateTrayItem(item, screenObj, rightMargin) {
         if (!item)
             return
