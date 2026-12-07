@@ -216,7 +216,7 @@ in
 
       profile {
           time = 21:00
-          temperature = 4200
+          temperature = 5000
       }
     '';
 
