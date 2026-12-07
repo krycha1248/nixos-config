@@ -99,20 +99,6 @@ let
 
       printf '{"top_bright": %s, "bar_mode": "%s"}\n' "$TOP_BRIGHT" "$BAR_MODE" > "$CACHE_DIR/quickshell-mode.json"
 
-      # Switch wlogout button icons between black (light mode) and white (dark mode)
-      local WLOGOUT_ICON_SUFFIX="white"
-      if [ "$MODE" = "light" ]; then
-        WLOGOUT_ICON_SUFFIX="black"
-      fi
-      cat > "$CACHE_DIR/wlogout-icons.css" <<EOF
-#lock { background-image: url("file://${../config/wlogout/icons}/lock_''${WLOGOUT_ICON_SUFFIX}.png"); }
-#suspend { background-image: url("file://${../config/wlogout/icons}/suspend_''${WLOGOUT_ICON_SUFFIX}.png"); }
-#hibernate { background-image: url("file://${../config/wlogout/icons}/hibernate_''${WLOGOUT_ICON_SUFFIX}.png"); }
-#logout { background-image: url("file://${../config/wlogout/icons}/logout_''${WLOGOUT_ICON_SUFFIX}.png"); }
-#reboot { background-image: url("file://${../config/wlogout/icons}/reboot_''${WLOGOUT_ICON_SUFFIX}.png"); }
-#shutdown { background-image: url("file://${../config/wlogout/icons}/shutdown_''${WLOGOUT_ICON_SUFFIX}.png"); }
-EOF
-
       # Update dynamic Papirus-Matugen folder icons
       if [ -f "$CACHE_DIR/folder-colors.env" ]; then
         # shellcheck disable=SC1091

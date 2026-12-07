@@ -1,0 +1,332 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+
+LazyLoader {
+    id: launcherLoader
+    required property var shell
+
+    active: shell.activePopup === "launcher"
+
+    PanelWindow {
+        id: launcherWin
+
+        screen: launcherLoader.shell.activePopupScreen || launcherLoader.shell.focusedScreen()
+
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        exclusiveZone: 0
+        WlrLayershell.namespace: "quickshell-modal"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+
+        property string query: ""
+
+        readonly property var filteredApps: {
+            const q = query.trim().toLowerCase()
+            const all = DesktopEntries.applications.values
+            const matches = []
+
+            for (let i = 0; i < all.length; i++) {
+                const app = all[i]
+                if (!app || app.noDisplay || !app.name)
+                    continue
+
+                const name = String(app.name)
+                const nameL = name.toLowerCase()
+                const genericL = String(app.genericName || "").toLowerCase()
+                const commentL = String(app.comment || "").toLowerCase()
+                const idL = String(app.id || "").toLowerCase()
+                const keywordsL = Array.isArray(app.keywords) ? app.keywords.join(" ").toLowerCase() : ""
+                const catsL = Array.isArray(app.categories) ? app.categories.join(" ").toLowerCase() : ""
+
+                let score = 0
+                if (q.length === 0) {
+                    score = 100
+                } else if (nameL === q) {
+                    score = 1000
+                } else if (nameL.startsWith(q)) {
+                    score = 800
+                } else if (nameL.indexOf(" " + q) !== -1 || nameL.indexOf("-" + q) !== -1) {
+                    score = 650
+                } else if (nameL.indexOf(q) !== -1) {
+                    score = 500
+                } else if (idL.startsWith(q) || genericL.startsWith(q)) {
+                    score = 400
+                } else if (genericL.indexOf(q) !== -1 || keywordsL.indexOf(q) !== -1 || idL.indexOf(q) !== -1) {
+                    score = 300
+                } else if (commentL.indexOf(q) !== -1 || catsL.indexOf(q) !== -1) {
+                    score = 150
+                } else {
+                    let qi = 0
+                    for (let ni = 0; ni < nameL.length && qi < q.length; ni++) {
+                        if (nameL[ni] === q[qi])
+                            qi++
+                    }
+                    if (qi === q.length)
+                        score = 120
+                }
+
+                if (score > 0) {
+                    const histIdx = launcherLoader.shell.launcherHistory.indexOf(app.id || name)
+                    if (histIdx !== -1)
+                        score += Math.max(0, 60 - histIdx * 4)
+                    matches.push({ entry: app, score: score, nameL: nameL })
+                }
+            }
+
+            matches.sort((a, b) => {
+                if (b.score !== a.score)
+                    return b.score - a.score
+                return a.nameL.localeCompare(b.nameL)
+            })
+
+            return matches.map(m => m.entry)
+        }
+
+        function launchEntry(entry) {
+            if (!entry)
+                return
+            launcherLoader.shell.recordLauncherUsage(entry.id || entry.name)
+            launcherLoader.shell.closePopups()
+            if (entry.runInTerminal && Array.isArray(entry.command) && entry.command.length > 0) {
+                const args = ["foot"]
+                if (entry.workingDirectory && String(entry.workingDirectory).length > 0) {
+                    args.push("-D")
+                    args.push(String(entry.workingDirectory))
+                }
+                args.push("-e")
+                for (let i = 0; i < entry.command.length; i++)
+                    args.push(String(entry.command[i]))
+                Quickshell.execDetached(args)
+            } else {
+                entry.execute()
+            }
+        }
+
+        function launchCurrent() {
+            const list = filteredApps
+            if (list.length > 0) {
+                const idx = Math.max(0, Math.min(appList.currentIndex, list.length - 1))
+                launchEntry(list[idx])
+                return
+            }
+            const cmd = query.trim()
+            if (cmd.length > 0) {
+                launcherLoader.shell.closePopups()
+                Quickshell.execDetached(["sh", "-c", cmd])
+            }
+        }
+
+        function moveSelection(delta) {
+            const count = filteredApps.length
+            if (count <= 0)
+                return
+            let next = appList.currentIndex + delta
+            if (next < 0)
+                next = count - 1
+            else if (next >= count)
+                next = 0
+            appList.currentIndex = next
+            appList.positionViewAtIndex(next, ListView.Contain)
+        }
+
+        // Fixed dimensions so the window never jumps or resizes while filtering
+        implicitWidth: Math.min(480, screen ? screen.width - 48 : 480)
+        implicitHeight: 400
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 14
+            color: Qt.rgba(launcherLoader.shell.colContainer.r, launcherLoader.shell.colContainer.g, launcherLoader.shell.colContainer.b, 0.80)
+            border.color: Qt.rgba(launcherLoader.shell.colPrimary.r, launcherLoader.shell.colPrimary.g, launcherLoader.shell.colPrimary.b, 0.55)
+            border.width: 1
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
+
+                // Search input
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 50
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 16
+                        spacing: 10
+
+                        Text {
+                            text: "󰍉"
+                            color: launcherLoader.shell.colPrimary
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 17
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                visible: searchInput.text.length === 0
+                                text: "Search..."
+                                color: launcherLoader.shell.colMuted
+                                font.family: "Inter"
+                                font.pixelSize: 15
+                            }
+
+                            TextInput {
+                                id: searchInput
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                color: launcherLoader.shell.colText
+                                selectionColor: launcherLoader.shell.colPrimary
+                                selectedTextColor: launcherLoader.shell.colOnPrimary
+                                font.family: "Inter"
+                                font.pixelSize: 15
+                                clip: true
+                                focus: true
+
+                                Component.onCompleted: forceActiveFocus()
+
+                                onTextChanged: {
+                                    launcherWin.query = text
+                                    appList.currentIndex = 0
+                                    appList.positionViewAtBeginning()
+                                }
+
+                                Keys.onEscapePressed: launcherLoader.shell.closePopups()
+                                Keys.onReturnPressed: launcherWin.launchCurrent()
+                                Keys.onEnterPressed: launcherWin.launchCurrent()
+                                Keys.onUpPressed: launcherWin.moveSelection(-1)
+                                Keys.onDownPressed: launcherWin.moveSelection(1)
+                                Keys.onTabPressed: event => {
+                                    launcherWin.moveSelection(1)
+                                    event.accepted = true
+                                }
+                                Keys.onBacktabPressed: event => {
+                                    launcherWin.moveSelection(-1)
+                                    event.accepted = true
+                                }
+                                Keys.onPressed: event => {
+                                    if (event.modifiers & Qt.ControlModifier) {
+                                        if (event.key === Qt.Key_N || event.key === Qt.Key_J) {
+                                            launcherWin.moveSelection(1)
+                                            event.accepted = true
+                                        } else if (event.key === Qt.Key_P || event.key === Qt.Key_K) {
+                                            launcherWin.moveSelection(-1)
+                                            event.accepted = true
+                                        } else if (event.key === Qt.Key_U) {
+                                            searchInput.text = ""
+                                            event.accepted = true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: Qt.rgba(launcherLoader.shell.colOutline.r, launcherLoader.shell.colOutline.g, launcherLoader.shell.colOutline.b, 0.45)
+                }
+
+                // App list
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.margins: 6
+
+                    Text {
+                        visible: launcherWin.filteredApps.length === 0
+                        anchors.centerIn: parent
+                        text: launcherWin.query.trim().length > 0
+                            ? ('Run "' + launcherWin.query.trim() + '"')
+                            : "No applications"
+                        color: launcherLoader.shell.colMuted
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                    }
+
+                    ListView {
+                        id: appList
+                        visible: launcherWin.filteredApps.length > 0
+                        anchors.fill: parent
+                        clip: true
+                        spacing: 2
+                        currentIndex: 0
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: launcherWin.filteredApps
+
+                        ScrollBar.vertical: ScrollBar {
+                            policy: ScrollBar.AsNeeded
+                        }
+
+                        delegate: Rectangle {
+                            id: appRow
+                            required property var modelData
+                            required property int index
+
+                            readonly property bool isCurrent: appList.currentIndex === index
+
+                            width: appList.width
+                            height: 40
+                            radius: 9
+                            color: isCurrent
+                                ? Qt.rgba(launcherLoader.shell.colPrimary.r, launcherLoader.shell.colPrimary.g, launcherLoader.shell.colPrimary.b, 0.20)
+                                : "transparent"
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 11
+
+                                Image {
+                                    Layout.preferredWidth: 24
+                                    Layout.preferredHeight: 24
+                                    source: launcherLoader.shell.resolveAppIcon(appRow.modelData.icon || appRow.modelData.id)
+                                    sourceSize.width: 32
+                                    sourceSize.height: 32
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: true
+                                    asynchronous: true
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: appRow.modelData.name || ""
+                                    color: appRow.isCurrent ? launcherLoader.shell.colPrimary : launcherLoader.shell.colText
+                                    font.family: "Inter"
+                                    font.pixelSize: 14
+                                    font.weight: appRow.isCurrent ? Font.Medium : Font.Normal
+                                    elide: Text.ElideRight
+                                    textFormat: Text.PlainText
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onPositionChanged: {
+                                    if (appList.currentIndex !== appRow.index)
+                                        appList.currentIndex = appRow.index
+                                }
+                                onClicked: launcherWin.launchEntry(appRow.modelData)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -173,10 +173,17 @@ hl.window_rule({
 })
 
 hl.layer_rule({
-    name         = "fuzzel-blur",
-    match        = { namespace = "^(launcher|fuzzel)$" },
+    name         = "quickshell-modal-blur",
+    match        = { namespace = "^quickshell-modal$" },
     blur         = true,
     ignore_alpha = 0.5,
+    animation    = "fade",
+})
+
+hl.layer_rule({
+    name      = "quickshell-dim-backdrop-anim",
+    match     = { namespace = "^quickshell-dim-backdrop$" },
+    animation = "fade",
 })
 
 hl.layer_rule({
@@ -268,14 +275,14 @@ hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 -- Reload config
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload"))
 
--- Exit Hyprland
-hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.exec_cmd("wlogout"))
+-- Power menu
+hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell togglePowerMenu"))
 
 -- Lock Hyprland
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs-lock"))
 
--- Fuzzel
-hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("fuzzel"))
+-- App launcher
+hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleLauncher"))
 
 -- Wallpaper & theme picker
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("set-wallpaper"))

@@ -101,17 +101,6 @@ let
         ;;
     esac
   '';
-
-  wlogoutConfigDir = pkgs.runCommand "wlogout-config" { } ''
-    mkdir -p $out
-    cp ${../config/wlogout/layout} $out/layout
-    cp -r ${../config/wlogout/icons} $out/icons
-    {
-      echo '@import url("file://${config.home.homeDirectory}/.cache/matugen/wlogout.css");'
-      echo '@import url("file://${config.home.homeDirectory}/.cache/matugen/wlogout-icons.css");'
-      cat ${../config/wlogout/style.css}
-    } > $out/style.css
-  '';
 in
 {
   home.packages = [
@@ -147,12 +136,6 @@ in
 
     "quickshell-lock/shell.qml".source =
       ../config/quickshell-lock/shell.qml;
-
-    "wlogout".source =
-      wlogoutConfigDir;
-
-    "fuzzel/fuzzel.ini".source =
-      ../config/fuzzel/fuzzel.ini;
 
     "foot/foot.ini".source =
       ../config/foot/foot.ini;

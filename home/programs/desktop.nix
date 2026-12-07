@@ -6,12 +6,10 @@
     quickshell
     matugen
     poweralertd
-    fuzzel
     hyprshot
     swappy
     libnotify
     playerctl
-    wlogout
     sound-theme-freedesktop
 
     # Hyprland

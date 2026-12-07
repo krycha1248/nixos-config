@@ -18,14 +18,14 @@ ShellRoot {
     property var wallpapers: []
     property bool topBright: false
     property string barMode: "dark_transparent" // "light" | "dark_scrim" | "dark_transparent"
-    property bool pickerOpen: false
 
-    // Popups & Control Center state
-    property string activePopup: "" // "" | "calendar" | "media" | "control-center" | "tray-menu"
+    // Popups, Modals & Control Center state
+    property string activePopup: "" // "" | "calendar" | "media" | "control-center" | "tray-menu" | "launcher" | "power" | "wallpaper"
     property var activePopupScreen: null
     property string ccSection: "" // "" | "network" | "bluetooth" | "audio"
     property var activeTrayMenu: null
     property int trayMenuRightMargin: 16
+    property var launcherHistory: []
 
     // Do Not Disturb & Notification Center history
     property bool dndEnabled: false
@@ -546,22 +546,32 @@ ShellRoot {
         unreadNotifications = 0
     }
 
+    function recordLauncherUsage(appKey) {
+        if (!appKey)
+            return
+        const next = [appKey].concat(launcherHistory.filter(k => k !== appKey))
+        if (next.length > 15)
+            next.length = 15
+        launcherHistory = next
+    }
+
     function applyWallpaper(path) {
         if (!path)
             return
-        shell.pickerOpen = false
+        shell.closePopups()
         Quickshell.execDetached(["set-wallpaper", path])
     }
 
     Component.onCompleted: {
         Hyprland.refreshToplevels()
-        // Touch async D-Bus services so they initialize immediately
+        // Touch async D-Bus / XDG services so they initialize immediately
         const _u = UPower.displayDevice
         const _p = PowerProfiles.profile
         const _b = Bluetooth.defaultAdapter
         const _n = Networking.devices
         const _t = SystemTray.items
-        if (_u || _p || _b || _n || _t) {}
+        const _d = DesktopEntries.applications.values
+        if (_u || _p || _b || _n || _t || _d) {}
     }
 
     Connections {
@@ -576,12 +586,22 @@ ShellRoot {
         target: "shell"
 
         function togglePicker(): void {
-            shell.closePopups()
-            if (!shell.pickerOpen) {
-                themeFile.reload()
-                listFile.reload()
+            if (shell.activePopup === "wallpaper") {
+                shell.closePopups()
+                return
             }
-            shell.pickerOpen = !shell.pickerOpen
+            themeFile.reload()
+            listFile.reload()
+            shell.activePopupScreen = shell.focusedScreen()
+            shell.activePopup = "wallpaper"
+        }
+
+        function toggleLauncher(): void {
+            shell.togglePopup("launcher", shell.focusedScreen())
+        }
+
+        function togglePowerMenu(): void {
+            shell.togglePopup("power", shell.focusedScreen())
         }
 
         function reloadTheme(): void {
@@ -658,9 +678,11 @@ ShellRoot {
         onTriggered: shell.now = new Date()
     }
 
-    // ---------- Transparent click-outside backdrop when any popup/drawer is open ----------
+    readonly property bool isModalPopup: activePopup === "launcher" || activePopup === "power" || activePopup === "wallpaper"
+
+    // ---------- Transparent click-outside backdrop for bar popups & drawer ----------
     LazyLoader {
-        active: shell.activePopup !== ""
+        active: shell.activePopup !== "" && !shell.isModalPopup
 
         PanelWindow {
             screen: shell.activePopupScreen || shell.focusedScreen()
@@ -687,6 +709,35 @@ ShellRoot {
         }
     }
 
+    // ---------- Subtle dimmed click-outside backdrop for centered modals ----------
+    LazyLoader {
+        active: shell.isModalPopup
+
+        PanelWindow {
+            screen: shell.activePopupScreen || shell.focusedScreen()
+
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
+
+            color: Qt.rgba(0, 0, 0, 0.30)
+            exclusionMode: ExclusionMode.Ignore
+            exclusiveZone: 0
+            WlrLayershell.namespace: "quickshell-dim-backdrop"
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onClicked: shell.closePopups()
+            }
+        }
+    }
+
     // ---------- Modular shell components ----------
     DesktopClock { shell: shell }
     Bar { shell: shell }
@@ -695,5 +746,7 @@ ShellRoot {
     MediaPopup { shell: shell }
     TrayMenuPopup { shell: shell }
     ControlCenter { shell: shell }
+    AppLauncher { shell: shell }
+    PowerMenu { shell: shell }
     WallpaperPicker { shell: shell }
 }

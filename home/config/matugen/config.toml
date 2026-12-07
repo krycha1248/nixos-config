@@ -5,17 +5,9 @@ reload_apps = false
 input_path = '~/.config/matugen/templates/hyprland.lua'
 output_path = '~/.cache/matugen/hyprland.lua'
 
-[templates.fuzzel]
-input_path = '~/.config/matugen/templates/fuzzel.ini'
-output_path = '~/.cache/matugen/fuzzel.ini'
-
 [templates.foot]
 input_path = '~/.config/matugen/templates/foot.ini'
 output_path = '~/.cache/matugen/foot.ini'
-
-[templates.wlogout]
-input_path = '~/.config/matugen/templates/wlogout.css'
-output_path = '~/.cache/matugen/wlogout.css'
 
 [templates.quickshell]
 input_path = '~/.config/matugen/templates/quickshell.json'

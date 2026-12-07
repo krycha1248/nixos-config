@@ -231,7 +231,7 @@ LazyLoader {
                         }
                     }
 
-                    // Power menu (wlogout)
+                    // Power menu
                     Rectangle {
                         width: 40
                         height: 40
@@ -250,8 +250,7 @@ LazyLoader {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                ccLoader.shell.closePopups()
-                                Quickshell.execDetached(["wlogout"])
+                                ccLoader.shell.togglePopup("power", ccLoader.shell.activePopupScreen || ccLoader.shell.focusedScreen())
                             }
                         }
                     }
