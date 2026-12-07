@@ -319,6 +319,12 @@ hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call 
 -- Clipboard history popup
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleClipboard"))
 
+-- Window switcher popup
+hl.bind("ALT + Tab", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleWindows"))
+
+-- Emoji picker popup
+hl.bind(mainMod .. " + period", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleEmoji"))
+
 -- Shortcuts cheat sheet popup
 hl.bind(mainMod .. " + slash",         hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleShortcuts"))
 hl.bind(mainMod .. " + SHIFT + slash", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleShortcuts"))

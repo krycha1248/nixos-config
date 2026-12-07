@@ -30,6 +30,8 @@ LazyLoader {
             { cat: "System & Shell", keys: "SUPER + Return", desc: "Open Foot terminal" },
             { cat: "System & Shell", keys: "SUPER + N", desc: "Toggle Control Center" },
             { cat: "System & Shell", keys: "SUPER + C", desc: "Clipboard history" },
+            { cat: "System & Shell", keys: "ALT + Tab", desc: "Window switcher" },
+            { cat: "System & Shell", keys: "SUPER + .", desc: "Emoji picker" },
             { cat: "System & Shell", keys: "SUPER + W", desc: "Wallpaper & Matugen theme picker" },
             { cat: "System & Shell", keys: "SUPER + L", desc: "Lock screen" },
             { cat: "System & Shell", keys: "SUPER + Shift + Q", desc: "Power menu" },

@@ -20,6 +20,12 @@ LazyLoader {
 
         property double lastBrightnessSetMs: 0
         property bool brightnessDragging: false
+        property int cpuPct: 0
+        property int ramPct: 0
+        property string ramLabel: ""
+        property int cpuTempC: 0
+        property double prevCpuTot: -1
+        property double prevCpuIdle: -1
 
         readonly property var wifiDevice: {
             const devs = Networking.devices.values
@@ -124,8 +130,71 @@ LazyLoader {
             Quickshell.execDetached(["brightnessctl", "-c", "backlight", "set", clamped + "%"])
         }
 
+        Process {
+            id: sysStatsProc
+            command: [
+                "sh",
+                "-c",
+                "awk 'NR==1{idle=$5+$6; tot=$2+$3+$4+$5+$6+$7+$8; printf \"CPU %.0f %.0f\\n\", tot, idle}' /proc/stat; " +
+                "awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{printf \"MEM %d %d\\n\", t-a, t}' /proc/meminfo; " +
+                "t=0; for z in /sys/class/thermal/thermal_zone*; do [ -r \"$z/type\" ] && [ -r \"$z/temp\" ] || continue; ty=$(cat \"$z/type\" 2>/dev/null); v=$(cat \"$z/temp\" 2>/dev/null); case \"$ty\" in x86_pkg_temp|TCPU*|coretemp*) t=$v; break;; esac; [ \"$v\" -gt \"$t\" ] 2>/dev/null && t=$v; done; echo \"TEMP $t\""
+            ]
+            stdout: SplitParser {
+                onRead: line => {
+                    const parts = line.trim().split(/\s+/)
+                    if (parts[0] === "CPU" && parts.length >= 3) {
+                        const tot = Number(parts[1])
+                        const idle = Number(parts[2])
+                        if (ccWin.prevCpuTot >= 0 && tot > ccWin.prevCpuTot) {
+                            const dTot = tot - ccWin.prevCpuTot
+                            const dIdle = Math.max(0, idle - ccWin.prevCpuIdle)
+                            ccWin.cpuPct = Math.max(0, Math.min(100, Math.round(((dTot - dIdle) / dTot) * 100)))
+                        }
+                        ccWin.prevCpuTot = tot
+                        ccWin.prevCpuIdle = idle
+                    } else if (parts[0] === "MEM" && parts.length >= 3) {
+                        const usedKb = Number(parts[1])
+                        const totKb = Number(parts[2])
+                        if (totKb > 0) {
+                            ccWin.ramPct = Math.max(0, Math.min(100, Math.round((usedKb / totKb) * 100)))
+                            const usedGb = (usedKb / 1048576).toFixed(1)
+                            const totGb = Math.round(totKb / 1048576)
+                            ccWin.ramLabel = usedGb + "/" + totGb + "G"
+                        }
+                    } else if (parts[0] === "TEMP" && parts.length >= 2) {
+                        const mc = Number(parts[1])
+                        if (!isNaN(mc) && mc > 0)
+                            ccWin.cpuTempC = Math.round(mc / 1000)
+                    }
+                }
+            }
+        }
+
+        Timer {
+            id: sysStatsFirstTimer
+            interval: 250
+            running: true
+            repeat: false
+            onTriggered: {
+                if (!sysStatsProc.running)
+                    sysStatsProc.running = true
+            }
+        }
+
+        Timer {
+            id: sysStatsTimer
+            interval: 2000
+            running: true
+            repeat: true
+            onTriggered: {
+                if (!sysStatsProc.running)
+                    sysStatsProc.running = true
+            }
+        }
+
         Component.onCompleted: {
             brightReadProc.running = true
+            sysStatsProc.running = true
             ccLoader.shell.unreadNotifications = 0
             if (wifiDevice && Networking.wifiEnabled)
                 wifiDevice.scannerEnabled = true
@@ -1469,6 +1538,137 @@ LazyLoader {
                                         color: ccLoader.shell.colMuted
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
+                                    }
+                                }
+                            }
+                        }
+
+                        // 2b. Compact System Stats card (CPU / RAM / Temp — polled only while open)
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: statsRow.implicitHeight + 22
+                            radius: 13
+                            color: ccLoader.shell.colGlassSubtle
+                            border.width: 1
+                            border.color: ccLoader.shell.colOutline
+
+                            RowLayout {
+                                id: statsRow
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.leftMargin: 14
+                                anchors.rightMargin: 14
+                                spacing: 14
+
+                                // CPU
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 5
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text {
+                                            text: "󰻠 CPU"
+                                            color: ccLoader.shell.colMuted
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 12
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                        Text {
+                                            text: ccWin.cpuPct + "%"
+                                            color: ccWin.cpuPct >= 85 ? ccLoader.shell.colError : ccLoader.shell.colText
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 12
+                                            font.bold: true
+                                        }
+                                    }
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        height: 5
+                                        radius: 3
+                                        color: ccLoader.shell.colContainerHigh
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.top: parent.top
+                                            anchors.bottom: parent.bottom
+                                            width: parent.width * (ccWin.cpuPct / 100.0)
+                                            radius: 3
+                                            color: ccWin.cpuPct >= 85 ? ccLoader.shell.colError : ccLoader.shell.colPrimary
+                                        }
+                                    }
+                                }
+
+                                // RAM
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 5
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text {
+                                            text: "󰍛 RAM"
+                                            color: ccLoader.shell.colMuted
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 12
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                        Text {
+                                            text: ccWin.ramLabel || (ccWin.ramPct + "%")
+                                            color: ccWin.ramPct >= 85 ? ccLoader.shell.colError : ccLoader.shell.colText
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 12
+                                            font.bold: true
+                                        }
+                                    }
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        height: 5
+                                        radius: 3
+                                        color: ccLoader.shell.colContainerHigh
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.top: parent.top
+                                            anchors.bottom: parent.bottom
+                                            width: parent.width * (ccWin.ramPct / 100.0)
+                                            radius: 3
+                                            color: ccWin.ramPct >= 85 ? ccLoader.shell.colError : ccLoader.shell.colSecondary
+                                        }
+                                    }
+                                }
+
+                                // Temp
+                                ColumnLayout {
+                                    Layout.preferredWidth: 74
+                                    spacing: 5
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text {
+                                            text: "󰔏"
+                                            color: ccWin.cpuTempC >= 80 ? ccLoader.shell.colError : ccLoader.shell.colTertiary
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 12
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                        Text {
+                                            text: ccWin.cpuTempC > 0 ? (ccWin.cpuTempC + "°C") : "—"
+                                            color: ccWin.cpuTempC >= 80 ? ccLoader.shell.colError : ccLoader.shell.colText
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 12
+                                            font.bold: true
+                                        }
+                                    }
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        height: 5
+                                        radius: 3
+                                        color: ccLoader.shell.colContainerHigh
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.top: parent.top
+                                            anchors.bottom: parent.bottom
+                                            width: parent.width * Math.max(0, Math.min(1, (ccWin.cpuTempC - 25) / 70.0))
+                                            radius: 3
+                                            color: ccWin.cpuTempC >= 80 ? ccLoader.shell.colError : ccLoader.shell.colTertiary
+                                        }
                                     }
                                 }
                             }

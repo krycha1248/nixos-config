@@ -13,7 +13,6 @@
     (kodi-wayland.withPackages (kodiPkgs: with kodiPkgs; [
       inputstream-adaptive
     ]))
-    zathura
     simple-scan
     onlyoffice-desktopeditors
 
@@ -32,4 +31,18 @@
     arduino-ide
     texstudio
   ];
+
+  programs.zathura = {
+    enable = true;
+    options = {
+      selection-clipboard = "clipboard";
+      recolor = false;
+      recolor-keephue = true;
+      adjust-open = "width";
+      scroll-step = 60;
+    };
+    mappings = {
+      "<C-r>" = "recolor";
+    };
+  };
 }

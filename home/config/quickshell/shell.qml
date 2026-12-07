@@ -20,7 +20,7 @@ ShellRoot {
     property string barMode: "dark_transparent" // "light" | "dark_scrim" | "dark_transparent"
 
     // Popups, Modals & Control Center state
-    property string activePopup: "" // "" | "calendar" | "media" | "control-center" | "tray-menu" | "launcher" | "clipboard" | "shortcuts" | "power" | "wallpaper"
+    property string activePopup: "" // "" | "calendar" | "media" | "control-center" | "tray-menu" | "launcher" | "clipboard" | "windows" | "emoji" | "shortcuts" | "power" | "wallpaper"
     property var activePopupScreen: null
     property string ccSection: "" // "" | "network" | "bluetooth" | "audio"
     property var activeTrayMenu: null
@@ -724,6 +724,14 @@ ShellRoot {
             shell.togglePopup("clipboard", shell.focusedScreen())
         }
 
+        function toggleWindows(): void {
+            shell.togglePopup("windows", shell.focusedScreen())
+        }
+
+        function toggleEmoji(): void {
+            shell.togglePopup("emoji", shell.focusedScreen())
+        }
+
         function toggleShortcuts(): void {
             shell.togglePopup("shortcuts", shell.focusedScreen())
         }
@@ -881,6 +889,8 @@ ShellRoot {
     ControlCenter { shell: shell }
     AppLauncher { shell: shell }
     ClipboardPopup { shell: shell }
+    WindowSwitcherPopup { shell: shell }
+    EmojiPopup { shell: shell }
     ShortcutsPopup { shell: shell }
     PowerMenu { shell: shell }
     WallpaperPicker { shell: shell }

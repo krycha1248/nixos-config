@@ -3,11 +3,23 @@
 {
   home.packages = with pkgs; [
     imv
-    mpv
     termusic
     spotify
     easyeffects
   ];
+
+  programs.mpv = {
+    enable = true;
+    config = {
+      hwdec = "auto-safe";
+      vo = "gpu-next";
+      gpu-context = "wayland";
+      save-position-on-quit = true;
+      keep-open = true;
+      osd-font = "Inter";
+      sub-font = "Inter";
+    };
+  };
 
   programs.obs-studio = {
     enable = true;

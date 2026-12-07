@@ -60,6 +60,7 @@ let
     fi
 
     MODE="''${1:-region}"
+    AUDIO_FLAG="''${2:-audio}"
     OUTDIR="$HOME/Videos/Recordings"
     mkdir -p "$OUTDIR"
     OUT="$OUTDIR/rec-$(${pkgs.coreutils}/bin/date +%Y%m%d-%H%M%S).mp4"
@@ -74,6 +75,13 @@ let
       GEOM=$(${pkgs.slurp}/bin/slurp 2>/dev/null || true)
       [ -z "$GEOM" ] && exit 0
       ARGS+=(-g "$GEOM")
+    fi
+
+    if [ "$AUDIO_FLAG" != "--no-audio" ]; then
+      SINK=$(${pkgs.pulseaudio}/bin/pactl get-default-sink 2>/dev/null || true)
+      if [ -n "$SINK" ]; then
+        ARGS+=(--audio="''${SINK}.monitor")
+      fi
     fi
 
     printf '%s' "$OUT" > "$PATHFILE"
