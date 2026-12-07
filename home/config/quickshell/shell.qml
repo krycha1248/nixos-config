@@ -21,9 +21,11 @@ ShellRoot {
     property bool pickerOpen: false
 
     // Popups & Control Center state
-    property string activePopup: "" // "" | "calendar" | "media" | "control-center"
+    property string activePopup: "" // "" | "calendar" | "media" | "control-center" | "tray-menu"
     property var activePopupScreen: null
     property string ccSection: "" // "" | "network" | "bluetooth" | "audio"
+    property var activeTrayMenu: null
+    property int trayMenuRightMargin: 16
 
     // Do Not Disturb & Notification Center history
     property bool dndEnabled: false
@@ -450,9 +452,78 @@ ShellRoot {
         unreadNotifications = 0
     }
 
+    function openTrayMenu(item, screenObj, rightMargin) {
+        if (!item || !item.hasMenu || !item.menu)
+            return
+        if (activePopup === "tray-menu" && activeTrayMenu === item.menu) {
+            closePopups()
+            return
+        }
+        activeTrayMenu = item.menu
+        trayMenuRightMargin = rightMargin !== undefined ? rightMargin : 16
+        activePopupScreen = screenObj || focusedScreen()
+        activePopup = "tray-menu"
+    }
+
+    function findWindowForTrayItem(item) {
+        if (!item)
+            return null
+        const rawId = String(item.id || "").toLowerCase()
+            .replace(/_status_icon_\d+$/, "")
+            .replace(/^chrome_status_icon_\d+$/, "")
+            .trim()
+        const rawTitle = String(item.title || "").toLowerCase().trim()
+        const needles = [rawId, rawTitle].filter(s => s.length >= 3)
+        if (needles.length === 0)
+            return null
+
+        const tops = Hyprland.toplevels.values
+        for (let i = 0; i < tops.length; i++) {
+            const top = tops[i]
+            if (!top)
+                continue
+            const ipc = top.lastIpcObject || ({})
+            const classes = [
+                (top.wayland && top.wayland.appId ? top.wayland.appId : "").toLowerCase(),
+                (ipc["class"] || "").toLowerCase(),
+                (ipc.initialClass || "").toLowerCase()
+            ].filter(s => s.length > 0)
+
+            for (let j = 0; j < needles.length; j++) {
+                const n = needles[j]
+                for (let k = 0; k < classes.length; k++) {
+                    const cls = classes[k]
+                    if (cls === n || cls.endsWith("." + n) || cls.indexOf(n) !== -1)
+                        return top
+                }
+            }
+        }
+        return null
+    }
+
+    function activateTrayItem(item, screenObj, rightMargin) {
+        if (!item)
+            return
+        if (item.onlyMenu) {
+            openTrayMenu(item, screenObj, rightMargin)
+            return
+        }
+        // If the app already has an open window, switch to it directly instead of
+        // asking Electron to toggle-destroy/recreate its surface.
+        const existing = findWindowForTrayItem(item)
+        if (existing) {
+            closePopups()
+            focusWindowOnWorkspace(existing.workspace, existing)
+            return
+        }
+        closePopups()
+        item.activate()
+    }
+
     function closePopups() {
         activePopup = ""
         ccSection = ""
+        activeTrayMenu = null
     }
 
     function pushHistory(entry) {
@@ -622,6 +693,7 @@ ShellRoot {
     Notifications { shell: shell }
     CalendarPopup { shell: shell }
     MediaPopup { shell: shell }
+    TrayMenuPopup { shell: shell }
     ControlCenter { shell: shell }
     WallpaperPicker { shell: shell }
 }

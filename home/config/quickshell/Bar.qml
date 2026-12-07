@@ -108,7 +108,7 @@ Variants {
                 // Workspaces strip with real app icons
                 Row {
                     id: wsRow
-                    spacing: 3
+                    spacing: 4
 
                     WheelHandler {
                         onWheel: event => {
@@ -595,13 +595,15 @@ Variants {
                                     const item = trayWrap.modelData
                                     if (!item)
                                         return
-                                    if (mouse.button === Qt.RightButton || item.onlyMenu) {
-                                        const pt = trayWrap.mapToItem(null, Math.round(trayWrap.width / 2), barWin.height)
-                                        item.display(barWin, Math.round(pt.x), Math.round(pt.y))
+                                    const pt = trayWrap.mapToItem(null, Math.round(trayWrap.width / 2), barWin.height)
+                                    const rightMargin = Math.max(8, Math.round(barWin.width - pt.x - 120))
+                                    if (mouse.button === Qt.RightButton) {
+                                        if (item.hasMenu)
+                                            barVariants.shell.openTrayMenu(item, barWin.modelData, rightMargin)
                                     } else if (mouse.button === Qt.MiddleButton) {
                                         item.secondaryActivate()
                                     } else {
-                                        item.activate()
+                                        barVariants.shell.activateTrayItem(item, barWin.modelData, rightMargin)
                                     }
                                 }
                             }
