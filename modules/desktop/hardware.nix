@@ -3,7 +3,23 @@
 {
   services.fwupd.enable = true;
 
-  services.smartd.enable = true;
+  services.smartd = {
+    enable = true;
+    notifications.systembus-notify.enable = true;
+  };
+
+  services.btrfs.autoScrub = {
+    enable = true;
+    interval = "monthly";
+    fileSystems = [ "/" ];
+  };
+
+  services.fstrim.enable = true;
+
+  services.earlyoom = {
+    enable = true;
+    enableNotifications = true;
+  };
 
   zramSwap = {
     enable = true;

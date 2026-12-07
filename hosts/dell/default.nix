@@ -15,8 +15,10 @@
   # LUKS
   # ------------------------------------------------------------
 
-  boot.initrd.luks.devices."cryptroot".device =
-    "/dev/disk/by-uuid/49db567b-8214-493e-9441-1db4fd04b5d8";
+  boot.initrd.luks.devices."cryptroot" = {
+    device = "/dev/disk/by-uuid/49db567b-8214-493e-9441-1db4fd04b5d8";
+    allowDiscards = true;
+  };
 
   # ------------------------------------------------------------
   # NVIDIA / Intel hybrid graphics

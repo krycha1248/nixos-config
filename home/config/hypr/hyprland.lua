@@ -172,6 +172,27 @@ hl.window_rule({
     persistent_size = true,
 })
 
+hl.window_rule({
+    name  = "picture-in-picture",
+    match = { title = "^(Picture-in-Picture|Picture in picture)$" },
+    float = true,
+    pin   = true,
+})
+
+hl.window_rule({
+    name   = "floating-dialogs",
+    match  = { title = "^(Open File|Open Files|Save File|Save As|Select a File|Choose Files).*$" },
+    float  = true,
+    center = true,
+})
+
+hl.window_rule({
+    name   = "floating-utilities",
+    match  = { class = "^(hyprmoncfg|system-config-printer|org\\.pulseaudio\\.pavucontrol|nm-connection-editor|\\.blueman-manager-wrapped)$" },
+    float  = true,
+    center = true,
+})
+
 hl.layer_rule({
     name         = "quickshell-modal-blur",
     match        = { namespace = "^quickshell-modal$" },
@@ -246,12 +267,18 @@ hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 4, bezier = "maco
 hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "macosInOut" })
 
 
--- ---------- Devices ----------
+-- ---------- Devices & Gestures ----------
 
 hl.device({
     name          = "tpps/2-elan-trackpoint",
     sensitivity   = -0.2,
     scroll_factor = 0.5,
+})
+
+hl.gesture({
+    fingers   = 3,
+    direction = "horizontal",
+    action    = "workspace",
 })
 
 
@@ -289,6 +316,19 @@ hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("set-wallpaper"))
 -- Control Center drawer
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleControlCenter"))
 
+-- Clipboard history popup
+hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleClipboard"))
+
+-- Color picker (copies hex to clipboard)
+hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
+
+-- Scratchpad (special workspace)
+hl.bind(mainMod .. " + grave",         hl.dsp.workspace.toggle_special("magic"))
+hl.bind(mainMod .. " + SHIFT + grave", hl.dsp.window.move({ workspace = "special:magic" }))
+
+-- Previous workspace
+hl.bind(mainMod .. " + Tab", hl.dsp.focus({ workspace = "previous" }))
+
 -- Toggle split
 hl.bind(mainMod .. " + P", hl.dsp.layout("togglesplit"))
 
@@ -307,6 +347,14 @@ hl.bind(mainMod .. " + SHIFT + Left",  hl.dsp.window.move({ direction = "left" }
 hl.bind(mainMod .. " + SHIFT + Right", hl.dsp.window.move({ direction = "right" }))
 hl.bind(mainMod .. " + SHIFT + Up",    hl.dsp.window.move({ direction = "up" }))
 hl.bind(mainMod .. " + SHIFT + Down",  hl.dsp.window.move({ direction = "down" }))
+
+
+-- ---------- Move windows & workspaces across monitors ----------
+
+hl.bind(mainMod .. " + ALT + Left",          hl.dsp.window.move({ monitor = "l" }))
+hl.bind(mainMod .. " + ALT + Right",         hl.dsp.window.move({ monitor = "r" }))
+hl.bind(mainMod .. " + SHIFT + ALT + Left",  hl.dsp.workspace.move({ monitor = "l" }))
+hl.bind(mainMod .. " + SHIFT + ALT + Right", hl.dsp.workspace.move({ monitor = "r" }))
 
 
 -- ---------- Resize windows ----------

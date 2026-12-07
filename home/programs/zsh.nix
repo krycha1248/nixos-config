@@ -64,49 +64,32 @@
       }
       // lib.mkIf (config.home.username == "krystian") {
         # ------------------------------------------------------------
-        # NixOS
+        # NixOS (nh)
         # ------------------------------------------------------------
 
-        ns =
-          "sudo nixos-rebuild switch --flake ~/nixos#${host}";
-
-        nt =
-          "sudo nixos-rebuild test --flake ~/nixos#${host}";
-
-        nb =
-          "sudo nixos-rebuild boot --flake ~/nixos#${host}";
+        ns = "nh os switch";
+        nt = "nh os test";
+        nb = "nh os boot";
 
         # ------------------------------------------------------------
         # Flake
         # ------------------------------------------------------------
 
-        nfu =
-          "nix flake update --flake ~/nixos";
-
-        nfc =
-          "nix flake check --flake ~/nixos";
+        nfu = "nix flake update --flake ~/nixos";
+        nfc = "nix flake check --flake ~/nixos";
 
         # ------------------------------------------------------------
         # Update + rebuild
         # ------------------------------------------------------------
 
-        nsu =
-          "nix flake update --flake ~/nixos"
-          + " && "
-          + "sudo nixos-rebuild switch --flake ~/nixos#${host}";
-
-
-        nbu =
-          "nix flake update --flake ~/nixos"
-          + " && "
-          + "sudo nixos-rebuild boot --flake ~/nixos#${host}";
+        nsu = "nh os switch --update";
+        nbu = "nh os boot --update";
 
         # ------------------------------------------------------------
         # Garbage collection
         # ------------------------------------------------------------
 
-        ngc =
-          "sudo nix-collect-garbage -d";
+        ngc = "nh clean all --keep 5";
       };
 
     initContent = lib.mkMerge [
@@ -121,8 +104,6 @@
       '')
 
       (lib.mkOrder 1000 ''
-        export TERM="xterm-256color"
-
         [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
         ${lib.optionalString (config.home.username == "krystian") ''

@@ -8,6 +8,9 @@
     poweralertd
     hyprshot
     swappy
+    cliphist
+    wl-clip-persist
+    hyprpicker
     libnotify
     playerctl
     sound-theme-freedesktop
@@ -15,6 +18,7 @@
     # Hyprland
     hypridle
     hyprpaper
+    hyprsunset
     hyprmoncfg
     brightnessctl
 

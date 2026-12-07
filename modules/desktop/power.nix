@@ -47,6 +47,10 @@
       RUNTIME_PM_ON_AC = lib.mkDefault "on";
       RUNTIME_PM_ON_BAT = lib.mkDefault "auto";
 
+      # Battery charge thresholds (extends battery lifespan when docked / on AC)
+      START_CHARGE_THRESH_BAT0 = lib.mkDefault 75;
+      STOP_CHARGE_THRESH_BAT0 = lib.mkDefault 80;
+
       # Protect Broadcom ControlVault 3 fingerprint sensor and peripherals from USB autosuspend.
       USB_DENYLIST = "0a5c:5843";
       USB_EXCLUDE_AUDIO = 1;

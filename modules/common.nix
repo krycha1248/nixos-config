@@ -52,6 +52,12 @@
 
   services.udisks2.enable = true;
 
+  services.journald.settings.Journal.SystemMaxUse = "500M";
+
+  fileSystems."/".options = [ "compress=zstd" "noatime" ];
+  fileSystems."/home".options = [ "compress=zstd" "noatime" ];
+  fileSystems."/nix".options = [ "compress=zstd" "noatime" ];
+
   services.udev.extraRules = ''
     # Wszystkie urządzenia Keychron (Keychron Launcher / WebHID)
     KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3434", MODE="0660", GROUP="users", TAG+="uaccess"

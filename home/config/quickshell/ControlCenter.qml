@@ -554,6 +554,102 @@ LazyLoader {
                                     onClicked: ccLoader.shell.ccSection = (ccLoader.shell.ccSection === "audio" ? "" : "audio")
                                 }
                             }
+
+                            // Night Light tile (hyprsunset)
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 58
+                                radius: 13
+                                color: ccLoader.shell.nightLightEnabled
+                                    ? Qt.rgba(ccLoader.shell.colTertiary.r, ccLoader.shell.colTertiary.g, ccLoader.shell.colTertiary.b, 0.24)
+                                    : ccLoader.shell.colGlassSubtle
+                                border.width: 1
+                                border.color: ccLoader.shell.nightLightEnabled ? ccLoader.shell.colTertiary : ccLoader.shell.colOutline
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 14
+                                    spacing: 12
+
+                                    Text {
+                                        text: ccLoader.shell.nightLightEnabled ? "󰖔" : "󰖨"
+                                        color: ccLoader.shell.nightLightEnabled ? ccLoader.shell.colTertiary : ccLoader.shell.colMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 20
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+                                        Text {
+                                            text: "Night Light"
+                                            color: ccLoader.shell.colText
+                                            font.family: "Inter"
+                                            font.pixelSize: 14
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            text: ccLoader.shell.nightLightEnabled ? (ccLoader.shell.nightLightTemp + "K") : "Off"
+                                            color: ccLoader.shell.colMuted
+                                            font.family: "Inter"
+                                            font.pixelSize: 12
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ccLoader.shell.toggleNightLight()
+                                }
+                            }
+
+                            // Clipboard history tile
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 58
+                                radius: 13
+                                color: clipTileArea.containsMouse ? ccLoader.shell.colContainerHigh : ccLoader.shell.colGlassSubtle
+                                border.width: 1
+                                border.color: ccLoader.shell.colOutline
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 14
+                                    spacing: 12
+
+                                    Text {
+                                        text: "󰅌"
+                                        color: ccLoader.shell.colPrimary
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 20
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+                                        Text {
+                                            text: "Clipboard"
+                                            color: ccLoader.shell.colText
+                                            font.family: "Inter"
+                                            font.pixelSize: 14
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            text: "History"
+                                            color: ccLoader.shell.colMuted
+                                            font.family: "Inter"
+                                            font.pixelSize: 12
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: clipTileArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ccLoader.shell.togglePopup("clipboard", ccLoader.shell.activePopupScreen || ccLoader.shell.focusedScreen())
+                                }
+                            }
                         }
 
                         // ---------- Expandable inline Wi-Fi list ----------

@@ -20,11 +20,13 @@ ShellRoot {
     property string barMode: "dark_transparent" // "light" | "dark_scrim" | "dark_transparent"
 
     // Popups, Modals & Control Center state
-    property string activePopup: "" // "" | "calendar" | "media" | "control-center" | "tray-menu" | "launcher" | "power" | "wallpaper"
+    property string activePopup: "" // "" | "calendar" | "media" | "control-center" | "tray-menu" | "launcher" | "clipboard" | "power" | "wallpaper"
     property var activePopupScreen: null
     property string ccSection: "" // "" | "network" | "bluetooth" | "audio"
     property var activeTrayMenu: null
     property int trayMenuRightMargin: 16
+    property bool nightLightEnabled: false
+    property int nightLightTemp: 4200
     property var launcherCounts: ({})
     readonly property string launcherCachePath: {
         const xdg = Quickshell.env("XDG_CACHE_HOME")
@@ -629,6 +631,14 @@ ShellRoot {
         Quickshell.execDetached(["set-wallpaper", path])
     }
 
+    function toggleNightLight() {
+        nightLightEnabled = !nightLightEnabled
+        if (nightLightEnabled)
+            Quickshell.execDetached(["hyprctl", "hyprsunset", "temperature", String(nightLightTemp)])
+        else
+            Quickshell.execDetached(["hyprctl", "hyprsunset", "identity"])
+    }
+
     Component.onCompleted: {
         Hyprland.refreshToplevels()
         // Touch async D-Bus / XDG services so they initialize immediately
@@ -665,6 +675,10 @@ ShellRoot {
 
         function toggleLauncher(): void {
             shell.togglePopup("launcher", shell.focusedScreen())
+        }
+
+        function toggleClipboard(): void {
+            shell.togglePopup("clipboard", shell.focusedScreen())
         }
 
         function togglePowerMenu(): void {
@@ -815,6 +829,7 @@ ShellRoot {
     TrayMenuPopup { shell: shell }
     ControlCenter { shell: shell }
     AppLauncher { shell: shell }
+    ClipboardPopup { shell: shell }
     PowerMenu { shell: shell }
     WallpaperPicker { shell: shell }
 }

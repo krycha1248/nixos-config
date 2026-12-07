@@ -12,8 +12,9 @@
 
     polarity = "dark";
 
-    # GTK colors are generated dynamically by matugen (~/.cache/matugen/gtk.css)
+    # GTK/Qt colors are generated dynamically by matugen (~/.cache/matugen/gtk.css)
     targets.gtk.enable = false;
+    targets.qt.enable = false;
 
     cursor = {
       package = pkgs.catppuccin-cursors.mochaDark;
@@ -116,5 +117,14 @@
         @import url("file://${config.home.homeDirectory}/.cache/matugen/gtk.css");
       '';
     };
+  };
+
+  # ------------------------------------------------------------
+  # Qt (follow GTK3 / Matugen theme)
+  # ------------------------------------------------------------
+
+  qt = {
+    enable = true;
+    platformTheme.name = "gtk3";
   };
 }
