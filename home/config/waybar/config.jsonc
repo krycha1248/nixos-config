@@ -32,7 +32,7 @@
         "format-icons": {
             "default": "",
             "active": "",
-            "empty": ""
+            "empty": ""
         },
         "all-outputs": true,
         "sort-by": "number",
