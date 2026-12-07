@@ -27,6 +27,8 @@ ShellRoot {
     property int trayMenuRightMargin: 16
     property bool nightLightEnabled: false
     property int nightLightTemp: 4200
+    property int brightnessPct: 50
+    property bool hasBacklight: false
     property var launcherCounts: ({})
     readonly property string launcherCachePath: {
         const xdg = Quickshell.env("XDG_CACHE_HOME")

@@ -18,8 +18,8 @@ LazyLoader {
     PanelWindow {
         id: ccWin
 
-        property int brightnessPct: 50
-        property bool hasBacklight: false
+        property double lastBrightnessSetMs: 0
+        property bool brightnessDragging: false
 
         readonly property var wifiDevice: {
             const devs = Networking.devices.values
@@ -92,18 +92,35 @@ LazyLoader {
             command: ["sh", "-c", "brightnessctl -c backlight -m 2>/dev/null | cut -d, -f4 | tr -d '%'"]
             stdout: SplitParser {
                 onRead: data => {
+                    if (ccWin.brightnessDragging || (Date.now() - ccWin.lastBrightnessSetMs) < 700)
+                        return
                     const v = parseInt(data.trim(), 10)
                     if (!isNaN(v)) {
-                        ccWin.brightnessPct = Math.max(5, Math.min(100, v))
-                        ccWin.hasBacklight = true
+                        ccLoader.shell.brightnessPct = Math.max(5, Math.min(100, v))
+                        ccLoader.shell.hasBacklight = true
                     }
                 }
             }
         }
 
+        Timer {
+            id: brightPollTimer
+            interval: 500
+            running: true
+            repeat: true
+            onTriggered: {
+                if (!ccWin.brightnessDragging
+                        && (Date.now() - ccWin.lastBrightnessSetMs) >= 700
+                        && !brightReadProc.running)
+                    brightReadProc.running = true
+            }
+        }
+
         function setBrightness(pct) {
             const clamped = Math.max(5, Math.min(100, Math.round(pct)))
-            ccWin.brightnessPct = clamped
+            ccWin.lastBrightnessSetMs = Date.now()
+            ccLoader.shell.brightnessPct = clamped
+            ccLoader.shell.hasBacklight = true
             Quickshell.execDetached(["brightnessctl", "-c", "backlight", "set", clamped + "%"])
         }
 
@@ -1100,6 +1117,15 @@ LazyLoader {
                                             }
                                         }
 
+                                        WheelHandler {
+                                            onWheel: event => {
+                                                if (event.angleDelta.y > 0)
+                                                    ccLoader.shell.adjustSpeakerVolume(0.05)
+                                                else if (event.angleDelta.y < 0)
+                                                    ccLoader.shell.adjustSpeakerVolume(-0.05)
+                                            }
+                                        }
+
                                         MouseArea {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
@@ -1170,6 +1196,15 @@ LazyLoader {
                                             }
                                         }
 
+                                        WheelHandler {
+                                            onWheel: event => {
+                                                if (event.angleDelta.y > 0)
+                                                    ccLoader.shell.adjustMicVolume(0.05)
+                                                else if (event.angleDelta.y < 0)
+                                                    ccLoader.shell.adjustMicVolume(-0.05)
+                                            }
+                                        }
+
                                         MouseArea {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
@@ -1194,7 +1229,7 @@ LazyLoader {
 
                                 // Brightness slider
                                 RowLayout {
-                                    visible: ccWin.hasBacklight
+                                    visible: ccLoader.shell.hasBacklight
                                     Layout.fillWidth: true
                                     spacing: 12
 
@@ -1226,9 +1261,18 @@ LazyLoader {
                                                 anchors.left: parent.left
                                                 anchors.top: parent.top
                                                 anchors.bottom: parent.bottom
-                                                width: parent.width * (ccWin.brightnessPct / 100.0)
+                                                width: parent.width * (ccLoader.shell.brightnessPct / 100.0)
                                                 radius: 5
                                                 color: ccLoader.shell.colTertiary
+                                            }
+                                        }
+
+                                        WheelHandler {
+                                            onWheel: event => {
+                                                if (event.angleDelta.y > 0)
+                                                    ccWin.setBrightness(ccLoader.shell.brightnessPct + 5)
+                                                else if (event.angleDelta.y < 0)
+                                                    ccWin.setBrightness(ccLoader.shell.brightnessPct - 5)
                                             }
                                         }
 
@@ -1239,15 +1283,20 @@ LazyLoader {
                                                 const pct = 5 + Math.round(Math.max(0, Math.min(1, mx / width)) * 95)
                                                 ccWin.setBrightness(pct)
                                             }
-                                            onPressed: mouse => updateFromX(mouse.x)
+                                            onPressed: mouse => {
+                                                ccWin.brightnessDragging = true
+                                                updateFromX(mouse.x)
+                                            }
                                             onPositionChanged: mouse => { if (pressed) updateFromX(mouse.x) }
+                                            onReleased: ccWin.brightnessDragging = false
+                                            onCanceled: ccWin.brightnessDragging = false
                                         }
                                     }
 
                                     Text {
                                         Layout.preferredWidth: 46
                                         horizontalAlignment: Text.AlignRight
-                                        text: ccWin.brightnessPct + "%"
+                                        text: ccLoader.shell.brightnessPct + "%"
                                         color: ccLoader.shell.colMuted
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 14

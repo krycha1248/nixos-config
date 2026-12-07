@@ -203,11 +203,19 @@ Scope {
         if (syncKey.length > 0
                 && notif.urgency !== NotificationUrgency.Critical
                 && (!notif.actions || notif.actions.length === 0)) {
+            const prog = notifRoot.notificationProgress(notif)
+            if (syncKey === "brightness" && prog >= 0) {
+                shell.brightnessPct = Math.max(5, Math.min(100, Math.round(prog)))
+                shell.hasBacklight = true
+            }
+            if (shell.activePopup === "control-center")
+                return
+
             notifRoot.osdTitle = notif.summary || notif.appName || ""
             notifRoot.osdBody = (notif.body || "").trim()
             notifRoot.osdIcon = notifRoot.resolveOsdIcon(notif)
             notifRoot.osdIconTint = notifRoot.isSymbolicIconSource(notifRoot.osdIcon)
-            notifRoot.osdProgress = notifRoot.notificationProgress(notif)
+            notifRoot.osdProgress = prog
             notifRoot.osdVisible = true
 
             const timeoutMs = notifRoot.notificationTimeoutMs(notif)
