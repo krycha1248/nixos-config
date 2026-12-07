@@ -8,7 +8,23 @@ LazyLoader {
     id: launcherLoader
     required property var shell
 
-    active: shell.activePopup === "launcher"
+    property var openHistory: []
+    readonly property bool shouldBeOpen: shell.activePopup === "launcher"
+
+    active: false
+
+    onShouldBeOpenChanged: {
+        if (shouldBeOpen)
+            openHistory = (shell.launcherHistory || []).slice()
+        active = shouldBeOpen
+    }
+
+    Component.onCompleted: {
+        if (shouldBeOpen) {
+            openHistory = (shell.launcherHistory || []).slice()
+            active = true
+        }
+    }
 
     PanelWindow {
         id: launcherWin
@@ -82,7 +98,7 @@ LazyLoader {
                 }
 
                 if (score > 0) {
-                    const histIdx = launcherLoader.shell.launcherHistory.indexOf(app.id || name)
+                    const histIdx = launcherLoader.openHistory.indexOf(app.id || name)
                     if (histIdx !== -1)
                         score += Math.max(0, 60 - histIdx * 4)
                     matches.push({ entry: app, score: score, nameL: nameL })
