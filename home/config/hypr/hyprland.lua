@@ -179,6 +179,13 @@ hl.layer_rule({
     ignore_alpha = 0.5,
 })
 
+hl.layer_rule({
+    name         = "mako-blur",
+    match        = { namespace = "^(notifications|mako)$" },
+    blur         = true,
+    ignore_alpha = 0.5,
+})
+
 
 -- ---------- Animations ----------
 

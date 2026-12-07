@@ -76,7 +76,6 @@ let
 
     POWER_W=""
     TIME_LINE=""
-    HEALTH=""
     UP_DEV=$(${pkgs.upower}/bin/upower -e 2>/dev/null | ${pkgs.gnugrep}/bin/grep -m1 '/battery_' || true)
     if [ -n "$UP_DEV" ]; then
       UP_INFO=$(${pkgs.upower}/bin/upower -i "$UP_DEV" 2>/dev/null || true)
@@ -91,13 +90,11 @@ let
         RAW_TIME=$(printf '%s\n' "$UP_INFO" | ${pkgs.gawk}/bin/awk -F':' '/time to full:/ {gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}')
         [ -n "$RAW_TIME" ] && TIME_LINE="Time to full: $RAW_TIME"
       fi
-      HEALTH=$(printf '%s\n' "$UP_INFO" | ${pkgs.gawk}/bin/awk -F':' '/capacity:/ {gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}')
     fi
 
     TOOLTIP="Profile: $PROFILE_LABEL"$'\n'"Battery: ''${CAP}% ($STATUS_LABEL)"
     [ -n "$POWER_W" ] && TOOLTIP="$TOOLTIP"$'\n'"Power: $POWER_W"
     [ -n "$TIME_LINE" ] && TOOLTIP="$TOOLTIP"$'\n'"$TIME_LINE"
-    [ -n "$HEALTH" ] && TOOLTIP="$TOOLTIP"$'\n'"Health: $HEALTH"
     TOOLTIP="$TOOLTIP"$'\n'"Click to switch profile"
 
     ${pkgs.jq}/bin/jq -cn \

@@ -60,6 +60,9 @@
     options nvidia NVreg_EnableS0ixPowerManagement=1
   '';
 
+  # Dell Latitude 5421 firmware exposes `cool quiet balanced performance` (no `low-power`).
+  services.tlp.settings.PLATFORM_PROFILE_ON_SAV = "quiet";
+
   # ------------------------------------------------------------
   # Fingerprint reader
   # ------------------------------------------------------------

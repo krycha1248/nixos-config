@@ -1,4 +1,4 @@
-{ ... }:
+{ lib, ... }:
 
 {
   # ------------------------------------------------------------
@@ -23,12 +23,20 @@
 
       # Profiles: PRF (performance -> *_ON_AC), BAL (balanced -> *_ON_BAT), SAV (power-saver -> *_ON_SAV)
       CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
-      CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_performance";
+      CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
       CPU_ENERGY_PERF_POLICY_ON_SAV = "power";
+
+      CPU_BOOST_ON_AC = 1;
+      CPU_BOOST_ON_BAT = 1;
+      CPU_BOOST_ON_SAV = 0;
+
+      CPU_HWP_DYN_BOOST_ON_AC = 1;
+      CPU_HWP_DYN_BOOST_ON_BAT = 0;
+      CPU_HWP_DYN_BOOST_ON_SAV = 0;
 
       PLATFORM_PROFILE_ON_AC = "performance";
       PLATFORM_PROFILE_ON_BAT = "balanced";
-      PLATFORM_PROFILE_ON_SAV = "low-power";
+      PLATFORM_PROFILE_ON_SAV = lib.mkDefault "low-power";
 
       # Keep PCIe ASPM conservative on AC/balanced (safe for USB-C/DP docks),
       # enable deep ASPM savings in power-saver mode.
