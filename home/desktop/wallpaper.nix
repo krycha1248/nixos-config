@@ -82,42 +82,13 @@ let
 
       ${pkgs.matugen}/bin/matugen image "$WALLPAPER" --source-color-index 0 --mode "$MODE"
 
+      local BAR_MODE
       if [ "$MODE" = "light" ]; then
-        # Light wallpaper: crisp dark text/icons + solid translucent light bar
-        cat > "$CACHE_DIR/waybar-contrast.css" <<'EOF'
-@define-color bar_bg alpha(@surface_light, 0.65);
-@define-color bar_fg @on_surface_light;
-@define-color bar_fg_muted @on_surface_variant_light;
-@define-color bar_primary @primary_light;
-@define-color bar_secondary @secondary_light;
-@define-color bar_tertiary @tertiary_light;
-@define-color bar_error @error_light;
-@define-color bar_shadow rgba(255, 255, 255, 0.45);
-EOF
+        BAR_MODE="light"
       elif [ "$TOP_STRIP_MAX" -ge 45 ]; then
-        # Dark wallpaper with bright/mixed top sky (e.g. sunset): solid translucent dark bar + crisp light text
-        cat > "$CACHE_DIR/waybar-contrast.css" <<'EOF'
-@define-color bar_bg alpha(@surface_dark, 0.55);
-@define-color bar_fg @on_surface_dark;
-@define-color bar_fg_muted @on_surface_variant_dark;
-@define-color bar_primary @primary_dark;
-@define-color bar_secondary @secondary_dark;
-@define-color bar_tertiary @tertiary_dark;
-@define-color bar_error @error_dark;
-@define-color bar_shadow rgba(0, 0, 0, 0.55);
-EOF
+        BAR_MODE="dark_scrim"
       else
-        # Dark sky at top (e.g. aurora): 100% transparent bar + luminous light text
-        cat > "$CACHE_DIR/waybar-contrast.css" <<'EOF'
-@define-color bar_bg rgba(0, 0, 0, 0);
-@define-color bar_fg @on_surface_dark;
-@define-color bar_fg_muted @outline_dark;
-@define-color bar_primary @primary_dark;
-@define-color bar_secondary @secondary_dark;
-@define-color bar_tertiary @tertiary_dark;
-@define-color bar_error @error_dark;
-@define-color bar_shadow rgba(0, 0, 0, 0.45);
-EOF
+        BAR_MODE="dark_transparent"
       fi
 
       if [ "$MODE" = "light" ] || [ "$CLOCK_LUMA" -ge 45 ]; then
@@ -126,7 +97,7 @@ EOF
         TOP_BRIGHT=false
       fi
 
-      printf '{"top_bright": %s}\n' "$TOP_BRIGHT" > "$CACHE_DIR/quickshell-mode.json"
+      printf '{"top_bright": %s, "bar_mode": "%s"}\n' "$TOP_BRIGHT" "$BAR_MODE" > "$CACHE_DIR/quickshell-mode.json"
 
       # Switch wlogout button icons between black (light mode) and white (dark mode)
       local WLOGOUT_ICON_SUFFIX="white"
@@ -235,7 +206,6 @@ EOF
         fi
 
         ${pkgs.quickshell}/bin/qs ipc -p "$HOME/.config/quickshell" call shell reloadTheme >/dev/null 2>&1 || true
-        ${pkgs.procps}/bin/pkill -SIGUSR2 waybar 2>/dev/null || true
       fi
     }
 

@@ -1,0 +1,74 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+
+Variants {
+    id: clockVariants
+    required property var shell
+
+    model: Quickshell.screens
+
+    PanelWindow {
+        id: root
+
+        required property var modelData
+        screen: modelData
+
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.namespace: "quickshell-clock"
+        WlrLayershell.layer: WlrLayer.Bottom
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+        Text {
+            id: clock
+
+            anchors {
+                horizontalCenter: parent.horizontalCenter
+                top: parent.top
+                topMargin: root.height * 0.14
+            }
+
+            text: Qt.formatTime(clockVariants.shell.now, "HH:mm:ss")
+
+            color: clockVariants.shell.clockColor
+            style: Text.Raised
+            styleColor: clockVariants.shell.shadowColor
+
+            font {
+                family: "CodeNewRoman Nerd Font Mono"
+                pixelSize: root.height * 0.11
+                weight: Font.Normal
+            }
+
+            Text {
+                id: date
+
+                anchors {
+                    top: parent.bottom
+                    horizontalCenter: parent.horizontalCenter
+                    topMargin: root.height * 0.01
+                }
+
+                text: Qt.formatDate(clockVariants.shell.now, "dddd, d MMMM")
+
+                color: clockVariants.shell.dateColor
+                style: Text.Raised
+                styleColor: clockVariants.shell.shadowColor
+
+                font {
+                    family: "Inter"
+                    pixelSize: root.height * 0.027
+                    weight: Font.Normal
+                }
+            }
+        }
+    }
+}

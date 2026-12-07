@@ -7,7 +7,6 @@
     matugen
     poweralertd
     fuzzel
-    waybar
     hyprshot
     swappy
     libnotify

@@ -1,0 +1,404 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Services.Mpris
+import Quickshell.Wayland
+
+LazyLoader {
+    id: mediaLoader
+    required property var shell
+
+    active: shell.activePopup === "media" && shell.activeMediaPlayer !== null
+
+    PanelWindow {
+        id: mediaWin
+
+        property int selectedIndex: 0
+        readonly property var allPlayers: mediaLoader.shell.realMediaPlayers
+        readonly property var player: {
+            if (allPlayers.length === 0)
+                return null
+            if (selectedIndex >= 0 && selectedIndex < allPlayers.length)
+                return allPlayers[selectedIndex]
+            return mediaLoader.shell.activeMediaPlayer || allPlayers[0]
+        }
+
+        property real displayPos: player ? (player.position || 0) : 0
+
+        function fmtTime(sec) {
+            const s = Math.max(0, Math.floor(sec || 0))
+            const m = Math.floor(s / 60)
+            const r = s % 60
+            return m + ":" + (r < 10 ? "0" : "") + r
+        }
+
+        Timer {
+            interval: 1000
+            running: !!(mediaWin.player && mediaWin.player.isPlaying)
+            repeat: true
+            onTriggered: {
+                if (mediaWin.player)
+                    mediaWin.displayPos = mediaWin.player.position || 0
+            }
+        }
+
+        Connections {
+            target: mediaWin.player
+            function onPositionChanged() {
+                if (mediaWin.player)
+                    mediaWin.displayPos = mediaWin.player.position || 0
+            }
+            function onTrackTitleChanged() {
+                if (mediaWin.player)
+                    mediaWin.displayPos = mediaWin.player.position || 0
+            }
+        }
+
+        screen: mediaLoader.shell.activePopupScreen || mediaLoader.shell.focusedScreen()
+
+        anchors {
+            top: true
+            right: true
+        }
+
+        margins {
+            top: 10
+            right: 16
+        }
+
+        implicitWidth: 430
+        implicitHeight: mediaCol.implicitHeight + 36
+        color: "transparent"
+        exclusionMode: ExclusionMode.Normal
+        exclusiveZone: 0
+        WlrLayershell.namespace: "quickshell-panel"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 14
+            color: Qt.rgba(mediaLoader.shell.colContainer.r, mediaLoader.shell.colContainer.g, mediaLoader.shell.colContainer.b, 0.72)
+            border.color: Qt.rgba(mediaLoader.shell.colPrimary.r, mediaLoader.shell.colPrimary.g, mediaLoader.shell.colPrimary.b, 0.85)
+            border.width: 2
+
+            focus: true
+            Keys.onEscapePressed: mediaLoader.shell.closePopups()
+
+            ColumnLayout {
+                id: mediaCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 18
+                spacing: 16
+
+                // Player switcher pills (shown if 2+ players exist)
+                RowLayout {
+                    visible: mediaWin.allPlayers.length > 1
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Repeater {
+                        model: mediaWin.allPlayers
+                        delegate: Rectangle {
+                            required property var modelData
+                            required property int index
+                            readonly property bool isSel: mediaWin.player === modelData
+                            height: 30
+                            implicitWidth: pTabTxt.implicitWidth + 18
+                            radius: 8
+                            color: isSel ? mediaLoader.shell.colPrimary : mediaLoader.shell.colContainerHigh
+
+                            Text {
+                                id: pTabTxt
+                                anchors.centerIn: parent
+                                text: mediaLoader.shell.playerGlyph(modelData) + " " + (modelData.identity || "Player")
+                                color: isSel ? mediaLoader.shell.colOnPrimary : mediaLoader.shell.colText
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 13
+                                font.bold: isSel
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    mediaWin.selectedIndex = index
+                                    if (mediaWin.player)
+                                        mediaWin.displayPos = mediaWin.player.position || 0
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Cover + metadata
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 16
+
+                    Rectangle {
+                        Layout.preferredWidth: 88
+                        Layout.preferredHeight: 88
+                        radius: 12
+                        color: mediaLoader.shell.colContainerHigh
+                        clip: true
+
+                        Image {
+                            id: bigCover
+                            anchors.fill: parent
+                            source: mediaWin.player ? (mediaWin.player.trackArtUrl || "") : ""
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            smooth: true
+                            visible: status === Image.Ready
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: bigCover.status !== Image.Ready
+                            text: "󰎈"
+                            color: mediaLoader.shell.colPrimary
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 38
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 5
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: mediaWin.player ? (mediaWin.player.trackTitle || "Nothing playing") : ""
+                            color: mediaLoader.shell.colText
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 17
+                            font.bold: true
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                        }
+
+                        Text {
+                            visible: text.length > 0
+                            Layout.fillWidth: true
+                            text: mediaWin.player ? (mediaWin.player.trackArtist || "") : ""
+                            color: mediaLoader.shell.colMuted
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 15
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                        }
+
+                        Text {
+                            visible: text.length > 0
+                            Layout.fillWidth: true
+                            text: mediaWin.player ? (mediaWin.player.trackAlbum || mediaWin.player.identity || "") : ""
+                            color: Qt.rgba(mediaLoader.shell.colMuted.r, mediaLoader.shell.colMuted.g, mediaLoader.shell.colMuted.b, 0.78)
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 13
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                        }
+                    }
+                }
+
+                // Seekable progress bar
+                ColumnLayout {
+                    visible: !!(mediaWin.player && mediaWin.player.lengthSupported && mediaWin.player.length > 0)
+                    Layout.fillWidth: true
+                    spacing: 5
+
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: 16
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: 8
+                            radius: 4
+                            color: Qt.rgba(mediaLoader.shell.colContainerHigh.r, mediaLoader.shell.colContainerHigh.g, mediaLoader.shell.colContainerHigh.b, 0.85)
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                width: {
+                                    const len = mediaWin.player ? (mediaWin.player.length || 1) : 1
+                                    const frac = Math.max(0, Math.min(1, mediaWin.displayPos / len))
+                                    return parent.width * frac
+                                }
+                                radius: 4
+                                color: mediaLoader.shell.colPrimary
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: !!(mediaWin.player && mediaWin.player.canSeek && mediaWin.player.positionSupported)
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: mouse => {
+                                if (!mediaWin.player || !mediaWin.player.length)
+                                    return
+                                const frac = Math.max(0, Math.min(1, mouse.x / width))
+                                const target = frac * mediaWin.player.length
+                                mediaWin.player.position = target
+                                mediaWin.displayPos = target
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            text: mediaWin.fmtTime(mediaWin.displayPos)
+                            color: mediaLoader.shell.colMuted
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 13
+                        }
+                        Item { Layout.fillWidth: true }
+                        Text {
+                            text: mediaWin.fmtTime(mediaWin.player ? mediaWin.player.length : 0)
+                            color: mediaLoader.shell.colMuted
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 13
+                        }
+                    }
+                }
+
+                // Transport buttons
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: 16
+
+                    Rectangle {
+                        visible: !!(mediaWin.player && mediaWin.player.shuffleSupported)
+                        width: 38
+                        height: 38
+                        radius: 9
+                        color: (mediaWin.player && mediaWin.player.shuffle)
+                            ? Qt.rgba(mediaLoader.shell.colPrimary.r, mediaLoader.shell.colPrimary.g, mediaLoader.shell.colPrimary.b, 0.25)
+                            : shufArea.containsMouse ? mediaLoader.shell.colContainerHigh : "transparent"
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰒟"
+                            color: (mediaWin.player && mediaWin.player.shuffle) ? mediaLoader.shell.colPrimary : mediaLoader.shell.colMuted
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 18
+                        }
+
+                        MouseArea {
+                            id: shufArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (mediaWin.player) mediaWin.player.shuffle = !mediaWin.player.shuffle
+                        }
+                    }
+
+                    Rectangle {
+                        width: 42
+                        height: 42
+                        radius: 11
+                        color: mPrevArea.containsMouse ? mediaLoader.shell.colContainerHigh : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰒮"
+                            color: mediaLoader.shell.colText
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 22
+                        }
+                        MouseArea {
+                            id: mPrevArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (mediaWin.player && mediaWin.player.canGoPrevious) mediaWin.player.previous()
+                        }
+                    }
+
+                    Rectangle {
+                        width: 52
+                        height: 52
+                        radius: 26
+                        color: mediaLoader.shell.colPrimary
+                        Text {
+                            anchors.centerIn: parent
+                            text: (mediaWin.player && mediaWin.player.isPlaying) ? "󰏤" : "󰐊"
+                            color: mediaLoader.shell.colOnPrimary
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 24
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (mediaWin.player && mediaWin.player.canTogglePlaying) mediaWin.player.togglePlaying()
+                        }
+                    }
+
+                    Rectangle {
+                        width: 42
+                        height: 42
+                        radius: 11
+                        color: mNextArea.containsMouse ? mediaLoader.shell.colContainerHigh : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰒭"
+                            color: mediaLoader.shell.colText
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 22
+                        }
+                        MouseArea {
+                            id: mNextArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (mediaWin.player && mediaWin.player.canGoNext) mediaWin.player.next()
+                        }
+                    }
+
+                    Rectangle {
+                        visible: !!(mediaWin.player && mediaWin.player.loopSupported)
+                        width: 38
+                        height: 38
+                        radius: 9
+                        color: (mediaWin.player && mediaWin.player.loopState !== MprisLoopState.None)
+                            ? Qt.rgba(mediaLoader.shell.colPrimary.r, mediaLoader.shell.colPrimary.g, mediaLoader.shell.colPrimary.b, 0.25)
+                            : loopArea.containsMouse ? mediaLoader.shell.colContainerHigh : "transparent"
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: (mediaWin.player && mediaWin.player.loopState === MprisLoopState.Track) ? "󰑘" : "󰑖"
+                            color: (mediaWin.player && mediaWin.player.loopState !== MprisLoopState.None)
+                                ? mediaLoader.shell.colPrimary
+                                : mediaLoader.shell.colMuted
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 18
+                        }
+
+                        MouseArea {
+                            id: loopArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (!mediaWin.player)
+                                    return
+                                if (mediaWin.player.loopState === MprisLoopState.None)
+                                    mediaWin.player.loopState = MprisLoopState.Playlist
+                                else if (mediaWin.player.loopState === MprisLoopState.Playlist)
+                                    mediaWin.player.loopState = MprisLoopState.Track
+                                else
+                                    mediaWin.player.loopState = MprisLoopState.None
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

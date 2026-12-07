@@ -1,0 +1,1392 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Bluetooth
+import Quickshell.Io
+import Quickshell.Networking
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+import Quickshell.Wayland
+
+LazyLoader {
+    id: ccLoader
+    required property var shell
+
+    active: shell.activePopup === "control-center"
+
+    PanelWindow {
+        id: ccWin
+
+        property int brightnessPct: 50
+        property bool hasBacklight: false
+
+        readonly property var wifiDevice: {
+            const devs = Networking.devices.values
+            for (let i = 0; i < devs.length; i++) {
+                if (devs[i] && devs[i].type === DeviceType.Wifi)
+                    return devs[i]
+            }
+            return null
+        }
+
+        readonly property var sortedWifiNetworks: {
+            if (!wifiDevice || !wifiDevice.networks)
+                return []
+            const seen = ({})
+            const out = []
+            const list = wifiDevice.networks.values
+            for (let i = 0; i < list.length; i++) {
+                const n = list[i]
+                if (!n || !n.name)
+                    continue
+                if (seen[n.name])
+                    continue
+                seen[n.name] = true
+                out.push(n)
+            }
+            out.sort((a, b) => {
+                if (a.connected !== b.connected) return a.connected ? -1 : 1
+                if (a.known !== b.known) return a.known ? -1 : 1
+                return (b.signalStrength || 0) - (a.signalStrength || 0)
+            })
+            return out.slice(0, 8)
+        }
+
+        readonly property var pairedBtDevices: {
+            const out = []
+            const list = Bluetooth.devices.values
+            for (let i = 0; i < list.length; i++) {
+                const d = list[i]
+                if (d && (d.paired || d.connected))
+                    out.push(d)
+            }
+            out.sort((a, b) => (a.connected === b.connected ? 0 : (a.connected ? -1 : 1)))
+            return out
+        }
+
+        readonly property var audioSinks: {
+            const out = []
+            const list = Pipewire.nodes.values
+            for (let i = 0; i < list.length; i++) {
+                const n = list[i]
+                if (n && n.audio && n.isSink && !n.isStream)
+                    out.push(n)
+            }
+            return out
+        }
+
+        readonly property var audioSources: {
+            const out = []
+            const list = Pipewire.nodes.values
+            for (let i = 0; i < list.length; i++) {
+                const n = list[i]
+                if (n && n.audio && !n.isSink && !n.isStream)
+                    out.push(n)
+            }
+            return out
+        }
+
+        Process {
+            id: brightReadProc
+            command: ["sh", "-c", "brightnessctl -c backlight -m 2>/dev/null | cut -d, -f4 | tr -d '%'"]
+            stdout: SplitParser {
+                onRead: data => {
+                    const v = parseInt(data.trim(), 10)
+                    if (!isNaN(v)) {
+                        ccWin.brightnessPct = Math.max(5, Math.min(100, v))
+                        ccWin.hasBacklight = true
+                    }
+                }
+            }
+        }
+
+        function setBrightness(pct) {
+            const clamped = Math.max(5, Math.min(100, Math.round(pct)))
+            ccWin.brightnessPct = clamped
+            Quickshell.execDetached(["brightnessctl", "-c", "backlight", "set", clamped + "%"])
+        }
+
+        Component.onCompleted: {
+            brightReadProc.running = true
+            ccLoader.shell.unreadNotifications = 0
+            if (wifiDevice && Networking.wifiEnabled)
+                wifiDevice.scannerEnabled = true
+        }
+
+        Component.onDestruction: {
+            if (wifiDevice)
+                wifiDevice.scannerEnabled = false
+        }
+
+        screen: ccLoader.shell.activePopupScreen || ccLoader.shell.focusedScreen()
+
+        anchors {
+            top: true
+            bottom: true
+            right: true
+        }
+
+        margins {
+            top: 10
+            right: 12
+            bottom: 12
+        }
+
+        implicitWidth: 460
+        color: "transparent"
+        exclusionMode: ExclusionMode.Normal
+        exclusiveZone: 0
+        WlrLayershell.namespace: "quickshell-drawer"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 16
+            color: Qt.rgba(ccLoader.shell.colContainer.r, ccLoader.shell.colContainer.g, ccLoader.shell.colContainer.b, 0.72)
+            border.color: Qt.rgba(ccLoader.shell.colPrimary.r, ccLoader.shell.colPrimary.g, ccLoader.shell.colPrimary.b, 0.80)
+            border.width: 2
+
+            focus: true
+            Keys.onEscapePressed: ccLoader.shell.closePopups()
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 20
+                spacing: 14
+
+                // ---------- Header: Date & quick session actions ----------
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+
+                        Text {
+                            text: Qt.formatTime(ccLoader.shell.now, "HH:mm")
+                            color: ccLoader.shell.colText
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 26
+                            font.bold: true
+                        }
+
+                        Text {
+                            text: Qt.formatDate(ccLoader.shell.now, "dddd, d MMMM")
+                            color: ccLoader.shell.colMuted
+                            font.family: "Inter"
+                            font.pixelSize: 14
+                        }
+                    }
+
+                    // Wallpaper picker shortcut
+                    Rectangle {
+                        width: 40
+                        height: 40
+                        radius: 10
+                        color: wallBtnArea.containsMouse ? ccLoader.shell.colPrimary : ccLoader.shell.colContainerHigh
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰸉"
+                            color: wallBtnArea.containsMouse ? ccLoader.shell.colOnPrimary : ccLoader.shell.colText
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 19
+                        }
+                        MouseArea {
+                            id: wallBtnArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                ccLoader.shell.closePopups()
+                                Quickshell.execDetached(["set-wallpaper"])
+                            }
+                        }
+                    }
+
+                    // Lock screen
+                    Rectangle {
+                        width: 40
+                        height: 40
+                        radius: 10
+                        color: lockBtnArea.containsMouse ? ccLoader.shell.colPrimary : ccLoader.shell.colContainerHigh
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰌾"
+                            color: lockBtnArea.containsMouse ? ccLoader.shell.colOnPrimary : ccLoader.shell.colText
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 19
+                        }
+                        MouseArea {
+                            id: lockBtnArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                ccLoader.shell.closePopups()
+                                Quickshell.execDetached(["qs-lock"])
+                            }
+                        }
+                    }
+
+                    // Power menu (wlogout)
+                    Rectangle {
+                        width: 40
+                        height: 40
+                        radius: 10
+                        color: pwrBtnArea.containsMouse ? ccLoader.shell.colError : ccLoader.shell.colContainerHigh
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰐥"
+                            color: pwrBtnArea.containsMouse ? ccLoader.shell.colOnPrimary : ccLoader.shell.colError
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 19
+                        }
+                        MouseArea {
+                            id: pwrBtnArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                ccLoader.shell.closePopups()
+                                Quickshell.execDetached(["wlogout"])
+                            }
+                        }
+                    }
+                }
+
+                // ---------- Scrollable body ----------
+                Flickable {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentWidth: width
+                    contentHeight: ccBody.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    ColumnLayout {
+                        id: ccBody
+                        width: parent.width
+                        spacing: 12
+
+                        // 1. Quick toggle tiles (Wi-Fi, Bluetooth, DND)
+                        GridLayout {
+                            Layout.fillWidth: true
+                            columns: 2
+                            rowSpacing: 10
+                            columnSpacing: 10
+
+                            // Wi-Fi tile
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 64
+                                radius: 13
+                                readonly property bool isOn: Networking.wifiEnabled || ccLoader.shell.wiredConnected
+                                color: isOn
+                                    ? Qt.rgba(ccLoader.shell.colPrimary.r, ccLoader.shell.colPrimary.g, ccLoader.shell.colPrimary.b, 0.24)
+                                    : Qt.rgba(ccLoader.shell.colContainerHigh.r, ccLoader.shell.colContainerHigh.g, ccLoader.shell.colContainerHigh.b, 0.72)
+                                border.width: 1
+                                border.color: isOn ? ccLoader.shell.colPrimary : ccLoader.shell.colOutline
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 14
+                                    anchors.rightMargin: 10
+                                    spacing: 8
+
+                                    Item {
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            spacing: 12
+
+                                            Text {
+                                                text: ccLoader.shell.wiredConnected ? "󰈀" : (Networking.wifiEnabled ? "󰤨" : "󰤭")
+                                                color: parent.parent.parent.parent.isOn ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 21
+                                            }
+
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: ccLoader.shell.wiredConnected ? "Ethernet" : "Wi-Fi"
+                                                    color: ccLoader.shell.colText
+                                                    font.family: "Inter"
+                                                    font.pixelSize: 15
+                                                    font.bold: true
+                                                    elide: Text.ElideRight
+                                                }
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: ccLoader.shell.networkLabel
+                                                    color: ccLoader.shell.colMuted
+                                                    font.family: "Inter"
+                                                    font.pixelSize: 13
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 30
+                                        height: 30
+                                        radius: 8
+                                        color: netExpArea.containsMouse ? ccLoader.shell.colContainerHigh : "transparent"
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: ccLoader.shell.ccSection === "network" ? "󰅃" : "󰅀"
+                                            color: ccLoader.shell.colMuted
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 18
+                                        }
+                                        MouseArea {
+                                            id: netExpArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: ccLoader.shell.ccSection = (ccLoader.shell.ccSection === "network" ? "" : "network")
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Bluetooth tile
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 64
+                                radius: 13
+                                readonly property bool isOn: !!(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled)
+                                color: isOn
+                                    ? Qt.rgba(ccLoader.shell.colSecondary.r, ccLoader.shell.colSecondary.g, ccLoader.shell.colSecondary.b, 0.24)
+                                    : Qt.rgba(ccLoader.shell.colContainerHigh.r, ccLoader.shell.colContainerHigh.g, ccLoader.shell.colContainerHigh.b, 0.72)
+                                border.width: 1
+                                border.color: isOn ? ccLoader.shell.colSecondary : ccLoader.shell.colOutline
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 14
+                                    anchors.rightMargin: 10
+                                    spacing: 8
+
+                                    Item {
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            spacing: 12
+
+                                            Text {
+                                                text: ""
+                                                color: parent.parent.parent.parent.isOn ? ccLoader.shell.colSecondary : ccLoader.shell.colMuted
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 21
+                                            }
+
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: "Bluetooth"
+                                                    color: ccLoader.shell.colText
+                                                    font.family: "Inter"
+                                                    font.pixelSize: 15
+                                                    font.bold: true
+                                                    elide: Text.ElideRight
+                                                }
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: ccLoader.shell.bluetoothLabel
+                                                    color: ccLoader.shell.colMuted
+                                                    font.family: "Inter"
+                                                    font.pixelSize: 13
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (Bluetooth.defaultAdapter)
+                                                    Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        width: 30
+                                        height: 30
+                                        radius: 8
+                                        color: btExpArea.containsMouse ? ccLoader.shell.colContainerHigh : "transparent"
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: ccLoader.shell.ccSection === "bluetooth" ? "󰅃" : "󰅀"
+                                            color: ccLoader.shell.colMuted
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 18
+                                        }
+                                        MouseArea {
+                                            id: btExpArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: ccLoader.shell.ccSection = (ccLoader.shell.ccSection === "bluetooth" ? "" : "bluetooth")
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Do Not Disturb tile
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 58
+                                radius: 13
+                                color: ccLoader.shell.dndEnabled
+                                    ? Qt.rgba(ccLoader.shell.colTertiary.r, ccLoader.shell.colTertiary.g, ccLoader.shell.colTertiary.b, 0.24)
+                                    : Qt.rgba(ccLoader.shell.colContainerHigh.r, ccLoader.shell.colContainerHigh.g, ccLoader.shell.colContainerHigh.b, 0.72)
+                                border.width: 1
+                                border.color: ccLoader.shell.dndEnabled ? ccLoader.shell.colTertiary : ccLoader.shell.colOutline
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 14
+                                    spacing: 12
+
+                                    Text {
+                                        text: ccLoader.shell.dndEnabled ? "󰂛" : "󰂚"
+                                        color: ccLoader.shell.dndEnabled ? ccLoader.shell.colTertiary : ccLoader.shell.colMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 20
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+                                        Text {
+                                            text: "Do Not Disturb"
+                                            color: ccLoader.shell.colText
+                                            font.family: "Inter"
+                                            font.pixelSize: 14
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            text: ccLoader.shell.dndEnabled ? "Silenced" : "Active"
+                                            color: ccLoader.shell.colMuted
+                                            font.family: "Inter"
+                                            font.pixelSize: 12
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ccLoader.shell.dndEnabled = !ccLoader.shell.dndEnabled
+                                }
+                            }
+
+                            // Audio devices expander tile
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 58
+                                radius: 13
+                                readonly property bool open: ccLoader.shell.ccSection === "audio"
+                                color: open
+                                    ? Qt.rgba(ccLoader.shell.colPrimary.r, ccLoader.shell.colPrimary.g, ccLoader.shell.colPrimary.b, 0.24)
+                                    : Qt.rgba(ccLoader.shell.colContainerHigh.r, ccLoader.shell.colContainerHigh.g, ccLoader.shell.colContainerHigh.b, 0.72)
+                                border.width: 1
+                                border.color: open ? ccLoader.shell.colPrimary : ccLoader.shell.colOutline
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 14
+                                    spacing: 12
+
+                                    Text {
+                                        text: "󰓃"
+                                        color: parent.parent.open ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 20
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 1
+                                        Text {
+                                            text: "Audio Devices"
+                                            color: ccLoader.shell.colText
+                                            font.family: "Inter"
+                                            font.pixelSize: 14
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: Pipewire.defaultAudioSink ? (Pipewire.defaultAudioSink.description || Pipewire.defaultAudioSink.nickname || "Default") : "Default"
+                                            color: ccLoader.shell.colMuted
+                                            font.family: "Inter"
+                                            font.pixelSize: 12
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: ccLoader.shell.ccSection = (ccLoader.shell.ccSection === "audio" ? "" : "audio")
+                                }
+                            }
+                        }
+
+                        // ---------- Expandable inline Wi-Fi list ----------
+                        Rectangle {
+                            visible: ccLoader.shell.ccSection === "network"
+                            Layout.fillWidth: true
+                            implicitHeight: wifiCol.implicitHeight + 20
+                            radius: 12
+                            color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.70)
+                            border.width: 1
+                            border.color: ccLoader.shell.colOutline
+
+                            ColumnLayout {
+                                id: wifiCol
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: 10
+                                spacing: 6
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: "Wi-Fi Networks"
+                                        color: ccLoader.shell.colText
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                    }
+                                    Rectangle {
+                                        height: 24
+                                        implicitWidth: nmtuiTxt.implicitWidth + 12
+                                        radius: 6
+                                        color: nmtuiArea.containsMouse ? ccLoader.shell.colPrimary : ccLoader.shell.colContainerHigh
+                                        Text {
+                                            id: nmtuiTxt
+                                            anchors.centerIn: parent
+                                            text: "nmtui"
+                                            color: nmtuiArea.containsMouse ? ccLoader.shell.colOnPrimary : ccLoader.shell.colText
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 11
+                                        }
+                                        MouseArea {
+                                            id: nmtuiArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                ccLoader.shell.closePopups()
+                                                Quickshell.execDetached(["foot", "nmtui"])
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    visible: !Networking.wifiEnabled
+                                    text: "Wi-Fi is turned off"
+                                    color: ccLoader.shell.colMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                }
+
+                                Text {
+                                    visible: Networking.wifiEnabled && ccWin.sortedWifiNetworks.length === 0
+                                    text: "Scanning for networks..."
+                                    color: ccLoader.shell.colMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                }
+
+                                Repeater {
+                                    model: Networking.wifiEnabled ? ccWin.sortedWifiNetworks : []
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        Layout.fillWidth: true
+                                        height: 34
+                                        radius: 8
+                                        color: modelData.connected
+                                            ? Qt.rgba(ccLoader.shell.colPrimary.r, ccLoader.shell.colPrimary.g, ccLoader.shell.colPrimary.b, 0.22)
+                                            : wItemArea.containsMouse ? ccLoader.shell.colContainerHigh : "transparent"
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 8
+
+                                            Text {
+                                                text: ccLoader.shell.wifiSignalGlyph(modelData.signalStrength)
+                                                color: modelData.connected ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 14
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: modelData.name
+                                                color: ccLoader.shell.colText
+                                                font.family: "Inter"
+                                                font.pixelSize: 12
+                                                font.bold: modelData.connected
+                                                elide: Text.ElideRight
+                                            }
+                                            Text {
+                                                text: modelData.connected ? "Connected" : (modelData.known ? "Saved" : "")
+                                                color: modelData.connected ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
+                                                font.family: "Inter"
+                                                font.pixelSize: 11
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: wItemArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (modelData.connected) {
+                                                    modelData.disconnect()
+                                                } else if (modelData.known) {
+                                                    modelData.connect()
+                                                } else {
+                                                    ccLoader.shell.closePopups()
+                                                    Quickshell.execDetached(["foot", "nmtui"])
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ---------- Expandable inline Bluetooth devices ----------
+                        Rectangle {
+                            visible: ccLoader.shell.ccSection === "bluetooth"
+                            Layout.fillWidth: true
+                            implicitHeight: btCol.implicitHeight + 20
+                            radius: 12
+                            color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.70)
+                            border.width: 1
+                            border.color: ccLoader.shell.colOutline
+
+                            ColumnLayout {
+                                id: btCol
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: 10
+                                spacing: 6
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: "Bluetooth Devices"
+                                        color: ccLoader.shell.colText
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                    }
+                                    Rectangle {
+                                        height: 24
+                                        implicitWidth: btuiTxt.implicitWidth + 12
+                                        radius: 6
+                                        color: btuiArea.containsMouse ? ccLoader.shell.colSecondary : ccLoader.shell.colContainerHigh
+                                        Text {
+                                            id: btuiTxt
+                                            anchors.centerIn: parent
+                                            text: "bluetuith"
+                                            color: btuiArea.containsMouse ? ccLoader.shell.colOnPrimary : ccLoader.shell.colText
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 11
+                                        }
+                                        MouseArea {
+                                            id: btuiArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                ccLoader.shell.closePopups()
+                                                Quickshell.execDetached(["foot", "bluetuith"])
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    visible: ccWin.pairedBtDevices.length === 0
+                                    text: "No paired Bluetooth devices"
+                                    color: ccLoader.shell.colMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                }
+
+                                Repeater {
+                                    model: ccWin.pairedBtDevices
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        Layout.fillWidth: true
+                                        height: 34
+                                        radius: 8
+                                        color: modelData.connected
+                                            ? Qt.rgba(ccLoader.shell.colSecondary.r, ccLoader.shell.colSecondary.g, ccLoader.shell.colSecondary.b, 0.22)
+                                            : btDevArea.containsMouse ? ccLoader.shell.colContainerHigh : "transparent"
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 8
+
+                                            Text {
+                                                text: ""
+                                                color: modelData.connected ? ccLoader.shell.colSecondary : ccLoader.shell.colMuted
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 14
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: modelData.name || modelData.deviceName || modelData.address
+                                                color: ccLoader.shell.colText
+                                                font.family: "Inter"
+                                                font.pixelSize: 12
+                                                font.bold: modelData.connected
+                                                elide: Text.ElideRight
+                                            }
+                                            Text {
+                                                text: {
+                                                    if (modelData.connected) {
+                                                        return modelData.batteryAvailable
+                                                            ? (Math.round(modelData.battery * 100) + "%")
+                                                            : "Connected"
+                                                    }
+                                                    return "Connect"
+                                                }
+                                                color: modelData.connected ? ccLoader.shell.colSecondary : ccLoader.shell.colMuted
+                                                font.family: "Inter"
+                                                font.pixelSize: 11
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: btDevArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (modelData.connected)
+                                                    modelData.disconnect()
+                                                else
+                                                    modelData.connect()
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ---------- Expandable Audio Output / Input switcher ----------
+                        Rectangle {
+                            visible: ccLoader.shell.ccSection === "audio"
+                            Layout.fillWidth: true
+                            implicitHeight: audioDevCol.implicitHeight + 20
+                            radius: 12
+                            color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.70)
+                            border.width: 1
+                            border.color: ccLoader.shell.colOutline
+
+                            ColumnLayout {
+                                id: audioDevCol
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: 10
+                                spacing: 6
+
+                                Text {
+                                    text: "Output Devices"
+                                    color: ccLoader.shell.colPrimary
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                }
+
+                                Repeater {
+                                    model: ccWin.audioSinks
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        readonly property bool isDef: Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id
+                                        Layout.fillWidth: true
+                                        height: 32
+                                        radius: 8
+                                        color: isDef
+                                            ? Qt.rgba(ccLoader.shell.colPrimary.r, ccLoader.shell.colPrimary.g, ccLoader.shell.colPrimary.b, 0.22)
+                                            : sinkArea.containsMouse ? ccLoader.shell.colContainerHigh : "transparent"
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 8
+                                            Text {
+                                                text: isDef ? "󰄬" : "󰓃"
+                                                color: isDef ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 14
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: modelData.description || modelData.nickname || modelData.name
+                                                color: ccLoader.shell.colText
+                                                font.family: "Inter"
+                                                font.pixelSize: 12
+                                                font.bold: isDef
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: sinkArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: Pipewire.preferredDefaultAudioSink = modelData
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    visible: ccWin.audioSources.length > 0
+                                    Layout.topMargin: 4
+                                    text: "Input Devices"
+                                    color: ccLoader.shell.colSecondary
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                }
+
+                                Repeater {
+                                    model: ccWin.audioSources
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        readonly property bool isDef: Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.id === modelData.id
+                                        Layout.fillWidth: true
+                                        height: 32
+                                        radius: 8
+                                        color: isDef
+                                            ? Qt.rgba(ccLoader.shell.colSecondary.r, ccLoader.shell.colSecondary.g, ccLoader.shell.colSecondary.b, 0.22)
+                                            : srcArea.containsMouse ? ccLoader.shell.colContainerHigh : "transparent"
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 8
+                                            Text {
+                                                text: isDef ? "󰄬" : ""
+                                                color: isDef ? ccLoader.shell.colSecondary : ccLoader.shell.colMuted
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 14
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: modelData.description || modelData.nickname || modelData.name
+                                                color: ccLoader.shell.colText
+                                                font.family: "Inter"
+                                                font.pixelSize: 12
+                                                font.bold: isDef
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: srcArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: Pipewire.preferredDefaultAudioSource = modelData
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 2. Sliders card (Volume, Microphone, Brightness)
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: slidersCol.implicitHeight + 28
+                            radius: 13
+                            color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.65)
+                            border.width: 1
+                            border.color: ccLoader.shell.colOutline
+
+                            ColumnLayout {
+                                id: slidersCol
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: 14
+                                spacing: 12
+
+                                // Speaker slider
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 12
+
+                                    Rectangle {
+                                        width: 34
+                                        height: 34
+                                        radius: 9
+                                        color: spkMuteArea.containsMouse ? ccLoader.shell.colContainerHigh : "transparent"
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: ccLoader.shell.speakerIcon
+                                            color: ccLoader.shell.speakerMuted ? ccLoader.shell.colMuted : ccLoader.shell.colPrimary
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 19
+                                        }
+                                        MouseArea {
+                                            id: spkMuteArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: ccLoader.shell.toggleSpeakerMute()
+                                        }
+                                    }
+
+                                    Item {
+                                        Layout.fillWidth: true
+                                        implicitHeight: 24
+
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            height: 10
+                                            radius: 5
+                                            color: ccLoader.shell.colContainerHigh
+
+                                            Rectangle {
+                                                anchors.left: parent.left
+                                                anchors.top: parent.top
+                                                anchors.bottom: parent.bottom
+                                                width: parent.width * (ccLoader.shell.speakerMuted ? 0 : Math.min(1, ccLoader.shell.speakerVolume))
+                                                radius: 5
+                                                color: ccLoader.shell.colPrimary
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            function updateFromX(mx) {
+                                                const v = Math.max(0, Math.min(1, mx / width))
+                                                ccLoader.shell.setSpeakerVolume(v)
+                                            }
+                                            onPressed: mouse => updateFromX(mouse.x)
+                                            onPositionChanged: mouse => { if (pressed) updateFromX(mouse.x) }
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.preferredWidth: 46
+                                        horizontalAlignment: Text.AlignRight
+                                        text: ccLoader.shell.speakerMuted ? "Mute" : (Math.round(ccLoader.shell.speakerVolume * 100) + "%")
+                                        color: ccLoader.shell.colMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 14
+                                    }
+                                }
+
+                                // Microphone slider
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 12
+
+                                    Rectangle {
+                                        width: 34
+                                        height: 34
+                                        radius: 9
+                                        color: micMuteArea.containsMouse ? ccLoader.shell.colContainerHigh : "transparent"
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: ccLoader.shell.micMuted ? "" : ""
+                                            color: ccLoader.shell.micMuted ? ccLoader.shell.colMuted : ccLoader.shell.colSecondary
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 19
+                                        }
+                                        MouseArea {
+                                            id: micMuteArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: ccLoader.shell.toggleMicMute()
+                                        }
+                                    }
+
+                                    Item {
+                                        Layout.fillWidth: true
+                                        implicitHeight: 24
+
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            height: 10
+                                            radius: 5
+                                            color: ccLoader.shell.colContainerHigh
+
+                                            Rectangle {
+                                                anchors.left: parent.left
+                                                anchors.top: parent.top
+                                                anchors.bottom: parent.bottom
+                                                width: parent.width * (ccLoader.shell.micMuted ? 0 : Math.min(1, ccLoader.shell.micVolume))
+                                                radius: 5
+                                                color: ccLoader.shell.colSecondary
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            function updateFromX(mx) {
+                                                const v = Math.max(0, Math.min(1, mx / width))
+                                                ccLoader.shell.setMicVolume(v)
+                                            }
+                                            onPressed: mouse => updateFromX(mouse.x)
+                                            onPositionChanged: mouse => { if (pressed) updateFromX(mouse.x) }
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.preferredWidth: 46
+                                        horizontalAlignment: Text.AlignRight
+                                        text: ccLoader.shell.micMuted ? "Mute" : (Math.round(ccLoader.shell.micVolume * 100) + "%")
+                                        color: ccLoader.shell.colMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 14
+                                    }
+                                }
+
+                                // Brightness slider
+                                RowLayout {
+                                    visible: ccWin.hasBacklight
+                                    Layout.fillWidth: true
+                                    spacing: 12
+
+                                    Item {
+                                        width: 34
+                                        height: 34
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "󰃠"
+                                            color: ccLoader.shell.colTertiary
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 19
+                                        }
+                                    }
+
+                                    Item {
+                                        Layout.fillWidth: true
+                                        implicitHeight: 24
+
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            height: 10
+                                            radius: 5
+                                            color: ccLoader.shell.colContainerHigh
+
+                                            Rectangle {
+                                                anchors.left: parent.left
+                                                anchors.top: parent.top
+                                                anchors.bottom: parent.bottom
+                                                width: parent.width * (ccWin.brightnessPct / 100.0)
+                                                radius: 5
+                                                color: ccLoader.shell.colTertiary
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            function updateFromX(mx) {
+                                                const pct = 5 + Math.round(Math.max(0, Math.min(1, mx / width)) * 95)
+                                                ccWin.setBrightness(pct)
+                                            }
+                                            onPressed: mouse => updateFromX(mouse.x)
+                                            onPositionChanged: mouse => { if (pressed) updateFromX(mouse.x) }
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.preferredWidth: 46
+                                        horizontalAlignment: Text.AlignRight
+                                        text: ccWin.brightnessPct + "%"
+                                        color: ccLoader.shell.colMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 14
+                                    }
+                                }
+                            }
+                        }
+
+                        // 3. Power Profile & Battery card
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: pwrCol.implicitHeight + 28
+                            radius: 13
+                            color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.65)
+                            border.width: 1
+                            border.color: ccLoader.shell.colOutline
+
+                            ColumnLayout {
+                                id: pwrCol
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: 14
+                                spacing: 10
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Text {
+                                        text: ccLoader.shell.batterySummary
+                                        color: ccLoader.shell.colPrimary
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 15
+                                        font.bold: true
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                    Text {
+                                        text: ccLoader.shell.batteryDetailText
+                                        color: ccLoader.shell.colMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 13
+                                    }
+                                }
+
+                                // 3-way Power Profile selector
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+
+                                    Repeater {
+                                        model: [
+                                            { id: PowerProfile.PowerSaver, label: "Saver", icon: "󰌪" },
+                                            { id: PowerProfile.Balanced, label: "Balanced", icon: "󰾅" },
+                                            { id: PowerProfile.Performance, label: "Perf", icon: "󰓅" }
+                                        ]
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            readonly property bool isSel: PowerProfiles.profile === modelData.id
+                                            Layout.fillWidth: true
+                                            height: 38
+                                            radius: 9
+                                            color: isSel
+                                                ? ccLoader.shell.colPrimary
+                                                : profArea.containsMouse ? ccLoader.shell.colContainerHigh : Qt.rgba(ccLoader.shell.colContainerHigh.r, ccLoader.shell.colContainerHigh.g, ccLoader.shell.colContainerHigh.b, 0.55)
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: modelData.icon + " " + modelData.label
+                                                color: isSel ? ccLoader.shell.colOnPrimary : ccLoader.shell.colText
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 14
+                                                font.bold: isSel
+                                            }
+
+                                            MouseArea {
+                                                id: profArea
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: PowerProfiles.profile = modelData.id
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 4. Notification History
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "Notifications (" + ccLoader.shell.notificationHistory.length + ")"
+                                    color: ccLoader.shell.colText
+                                    font.family: "Inter"
+                                    font.pixelSize: 15
+                                    font.bold: true
+                                }
+                                Rectangle {
+                                    visible: ccLoader.shell.notificationHistory.length > 0
+                                    height: 28
+                                    implicitWidth: clrTxt.implicitWidth + 16
+                                    radius: 7
+                                    color: clrArea.containsMouse ? ccLoader.shell.colError : ccLoader.shell.colContainerHigh
+                                    Text {
+                                        id: clrTxt
+                                        anchors.centerIn: parent
+                                        text: "Clear all"
+                                        color: clrArea.containsMouse ? ccLoader.shell.colOnPrimary : ccLoader.shell.colText
+                                        font.family: "Inter"
+                                        font.pixelSize: 13
+                                    }
+                                    MouseArea {
+                                        id: clrArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: ccLoader.shell.clearHistory()
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                visible: ccLoader.shell.notificationHistory.length === 0
+                                Layout.fillWidth: true
+                                height: 74
+                                radius: 13
+                                color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.45)
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: ccLoader.shell.dndEnabled ? "Do Not Disturb is enabled" : "No recent notifications"
+                                    color: ccLoader.shell.colMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 14
+                                }
+                            }
+
+                            Repeater {
+                                model: ccLoader.shell.notificationHistory
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    required property int index
+                                    Layout.fillWidth: true
+                                    implicitHeight: hRow.implicitHeight + 24
+                                    radius: 12
+                                    color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.65)
+                                    border.width: 1
+                                    border.color: ccLoader.shell.colOutline
+
+                                    RowLayout {
+                                        id: hRow
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 12
+                                        spacing: 12
+
+                                        Image {
+                                            visible: !!(modelData.icon && modelData.icon.length > 0 && status !== Image.Error)
+                                            Layout.preferredWidth: 36
+                                            Layout.preferredHeight: 36
+                                            Layout.alignment: Qt.AlignTop
+                                            source: modelData.icon || ""
+                                            sourceSize.width: 48
+                                            sourceSize.height: 48
+                                            fillMode: Image.PreserveAspectFit
+                                            smooth: true
+                                        }
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 3
+
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.summary || "Notification"
+                                                    color: ccLoader.shell.colText
+                                                    font.family: "Inter"
+                                                    font.pixelSize: 15
+                                                    font.bold: true
+                                                    elide: Text.ElideRight
+                                                    textFormat: Text.PlainText
+                                                }
+                                                Text {
+                                                    text: modelData.time || ""
+                                                    color: ccLoader.shell.colMuted
+                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.pixelSize: 12
+                                                }
+                                            }
+
+                                            Text {
+                                                visible: !!(modelData.body && modelData.body.length > 0)
+                                                Layout.fillWidth: true
+                                                text: modelData.body || ""
+                                                color: ccLoader.shell.colMuted
+                                                font.family: "Inter"
+                                                font.pixelSize: 14
+                                                wrapMode: Text.Wrap
+                                                maximumLineCount: 3
+                                                elide: Text.ElideRight
+                                                textFormat: Text.PlainText
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            Layout.alignment: Qt.AlignTop
+                                            width: 26
+                                            height: 26
+                                            radius: 7
+                                            color: rmArea.containsMouse ? ccLoader.shell.colContainerHigh : "transparent"
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "×"
+                                                color: ccLoader.shell.colMuted
+                                                font.pixelSize: 18
+                                            }
+                                            MouseArea {
+                                                id: rmArea
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: ccLoader.shell.removeHistoryAt(index)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -180,11 +180,41 @@ hl.layer_rule({
 })
 
 hl.layer_rule({
+    name         = "quickshell-bar-blur",
+    match        = { namespace = "^quickshell-bar$" },
+    blur         = true,
+    ignore_alpha = 0.05,
+    no_anim      = true,
+})
+
+hl.layer_rule({
     name         = "notifications-blur",
     match        = { namespace = "^quickshell-notifications$" },
     blur         = true,
     ignore_alpha = 0.5,
     animation    = "fade",
+})
+
+hl.layer_rule({
+    name         = "quickshell-panel-blur",
+    match        = { namespace = "^quickshell-panel$" },
+    blur         = true,
+    ignore_alpha = 0.5,
+    animation    = "fade",
+})
+
+hl.layer_rule({
+    name         = "quickshell-drawer-blur",
+    match        = { namespace = "^quickshell-drawer$" },
+    blur         = true,
+    ignore_alpha = 0.5,
+    animation    = "slide right",
+})
+
+hl.layer_rule({
+    name    = "quickshell-backdrop-no-anim",
+    match   = { namespace = "^quickshell-backdrop$" },
+    no_anim = true,
 })
 
 
@@ -249,6 +279,9 @@ hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("fuzzel"))
 
 -- Wallpaper & theme picker
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("set-wallpaper"))
+
+-- Control Center drawer
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleControlCenter"))
 
 -- Toggle split
 hl.bind(mainMod .. " + P", hl.dsp.layout("togglesplit"))

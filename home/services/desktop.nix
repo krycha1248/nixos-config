@@ -1,24 +1,6 @@
 { config, lib, pkgs, ... }:
 
 {
-  systemd.user.services.waybar = {
-    Unit = {
-      Description = "Waybar";
-      PartOf = [ "graphical-session.target" ];
-      After = [ "graphical-session.target" ];
-    };
-
-    Service = {
-      ExecStart = "${pkgs.waybar}/bin/waybar";
-      Restart = "on-failure";
-      RestartSec = 2;
-    };
-
-    Install = {
-      WantedBy = [ "graphical-session.target" ];
-    };
-  };
-
   systemd.user.services.hypridle = {
     Unit = {
       Description = "Hypridle";
@@ -100,7 +82,7 @@
       PartOf = [ "graphical-session.target" ];
       After = [ "graphical-session.target" ];
       X-Restart-Triggers = [
-        "${config.xdg.configFile."quickshell/shell.qml".source}"
+        "${config.xdg.configFile."quickshell".source}"
       ];
     };
 

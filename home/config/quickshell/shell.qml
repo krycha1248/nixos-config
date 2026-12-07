@@ -1,12 +1,13 @@
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Effects
-import QtQuick.Layouts
 import Quickshell
+import Quickshell.Bluetooth
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Networking
 import Quickshell.Services.Mpris
-import Quickshell.Services.Notifications
+import Quickshell.Services.Pipewire
+import Quickshell.Services.SystemTray
+import Quickshell.Services.UPower
 import Quickshell.Wayland
 
 ShellRoot {
@@ -16,32 +17,20 @@ ShellRoot {
     property var palette: ({})
     property var wallpapers: []
     property bool topBright: false
+    property string barMode: "dark_transparent" // "light" | "dark_scrim" | "dark_transparent"
     property bool pickerOpen: false
 
-    // Native MPRIS media toast state (suppressed when player window is focused)
-    property bool mprisReady: false
-    property bool mediaToastVisible: false
-    property bool mediaToastHovered: false
-    property var mediaToastPlayer: null
-    property string mediaToastTitle: ""
-    property string mediaToastSubtitle: ""
-    property string mediaToastArt: ""
+    // Popups & Control Center state
+    property string activePopup: "" // "" | "calendar" | "media" | "control-center"
+    property var activePopupScreen: null
+    property string ccSection: "" // "" | "network" | "bluetooth" | "audio"
 
-    // Persistent in-place OSD card (volume / brightness / mic / power profile)
-    property bool osdVisible: false
-    property bool osdHovered: false
-    property string osdTitle: ""
-    property string osdBody: ""
-    property string osdIcon: ""
-    property bool osdIconTint: false
-    property real osdProgress: -1
-    property int osdHeight: 84
+    // Do Not Disturb & Notification Center history
+    property bool dndEnabled: false
+    property var notificationHistory: []
+    property int unreadNotifications: 0
 
-    // Per-notification height cache for independent PanelWindow stacking
-    property var notifHeights: ({})
-    property int notifLayoutVersion: 0
-
-    // Desktop clock colors (adapt to brightness directly behind the clock)
+    // ---------- Desktop clock colors ----------
     property color clockColor: topBright
         ? (palette.on_surface_light || "#1a1c19")
         : (palette.on_surface_dark || "#cdd6f4")
@@ -54,23 +43,378 @@ ShellRoot {
         ? Qt.rgba(1, 1, 1, 0.45)
         : Qt.rgba(0, 0, 0, 0.45)
 
-    // UI colors (follow system light/dark Material You theme from matugen)
+    // ---------- Surface / UI Material You colors ----------
     property color colSurface: palette.surface || "#181825"
     property color colContainer: palette.surface_container || "#1e1e2e"
     property color colContainerHigh: palette.surface_container_high || "#313244"
     property color colPrimary: palette.primary || "#89b4fa"
     property color colOnPrimary: palette.on_primary || "#11111b"
     property color colPrimaryContainer: palette.primary_container || "#384379"
+    property color colSecondary: palette.secondary || "#b4befe"
+    property color colTertiary: palette.tertiary || "#f5c2e7"
     property color colText: palette.on_surface || "#cdd6f4"
     property color colMuted: palette.on_surface_variant || "#a6adc8"
     property color colOutline: palette.outline_variant || "#45475a"
     property color colError: palette.error || "#f38ba8"
 
-    function applyWallpaper(path) {
-        if (!path)
+    // ---------- Adaptive Bar contrast colors (matches 3-tier wallpaper contrast) ----------
+    readonly property color _surfLight: palette.surface_light || "#f5f5fa"
+    readonly property color _surfDark: palette.surface_dark || "#11111b"
+
+    property color barBg: {
+        if (barMode === "light")
+            return Qt.rgba(_surfLight.r, _surfLight.g, _surfLight.b, 0.65)
+        if (barMode === "dark_scrim")
+            return Qt.rgba(_surfDark.r, _surfDark.g, _surfDark.b, 0.55)
+        return "transparent"
+    }
+    property color barFg: barMode === "light"
+        ? (palette.on_surface_light || "#1a1c19")
+        : (palette.on_surface_dark || "#cdd6f4")
+    property color barFgMuted: barMode === "light"
+        ? (palette.on_surface_variant_light || "#42493f")
+        : (barMode === "dark_transparent"
+            ? (palette.outline_dark || "#9399b2")
+            : (palette.on_surface_variant_dark || "#a6adc8"))
+    property color barPrimary: barMode === "light"
+        ? (palette.primary_light || colPrimary)
+        : (palette.primary_dark || colPrimary)
+    property color barSecondary: barMode === "light"
+        ? (palette.secondary_light || colSecondary)
+        : (palette.secondary_dark || colSecondary)
+    property color barTertiary: barMode === "light"
+        ? (palette.tertiary_light || colTertiary)
+        : (palette.tertiary_dark || colTertiary)
+    property color barError: barMode === "light"
+        ? (palette.error_light || colError)
+        : (palette.error_dark || colError)
+    property color barShadow: barMode === "light"
+        ? Qt.rgba(1, 1, 1, 0.45)
+        : (barMode === "dark_scrim" ? Qt.rgba(0, 0, 0, 0.55) : Qt.rgba(0, 0, 0, 0.45))
+
+    // ---------- Pipewire Audio tracking ----------
+    PwObjectTracker {
+        objects: {
+            const out = []
+            if (Pipewire.defaultAudioSink) out.push(Pipewire.defaultAudioSink)
+            if (Pipewire.defaultAudioSource) out.push(Pipewire.defaultAudioSource)
+            const list = Pipewire.nodes.values
+            for (let i = 0; i < list.length; i++) {
+                if (list[i] && list[i].audio && !list[i].isStream)
+                    out.push(list[i])
+            }
+            return out
+        }
+    }
+
+    readonly property real speakerVolume: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio)
+        ? Math.max(0, Math.min(1.5, Pipewire.defaultAudioSink.audio.volume || 0))
+        : 0
+    readonly property bool speakerMuted: !!(Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted)
+    readonly property string speakerIcon: {
+        if (speakerMuted || speakerVolume <= 0.001)
+            return "󰖁"
+        const desc = (Pipewire.defaultAudioSink ? (Pipewire.defaultAudioSink.description || Pipewire.defaultAudioSink.name || "") : "").toLowerCase()
+        if (desc.indexOf("headset") !== -1 || desc.indexOf("hands-free") !== -1 || desc.indexOf("liberty") !== -1)
+            return "󰋎"
+        if (desc.indexOf("headphone") !== -1)
+            return ""
+        if (speakerVolume <= 0.33)
+            return ""
+        if (speakerVolume <= 0.66)
+            return ""
+        return ""
+    }
+    readonly property string speakerSummary: speakerMuted
+        ? "󰖁  Muted"
+        : (speakerIcon + "  " + Math.round(speakerVolume * 100) + "%")
+
+    readonly property real micVolume: (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio)
+        ? Math.max(0, Math.min(1.5, Pipewire.defaultAudioSource.audio.volume || 0))
+        : 0
+    readonly property bool micMuted: !!(Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio && Pipewire.defaultAudioSource.audio.muted)
+    readonly property string micSummary: micMuted
+        ? "  Muted"
+        : ("  " + Math.round(micVolume * 100) + "%")
+
+    function setSpeakerVolume(v) {
+        const s = Pipewire.defaultAudioSink
+        if (!s || !s.audio)
             return
-        shell.pickerOpen = false
-        Quickshell.execDetached(["set-wallpaper", path])
+        if (v > 0 && s.audio.muted)
+            s.audio.muted = false
+        s.audio.volume = Math.max(0, Math.min(1.0, v))
+    }
+
+    function adjustSpeakerVolume(delta) {
+        setSpeakerVolume(speakerVolume + delta)
+    }
+
+    function toggleSpeakerMute() {
+        const s = Pipewire.defaultAudioSink
+        if (s && s.audio)
+            s.audio.muted = !s.audio.muted
+    }
+
+    function setMicVolume(v) {
+        const s = Pipewire.defaultAudioSource
+        if (!s || !s.audio)
+            return
+        if (v > 0 && s.audio.muted)
+            s.audio.muted = false
+        s.audio.volume = Math.max(0, Math.min(1.0, v))
+    }
+
+    function adjustMicVolume(delta) {
+        setMicVolume(micVolume + delta)
+    }
+
+    function toggleMicMute() {
+        const s = Pipewire.defaultAudioSource
+        if (s && s.audio)
+            s.audio.muted = !s.audio.muted
+    }
+
+    // ---------- MPRIS helpers ----------
+    readonly property var realMediaPlayers: {
+        const out = []
+        const list = Mpris.players.values
+        for (let i = 0; i < list.length; i++) {
+            const p = list[i]
+            if (p && p.dbusName !== "org.mpris.MediaPlayer2.playerctld")
+                out.push(p)
+        }
+        return out
+    }
+
+    readonly property var activeMediaPlayer: {
+        const list = realMediaPlayers
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].isPlaying)
+                return list[i]
+        }
+        return list.length > 0 ? list[0] : null
+    }
+
+    function playerGlyph(player) {
+        if (!player)
+            return "󰎈"
+        const id = ((player.identity || "") + " " + (player.dbusName || "")).toLowerCase()
+        if (id.indexOf("spotify") !== -1) return ""
+        if (id.indexOf("chrom") !== -1) return ""
+        if (id.indexOf("firefox") !== -1) return ""
+        if (id.indexOf("mpv") !== -1) return ""
+        if (id.indexOf("vlc") !== -1) return "󰕼"
+        return "󰎈"
+    }
+
+    // ---------- Network helpers ----------
+    readonly property bool wiredConnected: {
+        const devs = Networking.devices.values
+        for (let i = 0; i < devs.length; i++) {
+            const d = devs[i]
+            if (d && d.type === DeviceType.Wired && d.connected && !String(d.name || "").startsWith("vbox"))
+                return true
+        }
+        return false
+    }
+
+    readonly property var activeWifiNetwork: {
+        const devs = Networking.devices.values
+        for (let i = 0; i < devs.length; i++) {
+            const d = devs[i]
+            if (d && d.type === DeviceType.Wifi && d.networks) {
+                const nets = d.networks.values
+                for (let j = 0; j < nets.length; j++) {
+                    if (nets[j] && nets[j].connected)
+                        return nets[j]
+                }
+            }
+        }
+        return null
+    }
+
+    readonly property bool networkConnected: wiredConnected || activeWifiNetwork !== null
+    readonly property string networkLabel: {
+        if (wiredConnected)
+            return "Wired"
+        if (activeWifiNetwork)
+            return activeWifiNetwork.name || "Wi-Fi"
+        return "Offline"
+    }
+    readonly property string networkSummary: {
+        if (wiredConnected)
+            return "󰈀  Wired"
+        if (activeWifiNetwork)
+            return wifiSignalGlyph(activeWifiNetwork.signalStrength) + "  " + (activeWifiNetwork.name || "Wi-Fi")
+        return "󰖪  Offline"
+    }
+
+    function wifiSignalGlyph(sig) {
+        const s = Number(sig || 0)
+        const pct = s <= 1.0 ? s * 100 : s
+        if (pct >= 80) return "󰤨"
+        if (pct >= 60) return "󰤥"
+        if (pct >= 40) return "󰤢"
+        if (pct >= 20) return "󰤟"
+        return "󰤯"
+    }
+
+    // ---------- Bluetooth helpers ----------
+    readonly property var connectedBtDevice: {
+        const list = Bluetooth.devices.values
+        for (let i = 0; i < list.length; i++) {
+            if (list[i] && list[i].connected)
+                return list[i]
+        }
+        return null
+    }
+
+    readonly property string bluetoothLabel: {
+        if (!Bluetooth.defaultAdapter || !Bluetooth.defaultAdapter.enabled)
+            return "Off"
+        if (connectedBtDevice)
+            return connectedBtDevice.name || connectedBtDevice.deviceName || "Connected"
+        return "On"
+    }
+
+    readonly property string bluetoothSummary: {
+        if (!Bluetooth.defaultAdapter || !Bluetooth.defaultAdapter.enabled)
+            return "  Off"
+        if (connectedBtDevice) {
+            const name = connectedBtDevice.name || connectedBtDevice.deviceName || "Connected"
+            if (connectedBtDevice.batteryAvailable)
+                return "  " + name + " " + Math.round(connectedBtDevice.battery * 100) + "%"
+            return "  " + name
+        }
+        return "  On"
+    }
+
+    // ---------- Battery & Power Profile helpers ----------
+    readonly property var batDevice: UPower.displayDevice
+    readonly property bool hasBattery: !!(batDevice && batDevice.isPresent)
+    readonly property int batteryPct: hasBattery ? Math.round((batDevice.percentage || 0) * 100) : 0
+    readonly property bool batteryDischarging: !!(hasBattery && batDevice.state === UPowerDeviceState.Discharging)
+    readonly property bool batteryWarning: batteryDischarging && batteryPct <= 30 && batteryPct > 15
+    readonly property bool batteryCritical: batteryDischarging && batteryPct <= 15
+
+    readonly property string batterySummary: {
+        if (!hasBattery)
+            return ""
+        let icon = "󰁹"
+        if (batDevice.state === UPowerDeviceState.Charging) {
+            icon = "󰂄"
+        } else if (batDevice.state === UPowerDeviceState.FullyCharged || batDevice.state === UPowerDeviceState.PendingCharge) {
+            icon = "󰚥"
+        } else {
+            const icons = ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
+            const idx = Math.max(0, Math.min(9, Math.floor(batteryPct / 10)))
+            icon = icons[idx]
+        }
+        return icon + "  " + batteryPct + "%"
+    }
+
+    readonly property string batteryDetailText: {
+        if (!hasBattery)
+            return ""
+        const parts = []
+        if (batDevice.state === UPowerDeviceState.Charging) parts.push("Charging")
+        else if (batDevice.state === UPowerDeviceState.FullyCharged) parts.push("Full")
+        else if (batDevice.state === UPowerDeviceState.PendingCharge) parts.push("Threshold")
+        else if (batDevice.state === UPowerDeviceState.Discharging) parts.push("Discharging")
+
+        const w = Math.abs(batDevice.changeRate || 0)
+        if (w >= 0.2)
+            parts.push(w.toFixed(1) + " W")
+
+        const secs = batDevice.state === UPowerDeviceState.Charging ? (batDevice.timeToFull || 0) : (batDevice.timeToEmpty || 0)
+        if (secs > 60 && secs < 360000) {
+            const h = Math.floor(secs / 3600)
+            const m = Math.floor((secs % 3600) / 60)
+            parts.push(h > 0 ? (h + "h " + m + "m") : (m + "m"))
+        }
+        return parts.join(" · ")
+    }
+
+    function cyclePowerProfile() {
+        const cur = PowerProfiles.profile
+        let next = PowerProfile.Balanced
+        if (cur === PowerProfile.PowerSaver) next = PowerProfile.Balanced
+        else if (cur === PowerProfile.Balanced) next = PowerProfile.Performance
+        else next = PowerProfile.PowerSaver
+        PowerProfiles.profile = next
+    }
+
+    // ---------- App icon resolution (Workspaces) ----------
+    function resolveAppIcon(appId) {
+        if (!appId)
+            return Quickshell.iconPath("application-x-executable", true)
+        const raw = String(appId).trim()
+        if (!raw)
+            return Quickshell.iconPath("application-x-executable", true)
+
+        const de = DesktopEntries.heuristicLookup(raw) || DesktopEntries.byId(raw)
+        if (de && de.icon) {
+            const p = Quickshell.iconPath(de.icon, true)
+            if (p && p.length > 0)
+                return p
+        }
+
+        const direct = Quickshell.iconPath(raw, true)
+        if (direct && direct.length > 0)
+            return direct
+
+        const lower = raw.toLowerCase()
+        const lowerPath = Quickshell.iconPath(lower, true)
+        if (lowerPath && lowerPath.length > 0)
+            return lowerPath
+
+        const lastDot = lower.split(".").pop()
+        if (lastDot && lastDot !== lower) {
+            const dotPath = Quickshell.iconPath(lastDot, true)
+            if (dotPath && dotPath.length > 0)
+                return dotPath
+        }
+
+        const firstWord = lower.split(/[\s_-]+/)[0]
+        if (firstWord && firstWord !== lower) {
+            const wordPath = Quickshell.iconPath(firstWord, true)
+            if (wordPath && wordPath.length > 0)
+                return wordPath
+        }
+
+        return Quickshell.iconPath("application-x-executable", true)
+    }
+
+    // ---------- Popups & History helpers ----------
+    function focusWorkspace(ws) {
+        if (!ws)
+            return
+        if (Hyprland.usingLua)
+            Hyprland.dispatch("hl.dsp.focus({ workspace = " + ws.id + " })")
+        else
+            ws.activate()
+    }
+
+    function focusWindowOnWorkspace(ws, toplevel) {
+        if (ws)
+            focusWorkspace(ws)
+        if (!toplevel || !toplevel.address)
+            return
+        const raw = String(toplevel.address)
+        const addr = raw.startsWith("0x") ? raw : ("0x" + raw)
+        if (Hyprland.usingLua)
+            Hyprland.dispatch('hl.dsp.focus({ window = "address:' + addr + '" })')
+        else
+            Hyprland.dispatch("focuswindow address:" + addr)
+    }
+
+    function stepWorkspace(delta) {
+        const dir = delta > 0 ? "e+1" : "e-1"
+        if (Hyprland.usingLua)
+            Hyprland.dispatch('hl.dsp.focus({ workspace = "' + dir + '" })')
+        else
+            Hyprland.dispatch("workspace " + dir)
     }
 
     function focusedScreen() {
@@ -84,225 +428,69 @@ ShellRoot {
         return Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
     }
 
-    function resolveNotificationIcon(notif) {
-        if (!notif)
-            return ""
-        if (notif.image && notif.image.length > 0)
-            return notif.image
-        if (notif.appIcon && notif.appIcon.length > 0) {
-            const icon = notif.appIcon
-            if (icon.startsWith("file://") || icon.startsWith("image://") || icon.startsWith("http://") || icon.startsWith("https://"))
-                return icon
-            if (icon.startsWith("/"))
-                return "file://" + icon
-            const resolved = Quickshell.iconPath(icon, true)
-            if (resolved && resolved.length > 0)
-                return resolved
-        }
-        if (notif.desktopEntry && notif.desktopEntry.length > 0) {
-            const resolved = Quickshell.iconPath(notif.desktopEntry, true)
-            if (resolved && resolved.length > 0)
-                return resolved
-        }
-        return ""
-    }
-
-    function isSymbolicIconSource(src) {
-        return !!src && src.indexOf("-symbolic") !== -1
-    }
-
-    function resolveOsdIcon(notif) {
-        if (!notif)
-            return ""
-        if (notif.appIcon && notif.appIcon.length > 0) {
-            const icon = notif.appIcon
-            if (!icon.startsWith("/") && !icon.includes("://")) {
-                if (!icon.endsWith("-symbolic")) {
-                    const sym = Quickshell.iconPath(icon + "-symbolic", true)
-                    if (sym && sym.length > 0)
-                        return sym
-                }
-            }
-        }
-        return resolveNotificationIcon(notif)
-    }
-
-    function notificationTimeoutMs(notif) {
-        if (!notif)
-            return 6000
-        if (notif.urgency === NotificationUrgency.Critical)
-            return 0
-        if (notif.expireTimeout === 0)
-            return 0
-        if (notif.expireTimeout > 0) {
-            // Quickshell documents seconds (real), while some D-Bus clients/versions pass ms;
-            // treat values > 60 as milliseconds so e.g. 1500ms never becomes 1500s.
-            const raw = Number(notif.expireTimeout)
-            return raw > 60 ? Math.round(raw) : Math.round(raw * 1000)
-        }
-        return notif.urgency === NotificationUrgency.Low ? 4000 : 6000
-    }
-
-    function notificationProgress(notif) {
-        if (!notif || !notif.hints)
-            return -1
-        const val = notif.hints["value"]
-        if (val === undefined || val === null || val === "")
-            return -1
-        const num = Number(val)
-        if (isNaN(num))
-            return -1
-        return Math.max(0, Math.min(100, num))
-    }
-
-    function setNotifHeight(id, h) {
-        const rounded = Math.ceil(h)
-        if (rounded <= 0 || shell.notifHeights[id] === rounded)
-            return
-        shell.notifHeights[id] = rounded
-        shell.notifLayoutVersion += 1
-    }
-
-    function notifTopMargin(notifId, _ver, osdVis, osdH, mediaVis, _count) {
-        let y = 12
-        if (osdVis)
-            y += osdH + 10
-        if (mediaVis)
-            y += 92 + 10
-        const list = notifServer.trackedNotifications.values
-        for (let i = 0; i < list.length; i++) {
-            const n = list[i]
-            if (!n)
-                continue
-            if (n.id === notifId)
-                break
-            y += (shell.notifHeights[n.id] || 96) + 10
-        }
-        return y
-    }
-
-    function handleIncomingNotification(notif) {
-        if (!notif)
-            return
-
-        // Handle synchronous OSD notifications (volume / brightness / mic / power profile)
-        // in place on a single persistent card to avoid any flicker or layout jump.
-        const syncKey = (notif.hints && notif.hints["x-canonical-private-synchronous"])
-            ? String(notif.hints["x-canonical-private-synchronous"])
-            : ""
-
-        if (syncKey.length > 0
-                && notif.urgency !== NotificationUrgency.Critical
-                && (!notif.actions || notif.actions.length === 0)) {
-            shell.osdTitle = notif.summary || notif.appName || ""
-            shell.osdBody = (notif.body || "").trim()
-            shell.osdIcon = shell.resolveOsdIcon(notif)
-            shell.osdIconTint = shell.isSymbolicIconSource(shell.osdIcon)
-            shell.osdProgress = shell.notificationProgress(notif)
-            shell.osdVisible = true
-
-            const timeoutMs = shell.notificationTimeoutMs(notif)
-            const clampedMs = timeoutMs > 0 ? Math.min(6000, Math.max(1000, timeoutMs)) : 2000
-            osdTimer.interval = clampedMs
-            osdTimer.restart()
+    function togglePopup(name, screenObj) {
+        if (activePopup === name && (!screenObj || activePopupScreen === screenObj)) {
+            closePopups()
             return
         }
-
-        notif.tracked = true
-
-        // Keep at most 5 active notifications on screen (expire oldest non-critical first)
-        const active = notifServer.trackedNotifications.values
-        if (active.length > 5) {
-            for (let i = 0; i < active.length && notifServer.trackedNotifications.values.length > 5; i++) {
-                const candidate = active[i]
-                if (candidate && candidate.id !== notif.id && candidate.urgency !== NotificationUrgency.Critical)
-                    candidate.expire()
-            }
-        }
+        activePopupScreen = screenObj || focusedScreen()
+        activePopup = name
+        if (name === "control-center")
+            unreadNotifications = 0
     }
 
-    NotificationServer {
-        id: notifServer
-
-        keepOnReload: true
-        persistenceSupported: false
-        bodySupported: true
-        bodyMarkupSupported: false
-        bodyHyperlinksSupported: false
-        bodyImagesSupported: false
-        actionsSupported: true
-        actionIconsSupported: false
-        imageSupported: true
-        inlineReplySupported: false
-
-        onNotification: notif => shell.handleIncomingNotification(notif)
-    }
-
-    function isPlayerFocused(player) {
-        const top = Hyprland.activeToplevel
-        if (!top || !player)
-            return false
-
-        const ipc = top.lastIpcObject || ({})
-        const activePid = Number(ipc.pid || 0)
-
-        // 1. Exact PID match from MPRIS bus name (e.g. chromium.instance5268, firefox.instance1234)
-        const pidMatch = (player.dbusName || "").match(/\.instance(\d+)$/)
-        if (pidMatch && activePid > 0 && Number(pidMatch[1]) === activePid)
-            return true
-
-        // 2. Match against Wayland appId / Hyprland class & initialClass
-        const rawClasses = [
-            (top.wayland && top.wayland.appId ? top.wayland.appId : "").toLowerCase(),
-            (ipc["class"] || "").toLowerCase(),
-            (ipc.initialClass || "").toLowerCase()
-        ]
-        const activeClasses = rawClasses.filter(s => s.length > 0)
-        if (activeClasses.length === 0)
-            return false
-
-        const baseDbus = (player.dbusName || "")
-            .replace(/^org\.mpris\.MediaPlayer2\./, "")
-            .replace(/\.instance\d+$/, "")
-            .toLowerCase()
-
-        const candidates = [
-            (player.desktopEntry || "").toLowerCase(),
-            (player.identity || "").toLowerCase(),
-            baseDbus
-        ].filter(s => s.length > 0)
-
-        for (let i = 0; i < candidates.length; i++) {
-            const c = candidates[i]
-            for (let j = 0; j < activeClasses.length; j++) {
-                const cls = activeClasses[j]
-                if (cls === c || cls.endsWith("." + c) || (c.length >= 5 && cls.indexOf(c) !== -1))
-                    return true
-            }
-        }
-
-        return false
-    }
-
-    function maybeShowMediaToast(player) {
-        if (!player || isPlayerFocused(player))
+    function openControlCenter(section, screenObj) {
+        if (activePopup === "control-center" && ccSection === section && (!screenObj || activePopupScreen === screenObj)) {
+            closePopups()
             return
+        }
+        ccSection = section || ""
+        activePopupScreen = screenObj || focusedScreen()
+        activePopup = "control-center"
+        unreadNotifications = 0
+    }
 
-        const title = (player.trackTitle || "").trim()
-        if (!title)
+    function closePopups() {
+        activePopup = ""
+        ccSection = ""
+    }
+
+    function pushHistory(entry) {
+        const next = [entry].concat(notificationHistory)
+        if (next.length > 25)
+            next.length = 25
+        notificationHistory = next
+        if (activePopup !== "control-center")
+            unreadNotifications += 1
+    }
+
+    function removeHistoryAt(idx) {
+        const next = notificationHistory.slice()
+        next.splice(idx, 1)
+        notificationHistory = next
+    }
+
+    function clearHistory() {
+        notificationHistory = []
+        unreadNotifications = 0
+    }
+
+    function applyWallpaper(path) {
+        if (!path)
             return
-
-        const artist = (player.trackArtist || "").trim()
-        shell.mediaToastPlayer = player
-        shell.mediaToastTitle = title
-        shell.mediaToastSubtitle = artist || player.identity || "Media"
-        shell.mediaToastArt = player.trackArtUrl || ""
-        shell.mediaToastVisible = true
-        mediaToastTimer.restart()
+        shell.pickerOpen = false
+        Quickshell.execDetached(["set-wallpaper", path])
     }
 
     Component.onCompleted: {
         Hyprland.refreshToplevels()
+        // Touch async D-Bus services so they initialize immediately
+        const _u = UPower.displayDevice
+        const _p = PowerProfiles.profile
+        const _b = Bluetooth.defaultAdapter
+        const _n = Networking.devices
+        const _t = SystemTray.items
+        if (_u || _p || _b || _n || _t) {}
     }
 
     Connections {
@@ -312,113 +500,12 @@ ShellRoot {
         }
     }
 
-    Timer {
-        interval: 1500
-        running: true
-        repeat: false
-        onTriggered: shell.mprisReady = true
-    }
-
-    onOsdVisibleChanged: {
-        if (!osdVisible)
-            osdHovered = false
-    }
-
-    onMediaToastVisibleChanged: {
-        if (!mediaToastVisible) {
-            mediaToastHovered = false
-            mediaToastArt = ""
-        }
-    }
-
-    Timer {
-        id: mediaToastTimer
-        interval: 4500
-        repeat: false
-        onTriggered: {
-            if (!shell.mediaToastHovered)
-                shell.mediaToastVisible = false
-        }
-    }
-
-    Timer {
-        id: osdTimer
-        interval: 2000
-        repeat: false
-        onTriggered: {
-            if (!shell.osdHovered)
-                shell.osdVisible = false
-        }
-    }
-
-    Instantiator {
-        model: Mpris.players
-
-        delegate: QtObject {
-            required property var modelData
-            readonly property bool ignored: !modelData || modelData.dbusName === "org.mpris.MediaPlayer2.playerctld"
-            property bool wasPlaying: false
-            property string lastTrackKey: ""
-            property bool initialized: false
-
-            function checkNotify() {
-                if (ignored)
-                    return
-
-                const playing = !!modelData.isPlaying
-                const title = (modelData.trackTitle || "").trim()
-                const artist = (modelData.trackArtist || "").trim()
-                const key = title + "\u001f" + artist
-
-                if (!initialized) {
-                    initialized = true
-                    if (!shell.mprisReady) {
-                        wasPlaying = playing
-                        lastTrackKey = key
-                        return
-                    }
-                }
-
-                if (!playing) {
-                    wasPlaying = false
-                    return
-                }
-
-                if (!title)
-                    return
-
-                const trackChanged = key !== lastTrackKey
-                const resumed = !wasPlaying
-                wasPlaying = true
-                lastTrackKey = key
-
-                if (!trackChanged && !resumed)
-                    return
-
-                shell.maybeShowMediaToast(modelData)
-            }
-
-            Component.onCompleted: checkNotify()
-
-            property Connections mprisConn: Connections {
-                target: modelData
-                function onIsPlayingChanged() { checkNotify() }
-                function onTrackTitleChanged() { checkNotify() }
-                function onTrackArtistChanged() { checkNotify() }
-                function onPostTrackChanged() { checkNotify() }
-                function onTrackArtUrlChanged() {
-                    if (!ignored && shell.mediaToastVisible && shell.mediaToastPlayer === modelData) {
-                        shell.mediaToastArt = modelData.trackArtUrl || ""
-                    }
-                }
-            }
-        }
-    }
-
+    // ---------- IPC handlers ----------
     IpcHandler {
         target: "shell"
 
         function togglePicker(): void {
+            shell.closePopups()
             if (!shell.pickerOpen) {
                 themeFile.reload()
                 listFile.reload()
@@ -430,8 +517,13 @@ ShellRoot {
             themeFile.reload()
             modeFile.reload()
         }
+
+        function toggleControlCenter(): void {
+            shell.togglePopup("control-center", shell.focusedScreen())
+        }
     }
 
+    // ---------- Theme & Wallpaper files ----------
     FileView {
         id: themeFile
 
@@ -459,8 +551,14 @@ ShellRoot {
         function loadMode() {
             try {
                 const parsed = JSON.parse(modeFile.text())
-                if (parsed && typeof parsed.top_bright === "boolean")
-                    shell.topBright = parsed.top_bright
+                if (parsed) {
+                    if (typeof parsed.top_bright === "boolean")
+                        shell.topBright = parsed.top_bright
+                    if (typeof parsed.bar_mode === "string")
+                        shell.barMode = parsed.bar_mode
+                    else
+                        shell.barMode = shell.topBright ? "light" : "dark_transparent"
+                }
             } catch (e) {}
         }
 
@@ -489,15 +587,12 @@ ShellRoot {
         onTriggered: shell.now = new Date()
     }
 
-    // Desktop clock on all screens
-    Variants {
-        model: Quickshell.screens
+    // ---------- Transparent click-outside backdrop when any popup/drawer is open ----------
+    LazyLoader {
+        active: shell.activePopup !== ""
 
         PanelWindow {
-            id: root
-
-            required property var modelData
-            screen: modelData
+            screen: shell.activePopupScreen || shell.focusedScreen()
 
             anchors {
                 top: true
@@ -507,888 +602,26 @@ ShellRoot {
             }
 
             color: "transparent"
-
-            exclusionMode: ExclusionMode.Ignore
-
-            WlrLayershell.namespace: "quickshell-clock"
-            WlrLayershell.layer: WlrLayer.Bottom
+            exclusionMode: ExclusionMode.Normal
+            exclusiveZone: 0
+            WlrLayershell.namespace: "quickshell-backdrop"
+            WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            Text {
-                id: clock
-
-                anchors {
-                    horizontalCenter: parent.horizontalCenter
-                    top: parent.top
-                    topMargin: root.height * 0.14
-                }
-
-                text: Qt.formatTime(shell.now, "HH:mm:ss")
-
-                color: shell.clockColor
-                style: Text.Raised
-                styleColor: shell.shadowColor
-
-                font {
-                    family: "CodeNewRoman Nerd Font Mono"
-                    pixelSize: root.height * 0.11
-                    weight: Font.Normal
-                }
-
-                Text {
-                    id: date
-
-                    anchors {
-                        top: parent.bottom
-                        horizontalCenter: parent.horizontalCenter
-                        topMargin: root.height * 0.01
-                    }
-
-                    text: Qt.formatDate(shell.now, "dddd, d MMMM")
-
-                    color: shell.dateColor
-                    style: Text.Raised
-                    styleColor: shell.shadowColor
-
-                    font {
-                        family: "Inter"
-                        pixelSize: root.height * 0.027
-                        weight: Font.Normal
-                    }
-                }
-            }
-        }
-    }
-
-    // On-demand wallpaper picker overlay (SUPER + W)
-    LazyLoader {
-        active: shell.pickerOpen
-
-        PanelWindow {
-            id: overlay
-
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-
-            color: Qt.rgba(0, 0, 0, 0.48)
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.namespace: "quickshell-picker"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: shell.pickerOpen = false
-            }
-
-            Rectangle {
-                id: panel
-
-                width: Math.min(overlay.width - 80, 940)
-                height: Math.min(overlay.height - 80, 640)
-                anchors.centerIn: parent
-
-                radius: 16
-                color: shell.colSurface
-                border.color: shell.colPrimary
-                border.width: 2
-
-                MouseArea {
-                    anchors.fill: parent
-                }
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 20
-                    spacing: 14
-
-                    RowLayout {
-                        Layout.fillWidth: true
-
-                        Text {
-                            text: "Wallpapers"
-                            color: shell.colText
-                            font.family: "Inter"
-                            font.pixelSize: 18
-                            font.bold: true
-                        }
-
-                        Item { Layout.fillWidth: true }
-
-                        Text {
-                            text: "← ↑ ↓ →  •  Enter  •  Esc"
-                            color: shell.colMuted
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 12
-                        }
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-
-                        Text {
-                            anchors.centerIn: parent
-                            visible: shell.wallpapers.length === 0
-                            text: "No wallpapers found in ~/Pictures/Wallpapers or ~/.config/wallpapers"
-                            color: shell.colMuted
-                            font.family: "Inter"
-                            font.pixelSize: 14
-                        }
-
-                        GridView {
-                            id: grid
-
-                            anchors.fill: parent
-                            clip: true
-                            focus: true
-
-                            property int columns: Math.max(1, Math.floor(width / 280))
-                            cellWidth: Math.floor(width / columns)
-                            cellHeight: Math.round(cellWidth * 0.66)
-
-                            model: shell.wallpapers
-
-                            function selectActive() {
-                                const activeIdx = shell.wallpapers.findIndex(w => w.current)
-                                if (activeIdx >= 0)
-                                    currentIndex = activeIdx
-                            }
-
-                            Component.onCompleted: {
-                                selectActive()
-                                forceActiveFocus()
-                            }
-
-                            onModelChanged: selectActive()
-
-                            Keys.onEscapePressed: shell.pickerOpen = false
-                            Keys.onReturnPressed: {
-                                if (currentIndex >= 0 && currentIndex < shell.wallpapers.length)
-                                    shell.applyWallpaper(shell.wallpapers[currentIndex].path)
-                            }
-                            Keys.onEnterPressed: {
-                                if (currentIndex >= 0 && currentIndex < shell.wallpapers.length)
-                                    shell.applyWallpaper(shell.wallpapers[currentIndex].path)
-                            }
-                            Keys.onLeftPressed: moveCurrentIndexLeft()
-                            Keys.onRightPressed: moveCurrentIndexRight()
-                            Keys.onUpPressed: moveCurrentIndexUp()
-                            Keys.onDownPressed: moveCurrentIndexDown()
-
-                            ScrollBar.vertical: ScrollBar {
-                                policy: ScrollBar.AsNeeded
-                            }
-
-                            delegate: Item {
-                                required property var modelData
-                                required property int index
-
-                                width: grid.cellWidth
-                                height: grid.cellHeight
-
-                                readonly property bool isSelected: grid.currentIndex === index
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    anchors.margins: 7
-                                    radius: 12
-                                    color: isSelected ? shell.colContainerHigh : shell.colContainer
-                                    border.color: isSelected ? shell.colPrimary : shell.colOutline
-                                    border.width: isSelected ? 2 : 1
-
-                                    ColumnLayout {
-                                        anchors.fill: parent
-                                        anchors.margins: 8
-                                        spacing: 6
-
-                                        Rectangle {
-                                            Layout.fillWidth: true
-                                            Layout.fillHeight: true
-                                            radius: 6
-                                            color: shell.colSurface
-                                            clip: true
-
-                                            Image {
-                                                anchors.fill: parent
-                                                source: "file://" + modelData.path
-                                                sourceSize.width: 520
-                                                fillMode: Image.PreserveAspectCrop
-                                                asynchronous: true
-                                                smooth: true
-                                            }
-
-                                            Rectangle {
-                                                visible: !!modelData.current
-                                                anchors.top: parent.top
-                                                anchors.right: parent.right
-                                                anchors.margins: 6
-                                                radius: 6
-                                                color: shell.colPrimary
-                                                implicitWidth: activeLabel.implicitWidth + 12
-                                                implicitHeight: activeLabel.implicitHeight + 4
-
-                                                Text {
-                                                    id: activeLabel
-                                                    anchors.centerIn: parent
-                                                    text: "Active"
-                                                    color: shell.colOnPrimary
-                                                    font.family: "Inter"
-                                                    font.pixelSize: 11
-                                                    font.bold: true
-                                                }
-                                            }
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: modelData.name
-                                            color: isSelected ? shell.colPrimary : shell.colText
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 12
-                                            elide: Text.ElideRight
-                                            horizontalAlignment: Text.AlignHCenter
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onEntered: grid.currentIndex = index
-                                        onClicked: shell.applyWallpaper(modelData.path)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onClicked: shell.closePopups()
             }
         }
     }
 
-    // 0. Persistent in-place OSD PanelWindow (brightness / volume / mic / power profile)
-    // Each card uses its own PanelWindow so Hyprland fades surface + blur together smoothly.
-    LazyLoader {
-        active: shell.osdVisible
-
-        PanelWindow {
-            id: osdWindow
-
-            screen: shell.focusedScreen()
-
-            anchors {
-                top: true
-                right: true
-            }
-
-            margins {
-                top: 12
-                right: 16
-            }
-
-            implicitWidth: 430
-            implicitHeight: osdContent.implicitHeight + 32
-            onImplicitHeightChanged: shell.osdHeight = implicitHeight
-            Component.onCompleted: shell.osdHeight = implicitHeight
-
-            color: "transparent"
-            exclusionMode: ExclusionMode.Normal
-            exclusiveZone: 0
-            WlrLayershell.namespace: "quickshell-notifications"
-            WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            Rectangle {
-                anchors.fill: parent
-                radius: 12
-                color: Qt.rgba(shell.colContainer.r, shell.colContainer.g, shell.colContainer.b, 0.65)
-                border.color: Qt.rgba(shell.colPrimary.r, shell.colPrimary.g, shell.colPrimary.b, 0.85)
-                border.width: 2
-
-                HoverHandler {
-                    onHoveredChanged: {
-                        shell.osdHovered = hovered
-                        if (hovered) {
-                            osdTimer.stop()
-                        } else if (shell.osdVisible) {
-                            osdTimer.restart()
-                        }
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        osdTimer.stop()
-                        shell.osdVisible = false
-                    }
-                }
-
-                RowLayout {
-                    id: osdContent
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 16
-                    spacing: 14
-
-                    Item {
-                        visible: shell.osdIcon.length > 0 && osdImg.status !== Image.Error
-                        Layout.preferredWidth: 44
-                        Layout.preferredHeight: 44
-                        Layout.alignment: Qt.AlignVCenter
-
-                        Image {
-                            id: osdImg
-                            anchors.fill: parent
-                            source: shell.osdIcon
-                            sourceSize.width: 64
-                            sourceSize.height: 64
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: false
-                            smooth: true
-                            visible: !shell.osdIconTint
-                        }
-
-                        MultiEffect {
-                            anchors.fill: osdImg
-                            source: osdImg
-                            visible: shell.osdIconTint && osdImg.status === Image.Ready
-                            brightness: 1.0
-                            colorization: 1.0
-                            colorizationColor: shell.colPrimary
-                        }
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 10
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: shell.osdTitle
-                                color: shell.colText
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 16
-                                font.bold: true
-                                elide: Text.ElideRight
-                                textFormat: Text.PlainText
-                            }
-
-                            Text {
-                                visible: shell.osdBody.length > 0
-                                text: shell.osdBody
-                                color: shell.colMuted
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 15
-                                textFormat: Text.PlainText
-                            }
-                        }
-
-                        Rectangle {
-                            visible: shell.osdProgress >= 0
-                            Layout.fillWidth: true
-                            Layout.topMargin: 2
-                            implicitHeight: 8
-                            radius: 4
-                            color: Qt.rgba(shell.colContainerHigh.r, shell.colContainerHigh.g, shell.colContainerHigh.b, 0.60)
-                            clip: true
-
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                width: parent.width * (Math.max(0, shell.osdProgress) / 100.0)
-                                radius: 4
-                                color: shell.colPrimary
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // 1. Native MPRIS media toast PanelWindow (hidden when player window is focused)
-    LazyLoader {
-        active: shell.mediaToastVisible
-
-        PanelWindow {
-            id: mediaWindow
-
-            screen: shell.focusedScreen()
-
-            anchors {
-                top: true
-                right: true
-            }
-
-            margins {
-                top: 12 + (shell.osdVisible ? shell.osdHeight + 10 : 0)
-                right: 16
-            }
-
-            implicitWidth: 430
-            implicitHeight: 92
-            color: "transparent"
-            exclusionMode: ExclusionMode.Normal
-            exclusiveZone: 0
-            WlrLayershell.namespace: "quickshell-notifications"
-            WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            Rectangle {
-                anchors.fill: parent
-                radius: 12
-                color: Qt.rgba(shell.colContainer.r, shell.colContainer.g, shell.colContainer.b, 0.65)
-                border.color: Qt.rgba(shell.colPrimary.r, shell.colPrimary.g, shell.colPrimary.b, 0.85)
-                border.width: 2
-
-                HoverHandler {
-                    onHoveredChanged: {
-                        shell.mediaToastHovered = hovered
-                        if (hovered) {
-                            mediaToastTimer.stop()
-                        } else if (shell.mediaToastVisible) {
-                            mediaToastTimer.restart()
-                        }
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        mediaToastTimer.stop()
-                        shell.mediaToastVisible = false
-                    }
-                }
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 16
-                    spacing: 14
-
-                    Rectangle {
-                        Layout.preferredWidth: 60
-                        Layout.preferredHeight: 60
-                        radius: 8
-                        color: Qt.rgba(shell.colContainerHigh.r, shell.colContainerHigh.g, shell.colContainerHigh.b, 0.85)
-                        clip: true
-
-                        Image {
-                            id: coverImg
-                            anchors.fill: parent
-                            source: shell.mediaToastVisible ? shell.mediaToastArt : ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            smooth: true
-                            visible: status === Image.Ready
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            visible: coverImg.status !== Image.Ready
-                            text: "󰎈"
-                            color: shell.colPrimary
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 28
-                        }
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: shell.mediaToastTitle
-                            color: shell.colText
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 16
-                            font.bold: true
-                            elide: Text.ElideRight
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: shell.mediaToastSubtitle
-                            color: shell.colMuted
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 14
-                            elide: Text.ElideRight
-                        }
-                    }
-
-                    RowLayout {
-                        spacing: 4
-                        visible: shell.mediaToastPlayer !== null
-
-                        Rectangle {
-                            visible: shell.mediaToastPlayer && shell.mediaToastPlayer.canGoPrevious
-                            Layout.preferredWidth: 30
-                            Layout.preferredHeight: 30
-                            radius: 7
-                            color: prevArea.containsMouse
-                                ? Qt.rgba(shell.colContainerHigh.r, shell.colContainerHigh.g, shell.colContainerHigh.b, 0.9)
-                                : "transparent"
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "󰒮"
-                                color: shell.colText
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 16
-                            }
-
-                            MouseArea {
-                                id: prevArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (shell.mediaToastPlayer)
-                                        shell.mediaToastPlayer.previous()
-                                    mediaToastTimer.restart()
-                                }
-                            }
-                        }
-
-                        Rectangle {
-                            visible: shell.mediaToastPlayer && shell.mediaToastPlayer.canTogglePlaying
-                            Layout.preferredWidth: 30
-                            Layout.preferredHeight: 30
-                            radius: 7
-                            color: playArea.containsMouse
-                                ? Qt.rgba(shell.colContainerHigh.r, shell.colContainerHigh.g, shell.colContainerHigh.b, 0.9)
-                                : "transparent"
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: (shell.mediaToastPlayer && shell.mediaToastPlayer.isPlaying) ? "󰏤" : "󰐊"
-                                color: shell.colPrimary
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 16
-                            }
-
-                            MouseArea {
-                                id: playArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (shell.mediaToastPlayer)
-                                        shell.mediaToastPlayer.togglePlaying()
-                                    mediaToastTimer.restart()
-                                }
-                            }
-                        }
-
-                        Rectangle {
-                            visible: shell.mediaToastPlayer && shell.mediaToastPlayer.canGoNext
-                            Layout.preferredWidth: 30
-                            Layout.preferredHeight: 30
-                            radius: 7
-                            color: nextArea.containsMouse
-                                ? Qt.rgba(shell.colContainerHigh.r, shell.colContainerHigh.g, shell.colContainerHigh.b, 0.9)
-                                : "transparent"
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "󰒭"
-                                color: shell.colText
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 16
-                            }
-
-                            MouseArea {
-                                id: nextArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (shell.mediaToastPlayer)
-                                        shell.mediaToastPlayer.next()
-                                    mediaToastTimer.restart()
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // 2. XDG Desktop Notifications (one PanelWindow per notification for native Hyprland fade+blur)
-    Variants {
-        model: notifServer.trackedNotifications.values
-
-        PanelWindow {
-            id: notifWindow
-
-            required property var modelData
-            readonly property string iconSource: shell.resolveNotificationIcon(modelData)
-            readonly property real progressVal: shell.notificationProgress(modelData)
-            readonly property int timeoutMs: shell.notificationTimeoutMs(modelData)
-            readonly property bool isCritical: modelData.urgency === NotificationUrgency.Critical
-            readonly property bool isLow: modelData.urgency === NotificationUrgency.Low
-            readonly property string cleanAppName: {
-                const name = (modelData.appName || "").trim()
-                if (!name || name === "notify-send" || name.toLowerCase() === (modelData.summary || "").trim().toLowerCase())
-                    return ""
-                return name
-            }
-
-            screen: shell.focusedScreen()
-
-            anchors {
-                top: true
-                right: true
-            }
-
-            margins {
-                top: shell.notifTopMargin(
-                    modelData.id,
-                    shell.notifLayoutVersion,
-                    shell.osdVisible,
-                    shell.osdHeight,
-                    shell.mediaToastVisible,
-                    notifServer.trackedNotifications.values.length
-                )
-                right: 16
-            }
-
-            implicitWidth: 430
-            implicitHeight: cardContent.implicitHeight + 32
-            onImplicitHeightChanged: shell.setNotifHeight(modelData.id, implicitHeight)
-            Component.onCompleted: shell.setNotifHeight(modelData.id, implicitHeight)
-            Component.onDestruction: {
-                delete shell.notifHeights[modelData.id]
-                shell.notifLayoutVersion += 1
-            }
-
-            color: "transparent"
-            exclusionMode: ExclusionMode.Normal
-            exclusiveZone: 0
-            WlrLayershell.namespace: "quickshell-notifications"
-            WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            Rectangle {
-                id: notifCard
-                anchors.fill: parent
-                radius: 12
-                color: Qt.rgba(shell.colContainer.r, shell.colContainer.g, shell.colContainer.b, 0.65)
-                border.width: 2
-                border.color: notifWindow.isCritical
-                    ? shell.colError
-                    : notifWindow.isLow
-                        ? Qt.rgba(shell.colOutline.r, shell.colOutline.g, shell.colOutline.b, 0.80)
-                        : Qt.rgba(shell.colPrimary.r, shell.colPrimary.g, shell.colPrimary.b, 0.85)
-
-                HoverHandler {
-                    id: notifHover
-                    onHoveredChanged: {
-                        if (hovered) {
-                            expireTimer.stop()
-                        } else if (notifWindow.timeoutMs > 0) {
-                            expireTimer.restart()
-                        }
-                    }
-                }
-
-                Timer {
-                    id: expireTimer
-                    interval: Math.max(100, notifWindow.timeoutMs)
-                    running: notifWindow.timeoutMs > 0
-                    repeat: false
-                    onTriggered: {
-                        if (!notifHover.hovered && notifWindow.modelData)
-                            notifWindow.modelData.expire()
-                    }
-                }
-
-                Connections {
-                    target: notifWindow.modelData
-                    function onSummaryChanged() {
-                        if (notifWindow.timeoutMs > 0 && !notifHover.hovered)
-                            expireTimer.restart()
-                    }
-                    function onBodyChanged() {
-                        if (notifWindow.timeoutMs > 0 && !notifHover.hovered)
-                            expireTimer.restart()
-                    }
-                    function onHintsChanged() {
-                        if (notifWindow.timeoutMs > 0 && !notifHover.hovered)
-                            expireTimer.restart()
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        expireTimer.stop()
-                        if (notifWindow.modelData)
-                            notifWindow.modelData.dismiss()
-                    }
-                }
-
-                ColumnLayout {
-                    id: cardContent
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 16
-                    spacing: 10
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 14
-
-                        Item {
-                            readonly property bool tintIcon: shell.isSymbolicIconSource(notifWindow.iconSource)
-                            visible: notifWindow.iconSource.length > 0 && notifImg.status !== Image.Error
-                            Layout.preferredWidth: 48
-                            Layout.preferredHeight: 48
-                            Layout.alignment: Qt.AlignVCenter
-
-                            Image {
-                                id: notifImg
-                                anchors.fill: parent
-                                source: notifWindow.iconSource
-                                sourceSize.width: 64
-                                sourceSize.height: 64
-                                fillMode: Image.PreserveAspectFit
-                                asynchronous: false
-                                smooth: true
-                                visible: !parent.tintIcon
-                            }
-
-                            MultiEffect {
-                                anchors.fill: notifImg
-                                source: notifImg
-                                visible: parent.tintIcon && notifImg.status === Image.Ready
-                                brightness: 1.0
-                                colorization: 1.0
-                                colorizationColor: notifWindow.isCritical ? shell.colError : shell.colPrimary
-                            }
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 4
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 10
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: notifWindow.modelData.summary || notifWindow.modelData.appName || "Notification"
-                                    color: notifWindow.isCritical ? shell.colError : shell.colText
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 16
-                                    font.bold: true
-                                    elide: Text.ElideRight
-                                    textFormat: Text.PlainText
-                                }
-
-                                Text {
-                                    visible: notifWindow.cleanAppName.length > 0
-                                    text: notifWindow.cleanAppName
-                                    color: shell.colMuted
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
-                                    textFormat: Text.PlainText
-                                }
-                            }
-
-                            Text {
-                                visible: (notifWindow.modelData.body || "").trim().length > 0
-                                Layout.fillWidth: true
-                                text: (notifWindow.modelData.body || "").trim()
-                                color: shell.colMuted
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 14
-                                wrapMode: Text.Wrap
-                                maximumLineCount: 4
-                                elide: Text.ElideRight
-                                textFormat: Text.PlainText
-                            }
-
-                            Rectangle {
-                                visible: notifWindow.progressVal >= 0
-                                Layout.fillWidth: true
-                                Layout.topMargin: 3
-                                implicitHeight: 8
-                                radius: 4
-                                color: Qt.rgba(shell.colContainerHigh.r, shell.colContainerHigh.g, shell.colContainerHigh.b, 0.60)
-                                clip: true
-
-                                Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.top: parent.top
-                                    anchors.bottom: parent.bottom
-                                    width: parent.width * (Math.max(0, notifWindow.progressVal) / 100.0)
-                                    radius: 4
-                                    color: shell.colPrimary
-                                }
-                            }
-                        }
-                    }
-
-                    Flow {
-                        visible: notifWindow.modelData.actions && notifWindow.modelData.actions.length > 0
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Repeater {
-                            model: notifWindow.modelData.actions
-
-                            delegate: Rectangle {
-                                required property var modelData
-                                radius: 7
-                                color: actionArea.containsMouse
-                                    ? shell.colPrimary
-                                    : Qt.rgba(shell.colContainerHigh.r, shell.colContainerHigh.g, shell.colContainerHigh.b, 0.90)
-                                implicitWidth: actionText.implicitWidth + 18
-                                implicitHeight: actionText.implicitHeight + 10
-
-                                Text {
-                                    id: actionText
-                                    anchors.centerIn: parent
-                                    text: modelData.text
-                                    color: actionArea.containsMouse ? shell.colOnPrimary : shell.colText
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
-                                    textFormat: Text.PlainText
-                                }
-
-                                MouseArea {
-                                    id: actionArea
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: modelData.invoke()
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    // ---------- Modular shell components ----------
+    DesktopClock { shell: shell }
+    Bar { shell: shell }
+    Notifications { shell: shell }
+    CalendarPopup { shell: shell }
+    MediaPopup { shell: shell }
+    ControlCenter { shell: shell }
+    WallpaperPicker { shell: shell }
 }
