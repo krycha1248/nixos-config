@@ -25,7 +25,11 @@ ShellRoot {
     property string ccSection: "" // "" | "network" | "bluetooth" | "audio"
     property var activeTrayMenu: null
     property int trayMenuRightMargin: 16
-    property var launcherHistory: []
+    property var launcherCounts: ({})
+    readonly property string launcherCachePath: {
+        const xdg = Quickshell.env("XDG_CACHE_HOME")
+        return (xdg && xdg.length > 0 ? xdg : (Quickshell.env("HOME") + "/.cache")) + "/quickshell-launcher"
+    }
 
     // Do Not Disturb & Notification Center history
     property bool dndEnabled: false
@@ -578,13 +582,44 @@ ShellRoot {
         unreadNotifications = 0
     }
 
+    function launcherCacheKey(entry) {
+        if (!entry)
+            return ""
+        if (entry.id && String(entry.id).length > 0) {
+            const idStr = String(entry.id)
+            return idStr.endsWith(".desktop") ? idStr : (idStr + ".desktop")
+        }
+        return String(entry.name || "")
+    }
+
+    function saveLauncherCounts(counts) {
+        const keys = Object.keys(counts)
+        const lines = []
+        for (let i = 0; i < keys.length; i++) {
+            const k = keys[i]
+            const c = Math.floor(Number(counts[k] || 0))
+            if (k.length > 0 && c > 0)
+                lines.push(k + "|" + c)
+        }
+        launcherCacheFile.setText(lines.join("\n") + (lines.length > 0 ? "\n" : ""))
+    }
+
     function recordLauncherUsage(appKey) {
         if (!appKey)
             return
-        const next = [appKey].concat(launcherHistory.filter(k => k !== appKey))
-        if (next.length > 15)
-            next.length = 15
-        launcherHistory = next
+        const next = Object.assign({}, launcherCounts)
+        next[appKey] = Math.floor(Number(next[appKey] || 0)) + 1
+        launcherCounts = next
+        saveLauncherCounts(next)
+    }
+
+    function removeLauncherUsage(appKey) {
+        if (!appKey || !(appKey in launcherCounts))
+            return
+        const next = Object.assign({}, launcherCounts)
+        delete next[appKey]
+        launcherCounts = next
+        saveLauncherCounts(next)
     }
 
     function applyWallpaper(path) {
@@ -701,6 +736,38 @@ ShellRoot {
                     shell.wallpapers = parsed
             } catch (e) {}
         }
+    }
+
+    FileView {
+        id: launcherCacheFile
+
+        path: shell.launcherCachePath
+        watchChanges: true
+        printErrors: false
+
+        function loadCounts() {
+            const raw = launcherCacheFile.text() || ""
+            const lines = raw.split(/\r?\n/)
+            const next = {}
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i]
+                const sep = line.lastIndexOf("|")
+                if (sep <= 0)
+                    continue
+                const key = line.slice(0, sep)
+                const count = parseInt(line.slice(sep + 1), 10)
+                if (key.length > 0 && !isNaN(count) && count > 0)
+                    next[key] = count
+            }
+            shell.launcherCounts = next
+        }
+
+        onLoaded: loadCounts()
+        onLoadFailed: error => {
+            if (error === FileViewError.FileNotFound)
+                shell.launcherCounts = ({})
+        }
+        onFileChanged: reload()
     }
 
     Timer {

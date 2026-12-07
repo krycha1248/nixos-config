@@ -8,20 +8,20 @@ LazyLoader {
     id: launcherLoader
     required property var shell
 
-    property var openHistory: []
+    property var openCounts: ({})
     readonly property bool shouldBeOpen: shell.activePopup === "launcher"
 
     active: false
 
     onShouldBeOpenChanged: {
         if (shouldBeOpen)
-            openHistory = (shell.launcherHistory || []).slice()
+            openCounts = Object.assign({}, shell.launcherCounts || ({}))
         active = shouldBeOpen
     }
 
     Component.onCompleted: {
         if (shouldBeOpen) {
-            openHistory = (shell.launcherHistory || []).slice()
+            openCounts = Object.assign({}, shell.launcherCounts || ({}))
             active = true
         }
     }
@@ -43,6 +43,7 @@ LazyLoader {
         readonly property var filteredApps: {
             const q = query.trim().toLowerCase()
             const all = DesktopEntries.applications.values
+            const counts = launcherLoader.openCounts
             const matches = []
 
             for (let i = 0; i < all.length; i++) {
@@ -55,6 +56,7 @@ LazyLoader {
                 const genericL = String(app.genericName || "").toLowerCase()
                 const commentL = String(app.comment || "").toLowerCase()
                 const idL = String(app.id || "").toLowerCase()
+                const idBaseL = idL.endsWith(".desktop") ? idL.slice(0, -8) : idL
                 let keywordsL = ""
                 if (app.keywords && app.keywords.length > 0) {
                     const kw = []
@@ -71,41 +73,54 @@ LazyLoader {
                 }
 
                 let score = 0
+                let exact = false
+                let primary = true
                 if (q.length === 0) {
                     score = 100
-                } else if (nameL === q) {
+                } else if (nameL === q || (idBaseL.length > 0 && idBaseL === q)) {
                     score = 1000
+                    exact = true
                 } else if (nameL.startsWith(q)) {
                     score = 800
                 } else if (nameL.indexOf(" " + q) !== -1 || nameL.indexOf("-" + q) !== -1) {
                     score = 650
                 } else if (nameL.indexOf(q) !== -1) {
                     score = 500
-                } else if (idL.startsWith(q) || genericL.startsWith(q)) {
+                } else if (idBaseL.startsWith(q) || genericL.startsWith(q)) {
                     score = 400
-                } else if (genericL.indexOf(q) !== -1 || keywordsL.indexOf(q) !== -1 || idL.indexOf(q) !== -1) {
-                    score = 300
-                } else if (commentL.indexOf(q) !== -1 || catsL.indexOf(q) !== -1) {
-                    score = 150
+                } else if (idBaseL.indexOf(q) !== -1 || genericL.indexOf(q) !== -1) {
+                    score = 350
                 } else {
                     let qi = 0
                     for (let ni = 0; ni < nameL.length && qi < q.length; ni++) {
                         if (nameL[ni] === q[qi])
                             qi++
                     }
-                    if (qi === q.length)
-                        score = 120
+                    if (qi === q.length) {
+                        score = 200
+                    } else if (keywordsL.indexOf(q) !== -1) {
+                        score = 180
+                        primary = false
+                    } else if (commentL.indexOf(q) !== -1 || catsL.indexOf(q) !== -1) {
+                        score = 150
+                        primary = false
+                    }
                 }
 
                 if (score > 0) {
-                    const histIdx = launcherLoader.openHistory.indexOf(app.id || name)
-                    if (histIdx !== -1)
-                        score += Math.max(0, 60 - histIdx * 4)
-                    matches.push({ entry: app, score: score, nameL: nameL })
+                    const key = launcherLoader.shell.launcherCacheKey(app)
+                    const count = Number(counts[key] || 0)
+                    matches.push({ entry: app, exact: exact, primary: primary, count: count, score: score, nameL: nameL })
                 }
             }
 
             matches.sort((a, b) => {
+                if (a.exact !== b.exact)
+                    return a.exact ? -1 : 1
+                if (a.primary !== b.primary)
+                    return a.primary ? -1 : 1
+                if (b.count !== a.count)
+                    return b.count - a.count
                 if (b.score !== a.score)
                     return b.score - a.score
                 return a.nameL.localeCompare(b.nameL)
@@ -117,7 +132,7 @@ LazyLoader {
         function launchEntry(entry) {
             if (!entry)
                 return
-            launcherLoader.shell.recordLauncherUsage(entry.id || entry.name)
+            launcherLoader.shell.recordLauncherUsage(launcherLoader.shell.launcherCacheKey(entry))
 
             // If the app is already running in the system tray (e.g. Bitwarden/Discord minimized to tray),
             // wake or focus it directly instead of spawning a second instance that exits silently.
@@ -166,6 +181,20 @@ LazyLoader {
                 launcherLoader.shell.closePopups()
                 Quickshell.execDetached(["uwsm", "app", "--", "sh", "-c", cmd])
             }
+        }
+
+        function expungeCurrent() {
+            const list = filteredApps
+            if (list.length === 0)
+                return
+            const idx = Math.max(0, Math.min(appList.currentIndex, list.length - 1))
+            const key = launcherLoader.shell.launcherCacheKey(list[idx])
+            if (!key || !(key in launcherLoader.openCounts))
+                return
+            launcherLoader.shell.removeLauncherUsage(key)
+            const next = Object.assign({}, launcherLoader.openCounts)
+            delete next[key]
+            launcherLoader.openCounts = next
         }
 
         function moveSelection(delta) {
@@ -307,7 +336,10 @@ LazyLoader {
                                     event.accepted = true
                                 }
                                 Keys.onPressed: event => {
-                                    if (event.modifiers & Qt.ControlModifier) {
+                                    if ((event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Delete) {
+                                        launcherWin.expungeCurrent()
+                                        event.accepted = true
+                                    } else if (event.modifiers & Qt.ControlModifier) {
                                         if (event.key === Qt.Key_N || event.key === Qt.Key_J) {
                                             launcherWin.moveSelection(1)
                                             event.accepted = true
