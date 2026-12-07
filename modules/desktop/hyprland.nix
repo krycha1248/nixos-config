@@ -4,7 +4,10 @@
 }:
 let
   cursorTheme = "catppuccin-mocha-dark-cursors";
-  cursorSize = 24;
+  # catppuccin-cursors uses nominal_size = 0.75 (nominal 24 -> 32x32 canvas in XCursor/KWin,
+  # while Hyprcursor 24 renders a 24x24 canvas). XCursor/KWin nominal 18 renders 24x24,
+  # matching Hyprland's HYPRCURSOR_SIZE=24 pixel-for-pixel.
+  cursorSize = 18;
 
   sddmKcmInputRc = pkgs.writeText "sddm-kcminputrc" ''
     [Mouse]
