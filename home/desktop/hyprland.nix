@@ -219,6 +219,8 @@ let
     "$CTL" set "$NEXT"
     ${pkgs.procps}/bin/pkill -RTMIN+8 waybar 2>/dev/null || true
     ${pkgs.libnotify}/bin/notify-send \
+      -t 2000 \
+      -i preferences-system-power \
       -h string:x-canonical-private-synchronous:power-profile \
       "Power Profile" "$LABEL" 2>/dev/null || true
   '';
