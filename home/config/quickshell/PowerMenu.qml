@@ -59,9 +59,12 @@ LazyLoader {
         Rectangle {
             anchors.fill: parent
             radius: 14
-            color: Qt.rgba(powerLoader.shell.colContainer.r, powerLoader.shell.colContainer.g, powerLoader.shell.colContainer.b, 0.80)
-            border.color: Qt.rgba(powerLoader.shell.colPrimary.r, powerLoader.shell.colPrimary.g, powerLoader.shell.colPrimary.b, 0.55)
-            border.width: 1
+            color: powerLoader.shell.colGlass
+
+            HyprBorder {
+                shell: powerLoader.shell
+                radius: 14
+            }
 
             focus: true
             Component.onCompleted: forceActiveFocus()

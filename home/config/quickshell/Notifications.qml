@@ -397,9 +397,12 @@ Scope {
             Rectangle {
                 anchors.fill: parent
                 radius: 12
-                color: Qt.rgba(notifRoot.shell.colContainer.r, notifRoot.shell.colContainer.g, notifRoot.shell.colContainer.b, 0.65)
-                border.color: Qt.rgba(notifRoot.shell.colPrimary.r, notifRoot.shell.colPrimary.g, notifRoot.shell.colPrimary.b, 0.85)
-                border.width: 2
+                color: notifRoot.shell.colGlass
+
+                HyprBorder {
+                    shell: notifRoot.shell
+                    radius: 12
+                }
 
                 HoverHandler {
                     onHoveredChanged: {
@@ -544,9 +547,12 @@ Scope {
             Rectangle {
                 anchors.fill: parent
                 radius: 12
-                color: Qt.rgba(notifRoot.shell.colContainer.r, notifRoot.shell.colContainer.g, notifRoot.shell.colContainer.b, 0.65)
-                border.color: Qt.rgba(notifRoot.shell.colPrimary.r, notifRoot.shell.colPrimary.g, notifRoot.shell.colPrimary.b, 0.85)
-                border.width: 2
+                color: notifRoot.shell.colGlass
+
+                HyprBorder {
+                    shell: notifRoot.shell
+                    radius: 12
+                }
 
                 HoverHandler {
                     onHoveredChanged: {
@@ -781,13 +787,16 @@ Scope {
             Rectangle {
                 anchors.fill: parent
                 radius: 12
-                color: Qt.rgba(notifRoot.shell.colContainer.r, notifRoot.shell.colContainer.g, notifRoot.shell.colContainer.b, 0.65)
-                border.width: 2
-                border.color: notifWindow.isCritical
-                    ? notifRoot.shell.colError
-                    : notifWindow.isLow
-                        ? Qt.rgba(notifRoot.shell.colOutline.r, notifRoot.shell.colOutline.g, notifRoot.shell.colOutline.b, 0.80)
-                        : Qt.rgba(notifRoot.shell.colPrimary.r, notifRoot.shell.colPrimary.g, notifRoot.shell.colPrimary.b, 0.85)
+                color: notifRoot.shell.colGlass
+
+                HyprBorder {
+                    shell: notifRoot.shell
+                    radius: 12
+                    solid: notifWindow.isCritical || notifWindow.isLow
+                    solidColor: notifWindow.isCritical
+                        ? notifRoot.shell.colError
+                        : Qt.rgba(notifRoot.shell.colOutline.r, notifRoot.shell.colOutline.g, notifRoot.shell.colOutline.b, 0.667)
+                }
 
                 HoverHandler {
                     id: notifHover

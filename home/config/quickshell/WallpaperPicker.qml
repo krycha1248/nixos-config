@@ -29,9 +29,12 @@ LazyLoader {
         Rectangle {
             anchors.fill: parent
             radius: 14
-            color: Qt.rgba(pickerLoader.shell.colContainer.r, pickerLoader.shell.colContainer.g, pickerLoader.shell.colContainer.b, 0.80)
-            border.color: Qt.rgba(pickerLoader.shell.colPrimary.r, pickerLoader.shell.colPrimary.g, pickerLoader.shell.colPrimary.b, 0.55)
-            border.width: 1
+            color: pickerLoader.shell.colGlass
+
+            HyprBorder {
+                shell: pickerLoader.shell
+                radius: 14
+            }
 
             Text {
                 anchors.centerIn: parent
@@ -105,8 +108,12 @@ LazyLoader {
                         anchors.margins: 5
                         radius: 10
                         color: pickerLoader.shell.colSurface
-                        border.color: wpCell.isSelected ? pickerLoader.shell.colPrimary : "transparent"
-                        border.width: 2
+
+                        HyprBorder {
+                            visible: wpCell.isSelected
+                            shell: pickerLoader.shell
+                            radius: 10
+                        }
 
                         Item {
                             anchors.fill: parent

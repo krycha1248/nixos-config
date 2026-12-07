@@ -78,9 +78,12 @@ LazyLoader {
         Rectangle {
             anchors.fill: parent
             radius: 14
-            color: Qt.rgba(mediaLoader.shell.colContainer.r, mediaLoader.shell.colContainer.g, mediaLoader.shell.colContainer.b, 0.72)
-            border.color: Qt.rgba(mediaLoader.shell.colPrimary.r, mediaLoader.shell.colPrimary.g, mediaLoader.shell.colPrimary.b, 0.85)
-            border.width: 2
+            color: mediaLoader.shell.colGlass
+
+            HyprBorder {
+                shell: mediaLoader.shell
+                radius: 14
+            }
 
             focus: true
             Keys.onEscapePressed: mediaLoader.shell.closePopups()
@@ -108,7 +111,7 @@ LazyLoader {
                             height: 30
                             implicitWidth: pTabTxt.implicitWidth + 18
                             radius: 8
-                            color: isSel ? mediaLoader.shell.colPrimary : mediaLoader.shell.colContainerHigh
+                            color: isSel ? mediaLoader.shell.colPrimary : mediaLoader.shell.colGlassSubtle
 
                             Text {
                                 id: pTabTxt

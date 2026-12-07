@@ -53,9 +53,12 @@ LazyLoader {
         Rectangle {
             anchors.fill: parent
             radius: 12
-            color: Qt.rgba(trayMenuLoader.shell.colContainer.r, trayMenuLoader.shell.colContainer.g, trayMenuLoader.shell.colContainer.b, 0.78)
-            border.color: Qt.rgba(trayMenuLoader.shell.colPrimary.r, trayMenuLoader.shell.colPrimary.g, trayMenuLoader.shell.colPrimary.b, 0.85)
-            border.width: 2
+            color: trayMenuLoader.shell.colGlass
+
+            HyprBorder {
+                shell: trayMenuLoader.shell
+                radius: 12
+            }
 
             focus: true
             Keys.onEscapePressed: {
@@ -81,7 +84,7 @@ LazyLoader {
                     Layout.fillWidth: true
                     height: 32
                     radius: 7
-                    color: backArea.containsMouse ? trayMenuLoader.shell.colContainerHigh : "transparent"
+                    color: backArea.containsMouse ? trayMenuLoader.shell.colGlassSubtle : "transparent"
 
                     RowLayout {
                         anchors.fill: parent
@@ -161,7 +164,7 @@ LazyLoader {
                             anchors.fill: parent
                             radius: 8
                             color: (entryWrap.modelData.enabled && itemArea.containsMouse)
-                                ? trayMenuLoader.shell.colContainerHigh
+                                ? trayMenuLoader.shell.colGlassSubtle
                                 : "transparent"
 
                             RowLayout {

@@ -140,9 +140,12 @@ LazyLoader {
         Rectangle {
             anchors.fill: parent
             radius: 14
-            color: Qt.rgba(launcherLoader.shell.colContainer.r, launcherLoader.shell.colContainer.g, launcherLoader.shell.colContainer.b, 0.80)
-            border.color: Qt.rgba(launcherLoader.shell.colPrimary.r, launcherLoader.shell.colPrimary.g, launcherLoader.shell.colPrimary.b, 0.55)
-            border.width: 1
+            color: launcherLoader.shell.colGlass
+
+            HyprBorder {
+                shell: launcherLoader.shell
+                radius: 14
+            }
 
             ColumnLayout {
                 anchors.fill: parent

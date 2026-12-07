@@ -83,9 +83,12 @@ LazyLoader {
         Rectangle {
             anchors.fill: parent
             radius: 14
-            color: Qt.rgba(calLoader.shell.colContainer.r, calLoader.shell.colContainer.g, calLoader.shell.colContainer.b, 0.72)
-            border.color: Qt.rgba(calLoader.shell.colPrimary.r, calLoader.shell.colPrimary.g, calLoader.shell.colPrimary.b, 0.85)
-            border.width: 2
+            color: calLoader.shell.colGlass
+
+            HyprBorder {
+                shell: calLoader.shell
+                radius: 14
+            }
 
             focus: true
             Keys.onEscapePressed: calLoader.shell.closePopups()
@@ -137,7 +140,7 @@ LazyLoader {
                         height: 32
                         width: todayBtnTxt.implicitWidth + 18
                         radius: 8
-                        color: todayBtnArea.containsMouse ? calLoader.shell.colPrimary : calLoader.shell.colContainerHigh
+                        color: todayBtnArea.containsMouse ? calLoader.shell.colPrimary : calLoader.shell.colGlassSubtle
                         Text {
                             id: todayBtnTxt
                             anchors.centerIn: parent

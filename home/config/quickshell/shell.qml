@@ -47,8 +47,11 @@ ShellRoot {
 
     // ---------- Surface / UI Material You colors ----------
     property color colSurface: palette.surface || "#181825"
+    property color colSurfaceLowest: palette.surface_container_lowest || palette.surface || "#0d0e13"
     property color colContainer: palette.surface_container || "#1e1e2e"
     property color colContainerHigh: palette.surface_container_high || "#313244"
+    property color colGlass: Qt.rgba(colSurfaceLowest.r, colSurfaceLowest.g, colSurfaceLowest.b, 0.72)
+    property color colGlassSubtle: Qt.rgba(colContainerHigh.r, colContainerHigh.g, colContainerHigh.b, 0.26)
     property color colPrimary: palette.primary || "#89b4fa"
     property color colOnPrimary: palette.on_primary || "#11111b"
     property color colPrimaryContainer: palette.primary_container || "#384379"
@@ -678,11 +681,9 @@ ShellRoot {
         onTriggered: shell.now = new Date()
     }
 
-    readonly property bool isModalPopup: activePopup === "launcher" || activePopup === "power" || activePopup === "wallpaper"
-
-    // ---------- Transparent click-outside backdrop for bar popups & drawer ----------
+    // ---------- Transparent click-outside backdrop when any popup/modal/drawer is open ----------
     LazyLoader {
-        active: shell.activePopup !== "" && !shell.isModalPopup
+        active: shell.activePopup !== ""
 
         PanelWindow {
             screen: shell.activePopupScreen || shell.focusedScreen()
@@ -695,38 +696,9 @@ ShellRoot {
             }
 
             color: "transparent"
-            exclusionMode: ExclusionMode.Normal
-            exclusiveZone: 0
-            WlrLayershell.namespace: "quickshell-backdrop"
-            WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                onClicked: shell.closePopups()
-            }
-        }
-    }
-
-    // ---------- Subtle dimmed click-outside backdrop for centered modals ----------
-    LazyLoader {
-        active: shell.isModalPopup
-
-        PanelWindow {
-            screen: shell.activePopupScreen || shell.focusedScreen()
-
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-
-            color: Qt.rgba(0, 0, 0, 0.30)
             exclusionMode: ExclusionMode.Ignore
             exclusiveZone: 0
-            WlrLayershell.namespace: "quickshell-dim-backdrop"
+            WlrLayershell.namespace: "quickshell-backdrop"
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 

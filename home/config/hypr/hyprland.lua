@@ -176,20 +176,16 @@ hl.layer_rule({
     name         = "quickshell-modal-blur",
     match        = { namespace = "^quickshell-modal$" },
     blur         = true,
-    ignore_alpha = 0.5,
+    blur_popups  = true,
+    ignore_alpha = 0.1,
     animation    = "fade",
-})
-
-hl.layer_rule({
-    name      = "quickshell-dim-backdrop-anim",
-    match     = { namespace = "^quickshell-dim-backdrop$" },
-    animation = "fade",
 })
 
 hl.layer_rule({
     name         = "quickshell-bar-blur",
     match        = { namespace = "^quickshell-bar$" },
     blur         = true,
+    blur_popups  = true,
     ignore_alpha = 0.05,
     no_anim      = true,
 })
@@ -198,7 +194,8 @@ hl.layer_rule({
     name         = "notifications-blur",
     match        = { namespace = "^quickshell-notifications$" },
     blur         = true,
-    ignore_alpha = 0.5,
+    blur_popups  = true,
+    ignore_alpha = 0.1,
     animation    = "fade",
 })
 
@@ -206,7 +203,8 @@ hl.layer_rule({
     name         = "quickshell-panel-blur",
     match        = { namespace = "^quickshell-panel$" },
     blur         = true,
-    ignore_alpha = 0.5,
+    blur_popups  = true,
+    ignore_alpha = 0.1,
     animation    = "fade",
 })
 
@@ -214,7 +212,8 @@ hl.layer_rule({
     name         = "quickshell-drawer-blur",
     match        = { namespace = "^quickshell-drawer$" },
     blur         = true,
-    ignore_alpha = 0.5,
+    blur_popups  = true,
+    ignore_alpha = 0.1,
     animation    = "slide right",
 })
 

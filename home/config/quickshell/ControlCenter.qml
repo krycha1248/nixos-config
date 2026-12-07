@@ -144,9 +144,12 @@ LazyLoader {
         Rectangle {
             anchors.fill: parent
             radius: 16
-            color: Qt.rgba(ccLoader.shell.colContainer.r, ccLoader.shell.colContainer.g, ccLoader.shell.colContainer.b, 0.72)
-            border.color: Qt.rgba(ccLoader.shell.colPrimary.r, ccLoader.shell.colPrimary.g, ccLoader.shell.colPrimary.b, 0.80)
-            border.width: 2
+            color: ccLoader.shell.colGlass
+
+            HyprBorder {
+                shell: ccLoader.shell
+                radius: 16
+            }
 
             focus: true
             Keys.onEscapePressed: ccLoader.shell.closePopups()
@@ -186,7 +189,7 @@ LazyLoader {
                         width: 40
                         height: 40
                         radius: 10
-                        color: wallBtnArea.containsMouse ? ccLoader.shell.colPrimary : ccLoader.shell.colContainerHigh
+                        color: wallBtnArea.containsMouse ? ccLoader.shell.colPrimary : ccLoader.shell.colGlassSubtle
                         Text {
                             anchors.centerIn: parent
                             text: "󰸉"
@@ -211,7 +214,7 @@ LazyLoader {
                         width: 40
                         height: 40
                         radius: 10
-                        color: lockBtnArea.containsMouse ? ccLoader.shell.colPrimary : ccLoader.shell.colContainerHigh
+                        color: lockBtnArea.containsMouse ? ccLoader.shell.colPrimary : ccLoader.shell.colGlassSubtle
                         Text {
                             anchors.centerIn: parent
                             text: "󰌾"
@@ -236,7 +239,7 @@ LazyLoader {
                         width: 40
                         height: 40
                         radius: 10
-                        color: pwrBtnArea.containsMouse ? ccLoader.shell.colError : ccLoader.shell.colContainerHigh
+                        color: pwrBtnArea.containsMouse ? ccLoader.shell.colError : ccLoader.shell.colGlassSubtle
                         Text {
                             anchors.centerIn: parent
                             text: "󰐥"
@@ -285,7 +288,7 @@ LazyLoader {
                                 readonly property bool isOn: Networking.wifiEnabled || ccLoader.shell.wiredConnected
                                 color: isOn
                                     ? Qt.rgba(ccLoader.shell.colPrimary.r, ccLoader.shell.colPrimary.g, ccLoader.shell.colPrimary.b, 0.24)
-                                    : Qt.rgba(ccLoader.shell.colContainerHigh.r, ccLoader.shell.colContainerHigh.g, ccLoader.shell.colContainerHigh.b, 0.72)
+                                    : ccLoader.shell.colGlassSubtle
                                 border.width: 1
                                 border.color: isOn ? ccLoader.shell.colPrimary : ccLoader.shell.colOutline
 
@@ -371,7 +374,7 @@ LazyLoader {
                                 readonly property bool isOn: !!(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled)
                                 color: isOn
                                     ? Qt.rgba(ccLoader.shell.colSecondary.r, ccLoader.shell.colSecondary.g, ccLoader.shell.colSecondary.b, 0.24)
-                                    : Qt.rgba(ccLoader.shell.colContainerHigh.r, ccLoader.shell.colContainerHigh.g, ccLoader.shell.colContainerHigh.b, 0.72)
+                                    : ccLoader.shell.colGlassSubtle
                                 border.width: 1
                                 border.color: isOn ? ccLoader.shell.colSecondary : ccLoader.shell.colOutline
 
@@ -459,7 +462,7 @@ LazyLoader {
                                 radius: 13
                                 color: ccLoader.shell.dndEnabled
                                     ? Qt.rgba(ccLoader.shell.colTertiary.r, ccLoader.shell.colTertiary.g, ccLoader.shell.colTertiary.b, 0.24)
-                                    : Qt.rgba(ccLoader.shell.colContainerHigh.r, ccLoader.shell.colContainerHigh.g, ccLoader.shell.colContainerHigh.b, 0.72)
+                                    : ccLoader.shell.colGlassSubtle
                                 border.width: 1
                                 border.color: ccLoader.shell.dndEnabled ? ccLoader.shell.colTertiary : ccLoader.shell.colOutline
 
@@ -508,7 +511,7 @@ LazyLoader {
                                 readonly property bool open: ccLoader.shell.ccSection === "audio"
                                 color: open
                                     ? Qt.rgba(ccLoader.shell.colPrimary.r, ccLoader.shell.colPrimary.g, ccLoader.shell.colPrimary.b, 0.24)
-                                    : Qt.rgba(ccLoader.shell.colContainerHigh.r, ccLoader.shell.colContainerHigh.g, ccLoader.shell.colContainerHigh.b, 0.72)
+                                    : ccLoader.shell.colGlassSubtle
                                 border.width: 1
                                 border.color: open ? ccLoader.shell.colPrimary : ccLoader.shell.colOutline
 
@@ -558,7 +561,7 @@ LazyLoader {
                             Layout.fillWidth: true
                             implicitHeight: wifiCol.implicitHeight + 20
                             radius: 12
-                            color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.70)
+                            color: ccLoader.shell.colGlassSubtle
                             border.width: 1
                             border.color: ccLoader.shell.colOutline
 
@@ -584,7 +587,7 @@ LazyLoader {
                                         height: 24
                                         implicitWidth: nmtuiTxt.implicitWidth + 12
                                         radius: 6
-                                        color: nmtuiArea.containsMouse ? ccLoader.shell.colPrimary : ccLoader.shell.colContainerHigh
+                                        color: nmtuiArea.containsMouse ? ccLoader.shell.colPrimary : ccLoader.shell.colGlassSubtle
                                         Text {
                                             id: nmtuiTxt
                                             anchors.centerIn: parent
@@ -689,7 +692,7 @@ LazyLoader {
                             Layout.fillWidth: true
                             implicitHeight: btCol.implicitHeight + 20
                             radius: 12
-                            color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.70)
+                            color: ccLoader.shell.colGlassSubtle
                             border.width: 1
                             border.color: ccLoader.shell.colOutline
 
@@ -715,7 +718,7 @@ LazyLoader {
                                         height: 24
                                         implicitWidth: btuiTxt.implicitWidth + 12
                                         radius: 6
-                                        color: btuiArea.containsMouse ? ccLoader.shell.colSecondary : ccLoader.shell.colContainerHigh
+                                        color: btuiArea.containsMouse ? ccLoader.shell.colSecondary : ccLoader.shell.colGlassSubtle
                                         Text {
                                             id: btuiTxt
                                             anchors.centerIn: parent
@@ -815,7 +818,7 @@ LazyLoader {
                             Layout.fillWidth: true
                             implicitHeight: audioDevCol.implicitHeight + 20
                             radius: 12
-                            color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.70)
+                            color: ccLoader.shell.colGlassSubtle
                             border.width: 1
                             border.color: ccLoader.shell.colOutline
 
@@ -940,7 +943,7 @@ LazyLoader {
                             Layout.fillWidth: true
                             implicitHeight: slidersCol.implicitHeight + 28
                             radius: 13
-                            color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.65)
+                            color: ccLoader.shell.colGlassSubtle
                             border.width: 1
                             border.color: ccLoader.shell.colOutline
 
@@ -1161,7 +1164,7 @@ LazyLoader {
                             Layout.fillWidth: true
                             implicitHeight: pwrCol.implicitHeight + 28
                             radius: 13
-                            color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.65)
+                            color: ccLoader.shell.colGlassSubtle
                             border.width: 1
                             border.color: ccLoader.shell.colOutline
 
@@ -1254,7 +1257,7 @@ LazyLoader {
                                     height: 28
                                     implicitWidth: clrTxt.implicitWidth + 16
                                     radius: 7
-                                    color: clrArea.containsMouse ? ccLoader.shell.colError : ccLoader.shell.colContainerHigh
+                                    color: clrArea.containsMouse ? ccLoader.shell.colError : ccLoader.shell.colGlassSubtle
                                     Text {
                                         id: clrTxt
                                         anchors.centerIn: parent
@@ -1278,7 +1281,7 @@ LazyLoader {
                                 Layout.fillWidth: true
                                 height: 74
                                 radius: 13
-                                color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.45)
+                                color: ccLoader.shell.colGlassSubtle
 
                                 Text {
                                     anchors.centerIn: parent
@@ -1297,7 +1300,7 @@ LazyLoader {
                                     Layout.fillWidth: true
                                     implicitHeight: hRow.implicitHeight + 24
                                     radius: 12
-                                    color: Qt.rgba(ccLoader.shell.colSurface.r, ccLoader.shell.colSurface.g, ccLoader.shell.colSurface.b, 0.65)
+                                    color: ccLoader.shell.colGlassSubtle
                                     border.width: 1
                                     border.color: ccLoader.shell.colOutline
 
