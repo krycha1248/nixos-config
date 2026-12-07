@@ -39,6 +39,23 @@ let
     WALLPAPERS_DIR="$HOME/.config/wallpapers"
     DEFAULT_WALL="$WALLPAPERS_DIR/wallpaper3.jpg"
 
+    # Keep stable paths (~/.config/wallpapers/<name>) instead of ephemeral
+    # /nix/store/<hash>-hm_wallpapers/<name> paths that turn into dangling symlinks after GC.
+    normalize_path() {
+      local p="$1"
+      case "$p" in
+        /nix/store/*)
+          local base
+          base=$(basename "$p")
+          if [ -e "$WALLPAPERS_DIR/$base" ]; then
+            printf '%s\n' "$WALLPAPERS_DIR/$base"
+            return 0
+          fi
+          ;;
+      esac
+      ${pkgs.coreutils}/bin/realpath -s "$p"
+    }
+
     apply_theme() {
       local WALLPAPER="$1"
       local LIVE="$2"
@@ -225,6 +242,15 @@ EOF
 
     if [ "''${1:-}" = "--init" ]; then
       mkdir -p "$CACHE_DIR"
+      if [ -L "$CURRENT_LINK" ]; then
+        RAW_TARGET=$(${pkgs.coreutils}/bin/readlink "$CURRENT_LINK" 2>/dev/null || true)
+        if [ -n "$RAW_TARGET" ]; then
+          MIGRATED=$(normalize_path "$RAW_TARGET")
+          if [ -e "$MIGRATED" ] && [ "$MIGRATED" != "$RAW_TARGET" ]; then
+            ln -sfn "$MIGRATED" "$CURRENT_LINK"
+          fi
+        fi
+      fi
       if [ ! -e "$CURRENT_LINK" ]; then
         if [ -e "$DEFAULT_WALL" ]; then
           INIT_WALL="$DEFAULT_WALL"
@@ -233,17 +259,18 @@ EOF
             \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | sort | head -n 1 || true)
         fi
         if [ -n "''${INIT_WALL:-}" ] && [ -e "$INIT_WALL" ]; then
-          ln -sfn "$(${pkgs.coreutils}/bin/realpath "$INIT_WALL")" "$CURRENT_LINK"
+          ln -sfn "$(normalize_path "$INIT_WALL")" "$CURRENT_LINK"
         fi
       fi
       if [ -e "$CURRENT_LINK" ]; then
-        apply_theme "$(${pkgs.coreutils}/bin/realpath "$CURRENT_LINK")" 0 || true
+        CUR_TARGET=$(${pkgs.coreutils}/bin/readlink "$CURRENT_LINK" 2>/dev/null || printf '%s' "$CURRENT_LINK")
+        apply_theme "$(normalize_path "$CUR_TARGET")" 0 || true
       fi
       exit 0
     fi
 
     if [ $# -ge 1 ]; then
-      WALLPAPER=$(${pkgs.coreutils}/bin/realpath "$1")
+      WALLPAPER=$(normalize_path "$1")
       if [ ! -f "$WALLPAPER" ]; then
         echo "Wallpaper not found: $WALLPAPER" >&2
         exit 1
@@ -266,11 +293,12 @@ EOF
           \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \)
       done | sort -u
     } | while IFS= read -r img; do
+      stable=$(normalize_path "$img")
       real=$(${pkgs.coreutils}/bin/realpath "$img")
       name=$(basename "$img")
       is_cur=false
       [ "$real" = "$CURRENT_REAL" ] && is_cur=true
-      printf '%s\t%s\t%s\n' "$real" "$name" "$is_cur"
+      printf '%s\t%s\t%s\n' "$stable" "$name" "$is_cur"
     done | ${pkgs.jq}/bin/jq -R -s '
       split("\n")
       | map(select(length > 0) | split("\t") | {path: .[0], name: .[1], current: (.[2] == "true")})
