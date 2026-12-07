@@ -27,16 +27,23 @@
     ],
 
     "hyprland/workspaces": {
-        "format": "{icon}",
+        "format": "{icon}{windows}",
         "format-icons": {
-	    "default": "",
-	    "active": "",
-	    "empty": ""
+            "default": "",
+            "active": "",
+            "empty": ""
         },
         "all-outputs": true,
         "sort-by": "number",
         "show-special": false,
-        "tooltip": false
+        "tooltip": false,
+        "workspace-taskbar": {
+            "enable": true,
+            "update-active-window": true,
+            "format": "{icon}",
+            "icon-size": 19,
+            "on-click-window": "sh -c 'a=\"$1\"; case \"$a\" in 0x*) ;; *) a=\"0x$a\" ;; esac; hyprctl dispatch \"hl.dsp.focus({ window = \\\"address:$a\\\" })\"' _ {address}"
+        }
     },
 
     "hyprland/window": {

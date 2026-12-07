@@ -48,6 +48,7 @@ tooltip label {
 
 #workspaces button {
   min-width: 20px;
+  margin: 3px 2px;
   padding: 0 6px;
 
   color: @bar_fg_muted;
@@ -55,7 +56,7 @@ tooltip label {
   text-shadow: 0 1px 2px @bar_shadow;
 
   border: none;
-  border-radius: 6px;
+  border-radius: 7px;
 
   transition:
     color 0.15s ease,
@@ -64,12 +65,21 @@ tooltip label {
 
 #workspaces button.active {
   color: @bar_fg;
-  background: transparent;
+  background: alpha(@bar_fg, 0.16);
 }
 
 #workspaces button:hover {
   color: @bar_fg;
-  background: alpha(@bar_fg, 0.14);
+  background: alpha(@bar_fg, 0.22);
+}
+
+#workspaces .taskbar-window {
+  padding: 0 2px;
+  border-radius: 5px;
+}
+
+#workspaces .taskbar-window.active {
+  background: alpha(@bar_primary, 0.25);
 }
 
 /* =========================
