@@ -40,13 +40,12 @@
 
       # Keep PCIe ASPM conservative on AC/balanced (safe for USB-C/DP docks),
       # enable deep ASPM savings in power-saver mode.
-      PCIE_ASPM_ON_AC = "default";
-      PCIE_ASPM_ON_BAT = "default";
-      PCIE_ASPM_ON_SAV = "powersupersave";
+      PCIE_ASPM_ON_AC = lib.mkDefault "default";
+      PCIE_ASPM_ON_BAT = lib.mkDefault "default";
+      PCIE_ASPM_ON_SAV = lib.mkDefault "powersupersave";
 
-      RUNTIME_PM_ON_AC = "on";
-      RUNTIME_PM_ON_BAT = "auto";
-      RUNTIME_PM_ON_SAV = "auto";
+      RUNTIME_PM_ON_AC = lib.mkDefault "on";
+      RUNTIME_PM_ON_BAT = lib.mkDefault "auto";
 
       # Protect Broadcom ControlVault 3 fingerprint sensor and peripherals from USB autosuspend.
       USB_DENYLIST = "0a5c:5843";
