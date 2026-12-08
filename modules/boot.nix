@@ -28,7 +28,8 @@
     theme = "bgrt";
   };
 
-  boot.consoleLogLevel = 0;
+  # 3 = only show critical kernel messages (panics, oopses) over the splash; errors stay in the journal.
+  boot.consoleLogLevel = 3;
 
   boot.kernelParams = [
     "quiet"

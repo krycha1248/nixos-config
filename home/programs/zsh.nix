@@ -54,7 +54,7 @@
       ];
     };
 
-    shellAliases =
+    shellAliases = lib.mkMerge [
       {
         # ------------------------------------------------------------
         # Files
@@ -62,7 +62,7 @@
 
         l = "eza -la";
       }
-      // lib.mkIf (config.home.username == "krystian") {
+      (lib.mkIf (config.home.username == "krystian") {
         # ------------------------------------------------------------
         # NixOS (nh)
         # ------------------------------------------------------------
@@ -90,7 +90,8 @@
         # ------------------------------------------------------------
 
         ngc = "nh clean all --keep 5";
-      };
+      })
+    ];
 
     initContent = lib.mkMerge [
       (lib.mkOrder 500 ''

@@ -55,6 +55,7 @@ in
       "re:(^|/)\\.android/(avd|cache|build-cache)(/|$)"
       "re:(^|/)\\.local/share/docker(/|$)"
       "re:(^|/)\\.local/share/bottles(/|$)"
+      "re:(^|/)\\.local/share/umu(/|$)"
 
       # Dev artifacts
       "re:(^|/)node_modules(/|$)"
@@ -62,13 +63,14 @@ in
       "re:(^|/)\\.npm(/|$)"
       "re:(^|/)\\.dotnet(/|$)"
       "re:(^|/)\\.local/share/pnpm/store(/|$)"
+      "re:^home/krystian/\\.arduino15/(packages|staging)(/|$)"
 
-      # Electron app caches (Chrome, VSCode, Cursor, Discord, Teams...)
+      # Electron / Chromium app caches (Chrome, VSCode, Cursor, Discord, Teams...)
       "re:(^|/)(Cache|Code Cache|GPUCache|GPUCacheData|ShaderCache|GrShaderCache|DawnGraphiteCache|DawnWebGPUCache|Shared Dictionary)(/|$)"
+      "re:(^|/)Service Worker/(CacheStorage|ScriptCache)(/|$)"
       "re:(^|/)\\.config/Code/(CachedExtensionVSIXs|CachedData)(/|$)"
       "re:(^|/)\\.config/Cursor/(CachedExtensionVSIXs|CachedData)(/|$)"
       "re:(^|/)google-chrome/Default/Extensions(/|$)"
-      "re:(^|/)google-chrome/.*/Service Worker/CacheStorage(/|$)"
       "re:(^|/)google-chrome/extensions_crx_cache(/|$)"
       "re:(^|/)google-chrome/component_crx_cache(/|$)"
       "re:(^|/)google-chrome/optimization_guide_model_store(/|$)"

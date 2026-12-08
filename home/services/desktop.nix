@@ -6,6 +6,9 @@
       Description = "Hypridle";
       PartOf = [ "graphical-session.target" ];
       After = [ "graphical-session.target" ];
+      X-Restart-Triggers = [
+        "${config.xdg.configFile."hypr/hypridle.conf".source}"
+      ];
     };
 
     Service = {
@@ -45,6 +48,9 @@
       Description = "Hyprpaper";
       PartOf = [ "graphical-session.target" ];
       After = [ "graphical-session.target" ];
+      X-Restart-Triggers = [
+        "${config.xdg.configFile."hypr/hyprpaper.conf".source}"
+      ];
     };
 
     Service = {
@@ -62,11 +68,14 @@
     Unit = {
       Description = "Power Alert Daemon";
       PartOf = [ "graphical-session.target" ];
-      After = [ "graphical-session.target" ];
+      After = [
+        "graphical-session.target"
+        "quickshell.service"
+      ];
     };
 
     Service = {
-      ExecStart = "${pkgs.poweralertd}/bin/poweralertd";
+      ExecStart = "${pkgs.poweralertd}/bin/poweralertd -s";
       Restart = "on-failure";
       RestartSec = 2;
     };
@@ -122,6 +131,9 @@
       Description = "Hyprsunset blue-light filter daemon";
       PartOf = [ "graphical-session.target" ];
       After = [ "graphical-session.target" ];
+      X-Restart-Triggers = [
+        "${config.xdg.configFile."hypr/hyprsunset.conf".source}"
+      ];
     };
 
     Service = {

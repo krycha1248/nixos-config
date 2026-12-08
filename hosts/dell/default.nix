@@ -57,6 +57,17 @@
     };
   };
 
+  # All display connectors (eDP-1, DP-*, HDMI-*) are wired to the Intel iGPU, so restrict
+  # Hyprland (aquamarine) and its clients to the iGPU. Otherwise Hyprland/hyprpaper keep the
+  # MX450 render node open and the dGPU never runtime-suspends. `nvidia-offload` still works.
+  # AQ_DRM_DEVICES is colon-separated, so a stable udev symlink is used instead of by-path.
+  services.udev.extraRules = ''
+    SUBSYSTEM=="drm", KERNEL=="card*", KERNELS=="0000:00:02.0", SYMLINK+="dri/intel-igpu"
+    ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0a5c", ATTR{idProduct}=="5843", ATTR{power/control}="on"
+  '';
+
+  environment.sessionVariables.AQ_DRM_DEVICES = "/dev/dri/intel-igpu";
+
   # Enable S0ix power management on MX450 so the GPU enters low power during s2idle suspend.
   boot.extraModprobeConfig = ''
     options nvidia NVreg_EnableS0ixPowerManagement=1
@@ -81,10 +92,7 @@
     };
   };
 
-  # Prevent USB autosuspend from wedging the Broadcom ControlVault 3 sensor.
-  services.udev.extraRules = ''
-    ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0a5c", ATTR{idProduct}=="5843", ATTR{power/control}="on"
-  '';
+  # (USB autosuspend for the Broadcom ControlVault 3 sensor is disabled in the udev rules above.)
 
   # Allow fprintd verify for processes spawned from systemd --user (such as
   # quickshell-lock launched by hypridle.service), which run outside the active

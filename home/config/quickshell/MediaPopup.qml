@@ -13,7 +13,7 @@ LazyLoader {
     PanelWindow {
         id: mediaWin
 
-        property int selectedIndex: 0
+        property int selectedIndex: -1
         readonly property var allPlayers: mediaLoader.shell.realMediaPlayers
         readonly property var player: {
             if (allPlayers.length === 0)

@@ -29,7 +29,12 @@ LazyLoader {
         property var readyThumbs: ({})
         property int thumbVersion: 0
 
-        readonly property string thumbDir: "/tmp/qs-clip-thumbs"
+        readonly property string thumbDir: {
+            const rt = Quickshell.env("XDG_RUNTIME_DIR")
+            return (rt && rt.length > 0)
+                ? (rt + "/qs-clip-thumbs")
+                : ("/tmp/qs-clip-thumbs-" + (Quickshell.env("USER") || "user"))
+        }
 
         readonly property var filteredItems: {
             const q = query.trim().toLowerCase()
