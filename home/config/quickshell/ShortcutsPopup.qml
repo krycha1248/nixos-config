@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 
 LazyLoader {
@@ -23,57 +24,275 @@ LazyLoader {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
         property string query: ""
+        property var parsedShortcuts: []
 
-        readonly property var allShortcuts: [
-            // System & Shell
-            { cat: "System & Shell", keys: "SUPER + Space", desc: "App Launcher & Calculator" },
-            { cat: "System & Shell", keys: "SUPER + Return", desc: "Open Foot terminal" },
-            { cat: "System & Shell", keys: "SUPER + N", desc: "Toggle Control Center" },
-            { cat: "System & Shell", keys: "SUPER + C", desc: "Clipboard history" },
-            { cat: "System & Shell", keys: "ALT + Tab", desc: "Window switcher" },
-            { cat: "System & Shell", keys: "SUPER + .", desc: "Emoji picker" },
-            { cat: "System & Shell", keys: "SUPER + W", desc: "Wallpaper & Matugen theme picker" },
-            { cat: "System & Shell", keys: "SUPER + L", desc: "Lock screen" },
-            { cat: "System & Shell", keys: "SUPER + Shift + Q", desc: "Power menu" },
-            { cat: "System & Shell", keys: "SUPER + Shift + R", desc: "Reload Hyprland config" },
-            { cat: "System & Shell", keys: "SUPER + /", desc: "Show this shortcuts cheat sheet" },
+        function prettyKey(raw) {
+            return raw
+                .replace(/\bSPACE\b/g, "Space")
+                .replace(/\bperiod\b/g, ".")
+                .replace(/\bslash\b/g, "/")
+                .replace(/\bgrave\b/g, "`")
+                .replace(/\bmouse:272\b/g, "LMB")
+                .replace(/\bmouse:273\b/g, "RMB")
+                .replace(/\bmouse:274\b/g, "MMB")
+                .replace(/\s*\+\s*/g, " + ")
+                .trim()
+        }
 
-            // Screenshots, OCR & Recording
-            { cat: "Capture & Tools", keys: "Print", desc: "Screenshot output to clipboard" },
-            { cat: "Capture & Tools", keys: "ALT + Print", desc: "Screenshot active window to clipboard" },
-            { cat: "Capture & Tools", keys: "SUPER + Shift + S", desc: "Screenshot region -> Swappy editor" },
-            { cat: "Capture & Tools", keys: "SUPER + Shift + O", desc: "OCR region (PL/EN) -> clipboard" },
-            { cat: "Capture & Tools", keys: "SUPER + Shift + C", desc: "Color picker -> clipboard" },
-            { cat: "Capture & Tools", keys: "SUPER + R", desc: "Record region (or stop recording)" },
-            { cat: "Capture & Tools", keys: "SUPER + ALT + R", desc: "Record screen (or stop recording)" },
+        function prettyMonitorDir(d) {
+            if (d === "l") return "left monitor"
+            if (d === "r") return "right monitor"
+            if (d === "u") return "upper monitor"
+            if (d === "d") return "lower monitor"
+            return "monitor " + d
+        }
 
-            // Windows & Layout
-            { cat: "Windows & Layout", keys: "SUPER + Q", desc: "Close active window" },
-            { cat: "Windows & Layout", keys: "SUPER + F", desc: "Toggle fullscreen" },
-            { cat: "Windows & Layout", keys: "SUPER + V", desc: "Toggle floating" },
-            { cat: "Windows & Layout", keys: "SUPER + P", desc: "Toggle split orientation" },
-            { cat: "Windows & Layout", keys: "SUPER + Arrows", desc: "Move focus" },
-            { cat: "Windows & Layout", keys: "SUPER + Shift + Arrows", desc: "Move window" },
-            { cat: "Windows & Layout", keys: "SUPER + Ctrl + Arrows", desc: "Resize window" },
-            { cat: "Windows & Layout", keys: "SUPER + LMB / RMB", desc: "Drag / resize window with mouse" },
+        function describeAction(action, loopRange) {
+            const a = action.trim()
 
-            // Workspaces & Monitors
-            { cat: "Workspaces & Monitors", keys: "SUPER + 1..9", desc: "Switch to workspace 1..9" },
-            { cat: "Workspaces & Monitors", keys: "SUPER + Shift + 1..9", desc: "Move window to workspace 1..9" },
-            { cat: "Workspaces & Monitors", keys: "SUPER + Tab", desc: "Switch to previous workspace" },
-            { cat: "Workspaces & Monitors", keys: "SUPER + `", desc: "Toggle scratchpad" },
-            { cat: "Workspaces & Monitors", keys: "SUPER + Shift + `", desc: "Send window to scratchpad" },
-            { cat: "Workspaces & Monitors", keys: "SUPER + ALT + ←/→", desc: "Move window to left/right monitor" },
-            { cat: "Workspaces & Monitors", keys: "SUPER + Shift + ALT + ←/→", desc: "Move workspace to left/right monitor" },
-            { cat: "Workspaces & Monitors", keys: "3-finger swipe", desc: "Switch workspaces on touchpad" }
-        ]
+            // hl.dsp.exec_cmd("...")
+            const execM = a.match(/hl\.dsp\.exec_cmd\(\s*["']([^"']+)["']\s*\)/)
+            if (execM) {
+                const cmd = execM[1].trim()
+                const qsM = cmd.match(/call\s+shell\s+([a-zA-Z0-9_]+)/)
+                if (qsM) {
+                    return qsM[1]
+                        .replace(/([a-z])([A-Z])/g, "$1 $2")
+                        .replace(/^./, c => c.toUpperCase())
+                }
+                return cmd
+            }
+
+            if (a.indexOf("hl.dsp.window.close") !== -1)
+                return "Close active window"
+            if (a.indexOf("hl.dsp.window.fullscreen") !== -1)
+                return "Toggle fullscreen"
+            if (a.indexOf("hl.dsp.window.float") !== -1)
+                return "Toggle floating"
+            if (a.indexOf("hl.dsp.window.drag") !== -1)
+                return "Drag window"
+
+            if (a.indexOf("hl.dsp.window.resize") !== -1) {
+                const xm = a.match(/\bx\s*=\s*(-?\d+)/)
+                const ym = a.match(/\by\s*=\s*(-?\d+)/)
+                if (xm || ym) {
+                    const x = xm ? Number(xm[1]) : 0
+                    const y = ym ? Number(ym[1]) : 0
+                    if (x < 0) return "Resize window left"
+                    if (x > 0) return "Resize window right"
+                    if (y < 0) return "Resize window up"
+                    if (y > 0) return "Resize window down"
+                }
+                return "Resize window"
+            }
+
+            if (a.indexOf("hl.dsp.window.move") !== -1) {
+                const dm = a.match(/direction\s*=\s*["']([^"']+)["']/)
+                if (dm) return "Move window " + dm[1]
+                const mm = a.match(/monitor\s*=\s*["']([^"']+)["']/)
+                if (mm) return "Move window to " + prettyMonitorDir(mm[1])
+                const sm = a.match(/workspace\s*=\s*["']special:([^"']+)["']/)
+                if (sm) return "Move window to scratchpad (" + sm[1] + ")"
+                if (loopRange && /workspace\s*=\s*[a-zA-Z_]/.test(a))
+                    return "Move window to workspace " + loopRange
+                const wm = a.match(/workspace\s*=\s*["']?([^"',}\s]+)["']?/)
+                if (wm) return "Move window to workspace " + wm[1]
+                return "Move window"
+            }
+
+            if (a.indexOf("hl.dsp.workspace.toggle_special") !== -1) {
+                const sm = a.match(/toggle_special\(\s*["']([^"']+)["']\s*\)/)
+                return sm ? ("Toggle scratchpad (" + sm[1] + ")") : "Toggle scratchpad"
+            }
+
+            if (a.indexOf("hl.dsp.workspace.move") !== -1) {
+                const mm = a.match(/monitor\s*=\s*["']([^"']+)["']/)
+                if (mm) return "Move workspace to " + prettyMonitorDir(mm[1])
+                return "Move workspace"
+            }
+
+            if (a.indexOf("hl.dsp.focus") !== -1) {
+                const dm = a.match(/direction\s*=\s*["']([^"']+)["']/)
+                if (dm) return "Focus " + dm[1]
+                if (loopRange && /workspace\s*=\s*[a-zA-Z_]/.test(a))
+                    return "Switch to workspace " + loopRange
+                const wm = a.match(/workspace\s*=\s*["']?([^"',}\s]+)["']?/)
+                if (wm) return wm[1] === "previous" ? "Switch to previous workspace" : ("Switch to workspace " + wm[1])
+                return "Focus"
+            }
+
+            if (a.indexOf("hl.dsp.layout") !== -1) {
+                const lm = a.match(/layout\(\s*["']([^"']+)["']\s*\)/)
+                return lm ? ("Layout: " + lm[1]) : "Layout action"
+            }
+
+            return a
+        }
+
+        function resolveKeyExpr(expr, mainMod, loopVar, loopRange) {
+            const parts = expr.split("..")
+            let out = ""
+            for (let i = 0; i < parts.length; i++) {
+                const p = parts[i].trim()
+                if ((p.startsWith('"') && p.endsWith('"')) || (p.startsWith("'") && p.endsWith("'"))) {
+                    out += p.slice(1, -1)
+                } else if (p === "mainMod") {
+                    out += mainMod
+                } else if (loopVar && p === loopVar && loopRange) {
+                    out += loopRange
+                } else {
+                    out += p
+                }
+            }
+            return prettyKey(out)
+        }
+
+        function parseHyprlandLua(src) {
+            const lines = (src || "").split(/\r?\n/)
+            const items = []
+            let mainMod = "SUPER"
+            let section = "Keybinds"
+            let pendingComment = ""
+            let loopVar = ""
+            let loopRange = ""
+            let inGesture = false
+            let gestureBuf = ""
+
+            for (let i = 0; i < lines.length; i++) {
+                const trimmed = lines[i].trim()
+
+                // Main modifier variable
+                const modM = trimmed.match(/^local\s+mainMod\s*=\s*["']([^"']+)["']/)
+                if (modM) {
+                    mainMod = modM[1]
+                    continue
+                }
+
+                // Section header: -- ---------- Title ----------
+                const secM = trimmed.match(/^--\s*-{3,}\s*(.+?)\s*-{3,}\s*$/)
+                if (secM) {
+                    section = secM[1].trim()
+                    pendingComment = ""
+                    continue
+                }
+
+                // Numeric for-loop: for i = 1, 9 do
+                const forM = trimmed.match(/^for\s+([a-zA-Z_]\w*)\s*=\s*(\d+)\s*,\s*(\d+)\s+do\b/)
+                if (forM) {
+                    loopVar = forM[1]
+                    loopRange = forM[2] + ".." + forM[3]
+                    pendingComment = ""
+                    continue
+                }
+                if (loopVar && trimmed === "end") {
+                    loopVar = ""
+                    loopRange = ""
+                    continue
+                }
+
+                // Multi-line hl.gesture({ ... })
+                if (inGesture || trimmed.startsWith("hl.gesture(")) {
+                    inGesture = true
+                    gestureBuf += " " + trimmed
+                    if (trimmed.indexOf(")") !== -1) {
+                        inGesture = false
+                        const fm = gestureBuf.match(/fingers\s*=\s*(\d+)/)
+                        const dm = gestureBuf.match(/direction\s*=\s*["']([^"']+)["']/)
+                        const am = gestureBuf.match(/action\s*=\s*["']([^"']+)["']/)
+                        const mm = gestureBuf.match(/mods\s*=\s*["']([^"']+)["']/)
+                        if (fm && dm && am) {
+                            const prefix = mm ? (mm[1] + " + ") : ""
+                            items.push({
+                                cat: section,
+                                keys: prefix + fm[1] + "-finger " + dm[1],
+                                desc: pendingComment || ("Gesture: " + am[1])
+                            })
+                        }
+                        gestureBuf = ""
+                        pendingComment = ""
+                    }
+                    continue
+                }
+
+                // Comment immediately above a bind
+                if (trimmed.startsWith("--")) {
+                    const txt = trimmed.replace(/^--+\s*/, "").trim()
+                    if (txt.length > 0 && !txt.startsWith("==="))
+                        pendingComment = txt
+                    continue
+                }
+
+                // Blank line resets pending comment
+                if (trimmed.length === 0) {
+                    pendingComment = ""
+                    continue
+                }
+
+                // hl.bind(<keyExpr>, <action>[, { ... }])
+                if (trimmed.startsWith("hl.bind(")) {
+                    const inner = trimmed.slice("hl.bind(".length).replace(/\)\s*$/, "")
+                    // Split first top-level comma (between keyExpr and rest)
+                    let depth = 0
+                    let inStr = ""
+                    let firstComma = -1
+                    for (let ci = 0; ci < inner.length; ci++) {
+                        const ch = inner[ci]
+                        if (inStr) {
+                            if (ch === "\\" && ci + 1 < inner.length) {
+                                ci++
+                            } else if (ch === inStr) {
+                                inStr = ""
+                            }
+                            continue
+                        }
+                        if (ch === '"' || ch === "'") {
+                            inStr = ch
+                        } else if (ch === "(" || ch === "{" || ch === "[") {
+                            depth++
+                        } else if (ch === ")" || ch === "}" || ch === "]") {
+                            depth--
+                        } else if (ch === "," && depth === 0) {
+                            firstComma = ci
+                            break
+                        }
+                    }
+
+                    if (firstComma > 0) {
+                        const keyExpr = inner.slice(0, firstComma).trim()
+                        const rest = inner.slice(firstComma + 1).trim()
+                        const descM = rest.match(/\bdesc\s*=\s*["']([^"']+)["']/)
+                        const keys = resolveKeyExpr(keyExpr, mainMod, loopVar, loopRange)
+                        const desc = descM
+                            ? descM[1]
+                            : (pendingComment.length > 0 ? pendingComment : describeAction(rest, loopRange))
+
+                        items.push({
+                            cat: section,
+                            keys: keys,
+                            desc: desc
+                        })
+                    }
+                    pendingComment = ""
+                }
+            }
+
+            return items
+        }
+
+        FileView {
+            id: hyprLuaFile
+            path: Quickshell.env("HOME") + "/.config/hypr/hyprland.lua"
+            onLoaded: {
+                shortcutsWin.parsedShortcuts = shortcutsWin.parseHyprlandLua(hyprLuaFile.text())
+            }
+        }
 
         readonly property var filteredRows: {
             const q = query.trim().toLowerCase()
             const rows = []
             let lastCat = ""
-            for (let i = 0; i < allShortcuts.length; i++) {
-                const it = allShortcuts[i]
+            for (let i = 0; i < parsedShortcuts.length; i++) {
+                const it = parsedShortcuts[i]
                 if (q.length > 0
                         && it.keys.toLowerCase().indexOf(q) === -1
                         && it.desc.toLowerCase().indexOf(q) === -1
@@ -88,8 +307,8 @@ LazyLoader {
             return rows
         }
 
-        implicitWidth: Math.min(642, screen ? screen.width - 48 : 642)
-        implicitHeight: Math.min(520, screen ? screen.height - 80 : 520)
+        implicitWidth: Math.min(680, screen ? screen.width - 48 : 680)
+        implicitHeight: Math.min(540, screen ? screen.height - 80 : 540)
 
         Rectangle {
             anchors.fill: parent
@@ -220,7 +439,7 @@ LazyLoader {
 
                             Rectangle {
                                 Layout.preferredHeight: 26
-                                Layout.preferredWidth: Math.max(176, keyLbl.implicitWidth + 16)
+                                Layout.preferredWidth: Math.max(196, keyLbl.implicitWidth + 16)
                                 radius: 7
                                 color: shortcutsLoader.shell.colGlassSubtle
                                 border.width: 1
@@ -244,6 +463,7 @@ LazyLoader {
                                 font.family: "Inter"
                                 font.pixelSize: 14
                                 elide: Text.ElideRight
+                                textFormat: Text.PlainText
                             }
                         }
                     }
