@@ -25,7 +25,7 @@
     brightnessctl
 
     # Terminal
-    foot
+    kitty
 
     # Tools
     system-config-printer

@@ -884,7 +884,7 @@ LazyLoader {
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
                                                 ccLoader.shell.closePopups()
-                                                Quickshell.execDetached(["uwsm", "app", "--", "foot", "nmtui"])
+                                                Quickshell.execDetached(["uwsm", "app", "--", "kitty", "nmtui"])
                                             }
                                         }
                                     }
@@ -958,7 +958,7 @@ LazyLoader {
                                                     modelData.connect()
                                                 } else {
                                                     ccLoader.shell.closePopups()
-                                                    Quickshell.execDetached(["uwsm", "app", "--", "foot", "nmtui"])
+                                                    Quickshell.execDetached(["uwsm", "app", "--", "kitty", "nmtui"])
                                                 }
                                             }
                                         }
@@ -1015,7 +1015,7 @@ LazyLoader {
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
                                                 ccLoader.shell.closePopups()
-                                                Quickshell.execDetached(["uwsm", "app", "--", "foot", "bluetuith"])
+                                                Quickshell.execDetached(["uwsm", "app", "--", "kitty", "bluetuith"])
                                             }
                                         }
                                     }

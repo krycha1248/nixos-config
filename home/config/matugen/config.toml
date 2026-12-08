@@ -5,9 +5,9 @@ reload_apps = false
 input_path = '~/.config/matugen/templates/hyprland.lua'
 output_path = '~/.cache/matugen/hyprland.lua'
 
-[templates.foot]
-input_path = '~/.config/matugen/templates/foot.ini'
-output_path = '~/.cache/matugen/foot.ini'
+[templates.kitty]
+input_path = '~/.config/matugen/templates/kitty.conf'
+output_path = '~/.cache/matugen/kitty.conf'
 
 [templates.quickshell]
 input_path = '~/.config/matugen/templates/quickshell.json'

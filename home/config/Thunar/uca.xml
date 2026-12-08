@@ -5,8 +5,8 @@
 	<name>Open Terminal Here</name>
 	<submenu></submenu>
 	<unique-id>1786597756958494-1</unique-id>
-	<command>foot -D %f</command>
-	<description>Open Foot terminal in the selected directory</description>
+	<command>kitty --directory %f</command>
+	<description>Open Kitty terminal in the selected directory</description>
 	<range></range>
 	<patterns>*</patterns>
 	<startup-notify/>

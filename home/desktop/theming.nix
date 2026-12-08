@@ -12,9 +12,10 @@
 
     polarity = "dark";
 
-    # GTK/Qt colors are generated dynamically by matugen (~/.cache/matugen/gtk.css)
+    # GTK/Qt/Kitty colors are generated dynamically by matugen (~/.cache/matugen/)
     targets.gtk.enable = false;
     targets.qt.enable = false;
+    targets.kitty.enable = false;
 
     cursor = {
       package = pkgs.catppuccin-cursors.mochaDark;

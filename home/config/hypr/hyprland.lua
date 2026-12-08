@@ -287,7 +287,7 @@ hl.gesture({
 local mainMod = "SUPER"
 
 -- Terminal
-hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("foot"))
+hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("kitty"))
 
 -- Close window
 hl.bind(mainMod .. " + Q", hl.dsp.window.close())

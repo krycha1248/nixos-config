@@ -209,11 +209,12 @@ LazyLoader {
             launcherLoader.shell.closePopups()
             const hasCmd = !!(entry.command && entry.command.length > 0)
             if (entry.runInTerminal && hasCmd) {
-                const args = ["uwsm", "app", "--", "foot"]
+                const args = ["uwsm", "app", "--", "kitty"]
                 if (entry.workingDirectory && String(entry.workingDirectory).length > 0) {
-                    args.push("-D")
+                    args.push("--directory")
                     args.push(String(entry.workingDirectory))
                 }
+                args.push("--")
                 for (let i = 0; i < entry.command.length; i++)
                     args.push(String(entry.command[i]))
                 Quickshell.execDetached(args)

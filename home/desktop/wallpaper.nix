@@ -192,6 +192,7 @@ EOF
         fi
 
         ${pkgs.quickshell}/bin/qs ipc -p "$HOME/.config/quickshell" call shell reloadTheme >/dev/null 2>&1 || true
+        ${pkgs.procps}/bin/pkill -USR1 -u "$USER" -x kitty 2>/dev/null || true
       fi
     }
 

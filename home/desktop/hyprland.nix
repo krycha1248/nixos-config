@@ -236,11 +236,11 @@ in
     "quickshell-lock/shell.qml".source =
       ../config/quickshell-lock/shell.qml;
 
-    "foot/foot.ini".source =
-      ../config/foot/foot.ini;
+    "kitty/kitty.conf".source =
+      ../config/kitty/kitty.conf;
 
     "xdg-terminals.list".text = ''
-      foot.desktop
+      kitty.desktop
     '';
 
     "Thunar/uca.xml" = {
