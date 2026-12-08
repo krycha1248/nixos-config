@@ -1,5 +1,14 @@
 { pkgs, ... }:
 
+let
+  tesseractPolEng = pkgs.tesseract.override {
+    enableLanguages = [
+      "eng"
+      "pol"
+      "osd"
+    ];
+  };
+in
 {
   home.packages = with pkgs; [
     google-chrome
@@ -15,22 +24,18 @@
     ]))
     simple-scan
     onlyoffice-desktopeditors
-
-    (gimagereader.override {
-      tesseract = tesseract.override {
-        enableLanguages = [
-          "eng"
-          "pol"
-          "osd"
-        ];
-      };
-    })
+    gimagereader
+    tesseractPolEng
 
     veracrypt
     openjdk21
     arduino-ide
     texstudio
   ];
+
+  home.sessionVariables = {
+    TESSDATA_PREFIX = "${tesseractPolEng}/share/tessdata";
+  };
 
   programs.zathura = {
     enable = true;
