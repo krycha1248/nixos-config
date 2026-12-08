@@ -63,7 +63,6 @@
   # AQ_DRM_DEVICES is colon-separated, so a stable udev symlink is used instead of by-path.
   services.udev.extraRules = ''
     SUBSYSTEM=="drm", KERNEL=="card*", KERNELS=="0000:00:02.0", SYMLINK+="dri/intel-igpu"
-    ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0a5c", ATTR{idProduct}=="5843", ATTR{power/control}="on"
   '';
 
   environment.sessionVariables.AQ_DRM_DEVICES = "/dev/dri/intel-igpu";
@@ -74,11 +73,7 @@
   '';
 
   # Dell Latitude 5421 firmware exposes `cool quiet balanced performance` (no `low-power`).
-  # Also exclude the Broadcom ControlVault 3 fingerprint sensor from TLP USB autosuspend.
-  services.tlp.settings = {
-    PLATFORM_PROFILE_ON_SAV = "quiet";
-    USB_DENYLIST = "0a5c:5843";
-  };
+  # ------------------------------------------------------------
 
   # ------------------------------------------------------------
   # Fingerprint reader

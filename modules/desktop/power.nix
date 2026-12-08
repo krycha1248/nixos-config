@@ -2,31 +2,31 @@
 
 {
   # ------------------------------------------------------------
-  # Power management (TLP + tlp-pd + thermald + UPower)
+  # Power management: TLP-only approach (simplified, no conflicts)
   # ------------------------------------------------------------
 
-  powerManagement.enable = true;
-  services.thermald.enable = true;
-
-  services.power-profiles-daemon.enable = false;
+  # TLP is enabled only here; host-specific TLP overrides (if any) are removed
+  # to avoid double-application. TLP handles autosuspend, runtime PM, and
+  # power-profile switching consistently.
 
   services.tlp = {
     enable = true;
-    pd.enable = true;
+    # pd.enable omitted — we do not run tlp-pd alongside power-profiles-daemon.
 
     settings = {
-      # Auto-switch profiles on AC/battery changes (including across suspend),
-      # while preserving manual profile overrides until the power source changes.
+      # Auto-switch profiles on AC/battery changes.
       TLP_AUTO_SWITCH = 1;
+
+      # Balanced on AC, power-saver on battery.
       TLP_PROFILE_AC = "BAL";
       TLP_PROFILE_BAT = "SAV";
 
-      # Profiles: PRF (performance -> *_ON_AC), BAL (balanced -> *_ON_BAT), SAV (power-saver -> *_ON_SAV).
-      # Because AC uses BAL (*_ON_BAT) and battery uses SAV (*_ON_SAV), tune *_ON_BAT for AC balanced use.
+      # CPU performance/policy per power source.
       CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
       CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_performance";
       CPU_ENERGY_PERF_POLICY_ON_SAV = "power";
 
+      # Boost control.
       CPU_BOOST_ON_AC = 1;
       CPU_BOOST_ON_BAT = 1;
       CPU_BOOST_ON_SAV = 0;
@@ -35,32 +35,32 @@
       CPU_HWP_DYN_BOOST_ON_BAT = 1;
       CPU_HWP_DYN_BOOST_ON_SAV = 0;
 
+      # Intel iGPU power profile.
       INTEL_GPU_POWER_PROFILE_ON_AC = "base";
-      INTEL_GPU_POWER_PROFILE_ON_BAT = "base";
+      INTEL_GPU_POWER_PROFILE_ON_BAT = "power_saving";
       INTEL_GPU_POWER_PROFILE_ON_SAV = "power_saving";
 
+      # Platform profile (Dell: "quiet"; Thinkpad handled elsewhere via udev).
       PLATFORM_PROFILE_ON_AC = "performance";
       PLATFORM_PROFILE_ON_BAT = "balanced";
-      PLATFORM_PROFILE_ON_SAV = lib.mkDefault "low-power";
 
-      # Keep Wi-Fi responsive in BAL (used on AC) and avoid power-save dropouts.
+      # Wi-Fi power save.
       WIFI_PWR_ON_AC = "off";
       WIFI_PWR_ON_BAT = "off";
 
-      # Keep PCIe ASPM conservative on AC/balanced (safe for USB-C/DP docks),
-      # enable deep ASPM savings in power-saver mode.
-      PCIE_ASPM_ON_AC = lib.mkDefault "default";
-      PCIE_ASPM_ON_BAT = lib.mkDefault "default";
-      PCIE_ASPM_ON_SAV = lib.mkDefault "powersupersave";
+      # PCIe ASPM: conservative on AC, powersave on battery.
+      PCIE_ASPM_ON_AC = "default";
+      PCIE_ASPM_ON_BAT = "powersave";
 
-      RUNTIME_PM_ON_AC = lib.mkDefault "on";
-      RUNTIME_PM_ON_BAT = lib.mkDefault "auto";
+      # Runtime PM: on AC, auto on battery.
+      RUNTIME_PM_ON_AC = "on";
+      RUNTIME_PM_ON_BAT = "auto";
 
-      # Battery charge thresholds (extends battery lifespan when docked / on AC)
-      START_CHARGE_THRESH_BAT0 = lib.mkDefault 75;
-      STOP_CHARGE_THRESH_BAT0 = lib.mkDefault 80;
+      # Battery charge thresholds (75-80% window extends lifespan when docked).
+      START_CHARGE_THRESH_BAT0 = 75;
+      STOP_CHARGE_THRESH_BAT0 = 80;
 
-      # Protect peripherals from USB autosuspend.
+      # USB exclude list: audio, BTUSB, phone, printer.
       USB_EXCLUDE_AUDIO = 1;
       USB_EXCLUDE_BTUSB = 1;
       USB_EXCLUDE_PHONE = 1;
@@ -71,6 +71,7 @@
   # Encrypted swap inside LUKS (same LVM path on both dell and thinkpad)
   boot.resumeDevice = "/dev/mapper/nixos--vg-swap";
 
+  # UPower: basic monitoring, hibernate via policy.
   services.upower = {
     enable = true;
     usePercentageForPolicy = true;
@@ -80,8 +81,7 @@
     criticalPowerAction = "Hibernate";
   };
 
-  # Allow switching power profiles from systemd --user services (e.g. Quickshell),
-  # which run outside the active logind seat scope.
+  # Polkit rule for UPower profile switching from user sessions.
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {
       if (action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile" && subject.isInGroup("users")) {
