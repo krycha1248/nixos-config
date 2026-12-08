@@ -228,6 +228,7 @@ LazyLoader {
             const count = filteredEmojis.length
             if (count <= 0)
                 return
+            emojiGrid.lockKeyboard()
             let next = emojiGrid.currentIndex + delta
             if (next < 0)
                 next = count - 1
@@ -241,6 +242,7 @@ LazyLoader {
         implicitHeight: 420
 
         Rectangle {
+            id: emojiCard
             anchors.fill: parent
             anchors.margins: 1
             radius: 16
@@ -249,6 +251,41 @@ LazyLoader {
             HyprBorder {
                 shell: emojiLoader.shell
                 radius: 16
+            }
+
+            Timer {
+                id: emojiOpenSettle
+                interval: 80
+                running: true
+            }
+
+            HoverHandler {
+                onPointChanged: {
+                    const p = point.position
+                    if (emojiGrid.lastMouseX < 0) {
+                        emojiGrid.lastMouseX = p.x
+                        emojiGrid.lastMouseY = p.y
+                        if (emojiOpenSettle.running) {
+                            emojiGrid.parkedIndex = emojiGrid.indexUnder(p.x, p.y)
+                            return
+                        }
+                    } else {
+                        if (Math.abs(p.x - emojiGrid.lastMouseX) < 2 && Math.abs(p.y - emojiGrid.lastMouseY) < 2)
+                            return
+                        emojiGrid.lastMouseX = p.x
+                        emojiGrid.lastMouseY = p.y
+                    }
+                    const idx = emojiGrid.indexUnder(p.x, p.y)
+                    if (idx < 0)
+                        return
+                    if (emojiGrid.keyboardMode) {
+                        if (idx === emojiGrid.parkedIndex)
+                            return
+                        emojiGrid.keyboardMode = false
+                    }
+                    if (emojiGrid.currentIndex !== idx)
+                        emojiGrid.currentIndex = idx
+                }
             }
 
             ColumnLayout {
@@ -304,6 +341,7 @@ LazyLoader {
 
                                 onTextChanged: {
                                     emojiWin.query = text
+                                    emojiGrid.lockKeyboard()
                                     emojiGrid.currentIndex = 0
                                     emojiGrid.positionViewAtBeginning()
                                 }
@@ -373,8 +411,31 @@ LazyLoader {
                         cellWidth: Math.floor(width / 8)
                         cellHeight: 54
                         currentIndex: 0
+                        property real lastMouseX: -1
+                        property real lastMouseY: -1
+                        property int parkedIndex: -1
+                        property bool keyboardMode: true
                         boundsBehavior: Flickable.StopAtBounds
                         model: emojiWin.filteredEmojis
+
+                        function indexUnder(rootX, rootY) {
+                            if (rootX < 0 || rootY < 0)
+                                return -1
+                            const local = mapFromItem(emojiCard, rootX, rootY)
+                            if (local.x < 0 || local.y < 0 || local.x >= width || local.y >= height)
+                                return -1
+                            return indexAt(local.x + contentX, local.y + contentY)
+                        }
+
+                        function lockKeyboard() {
+                            keyboardMode = true
+                            parkedIndex = indexUnder(lastMouseX, lastMouseY)
+                        }
+
+                        onContentYChanged: {
+                            if (keyboardMode && lastMouseX >= 0)
+                                parkedIndex = indexUnder(lastMouseX, lastMouseY)
+                        }
 
                         ScrollBar.vertical: ScrollBar {
                             policy: ScrollBar.AsNeeded
@@ -396,7 +457,7 @@ LazyLoader {
                                 radius: 10
                                 color: cellWrap.isCurrent
                                     ? Qt.rgba(emojiLoader.shell.colPrimary.r, emojiLoader.shell.colPrimary.g, emojiLoader.shell.colPrimary.b, 0.24)
-                                    : cellArea.containsMouse ? emojiLoader.shell.colContainerHigh : "transparent"
+                                    : "transparent"
                                 border.width: cellWrap.isCurrent ? 1 : 0
                                 border.color: emojiLoader.shell.colPrimary
 
@@ -408,11 +469,9 @@ LazyLoader {
                                 }
 
                                 MouseArea {
-                                    id: cellArea
                                     anchors.fill: parent
-                                    hoverEnabled: true
+                                    hoverEnabled: false
                                     cursorShape: Qt.PointingHandCursor
-                                    onEntered: emojiGrid.currentIndex = cellWrap.index
                                     onClicked: emojiWin.copyEmoji(cellWrap.modelData)
                                 }
                             }

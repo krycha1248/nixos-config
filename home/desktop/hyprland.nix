@@ -191,10 +191,12 @@ in
     osdControl
     ocrScreenshot
     screenRecord
+    tesseractPolEng
   ];
 
   home.sessionVariables = {
     QT_WAYLAND_DISABLE_WINDOWDECORATION = 1;
+    TESSDATA_PREFIX = "${tesseractPolEng}/share/tessdata";
   };
 
   # ------------------------------------------------------------

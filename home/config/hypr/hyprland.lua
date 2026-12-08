@@ -1,5 +1,5 @@
 -- ============================================================
--- Hyprland — Catppuccin Mocha (Lua config)
+-- Hyprland — Dynamic Matugen (Lua config)
 -- ============================================================
 
 -- ---------- Monitors (base fallback) ----------

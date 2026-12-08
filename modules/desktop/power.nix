@@ -51,8 +51,7 @@
       START_CHARGE_THRESH_BAT0 = lib.mkDefault 75;
       STOP_CHARGE_THRESH_BAT0 = lib.mkDefault 80;
 
-      # Protect Broadcom ControlVault 3 fingerprint sensor and peripherals from USB autosuspend.
-      USB_DENYLIST = "0a5c:5843";
+      # Protect peripherals from USB autosuspend.
       USB_EXCLUDE_AUDIO = 1;
       USB_EXCLUDE_BTUSB = 1;
       USB_EXCLUDE_PHONE = 1;
@@ -72,7 +71,7 @@
     criticalPowerAction = "Hibernate";
   };
 
-  # Allow switching power profiles from systemd --user services (e.g. Waybar),
+  # Allow switching power profiles from systemd --user services (e.g. Quickshell),
   # which run outside the active logind seat scope.
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {

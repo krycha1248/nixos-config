@@ -63,7 +63,11 @@
   '';
 
   # Dell Latitude 5421 firmware exposes `cool quiet balanced performance` (no `low-power`).
-  services.tlp.settings.PLATFORM_PROFILE_ON_SAV = "quiet";
+  # Also exclude the Broadcom ControlVault 3 fingerprint sensor from TLP USB autosuspend.
+  services.tlp.settings = {
+    PLATFORM_PROFILE_ON_SAV = "quiet";
+    USB_DENYLIST = "0a5c:5843";
+  };
 
   # ------------------------------------------------------------
   # Fingerprint reader

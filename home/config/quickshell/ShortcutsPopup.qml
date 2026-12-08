@@ -375,8 +375,16 @@ LazyLoader {
                                 onTextChanged: shortcutsWin.query = text
 
                                 Keys.onEscapePressed: shortcutsLoader.shell.closePopups()
+                                Keys.onUpPressed: shortcutsList.scrollBy(-40)
+                                Keys.onDownPressed: shortcutsList.scrollBy(40)
                                 Keys.onPressed: event => {
-                                    if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_U) {
+                                    if (event.key === Qt.Key_PageUp) {
+                                        shortcutsList.scrollBy(-240)
+                                        event.accepted = true
+                                    } else if (event.key === Qt.Key_PageDown) {
+                                        shortcutsList.scrollBy(240)
+                                        event.accepted = true
+                                    } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_U) {
                                         filterInput.text = ""
                                         event.accepted = true
                                     }
@@ -400,6 +408,7 @@ LazyLoader {
                 }
 
                 ListView {
+                    id: shortcutsList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.margins: 10
@@ -407,6 +416,11 @@ LazyLoader {
                     spacing: 4
                     boundsBehavior: Flickable.StopAtBounds
                     model: shortcutsWin.filteredRows
+
+                    function scrollBy(delta) {
+                        const maxY = Math.max(0, contentHeight - height)
+                        contentY = Math.max(0, Math.min(maxY, contentY + delta))
+                    }
 
                     ScrollBar.vertical: ScrollBar {
                         policy: ScrollBar.AsNeeded
