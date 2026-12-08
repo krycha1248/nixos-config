@@ -87,7 +87,12 @@ LazyLoader {
             }
 
             focus: true
+            Component.onCompleted: forceActiveFocus()
             Keys.onEscapePressed: mediaLoader.shell.closePopups()
+            Keys.onSpacePressed: {
+                if (mediaWin.player && mediaWin.player.canTogglePlaying)
+                    mediaWin.player.togglePlaying()
+            }
 
             ColumnLayout {
                 id: mediaCol
@@ -244,14 +249,16 @@ LazyLoader {
                             anchors.fill: parent
                             enabled: !!(mediaWin.player && mediaWin.player.canSeek && mediaWin.player.positionSupported)
                             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: mouse => {
+                            function seekToX(mx) {
                                 if (!mediaWin.player || !mediaWin.player.length)
                                     return
-                                const frac = Math.max(0, Math.min(1, mouse.x / width))
+                                const frac = Math.max(0, Math.min(1, mx / width))
                                 const target = frac * mediaWin.player.length
                                 mediaWin.player.position = target
                                 mediaWin.displayPos = target
                             }
+                            onPressed: mouse => seekToX(mouse.x)
+                            onPositionChanged: mouse => { if (pressed) seekToX(mouse.x) }
                         }
                     }
 

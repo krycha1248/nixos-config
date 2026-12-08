@@ -92,7 +92,16 @@ LazyLoader {
             }
 
             focus: true
+            Component.onCompleted: forceActiveFocus()
             Keys.onEscapePressed: calLoader.shell.closePopups()
+            Keys.onLeftPressed: calWin.prevMonth()
+            Keys.onRightPressed: calWin.nextMonth()
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_T) {
+                    calWin.goToday()
+                    event.accepted = true
+                }
+            }
 
             ColumnLayout {
                 id: calCol

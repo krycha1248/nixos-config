@@ -50,8 +50,6 @@
   # ------------------------------------------------------------
   documentation.man.cache.enable = true;
 
-  services.udisks2.enable = true;
-
   services.journald.settings.Journal.SystemMaxUse = "500M";
 
   fileSystems."/".options = [ "compress=zstd" "noatime" ];

@@ -85,11 +85,16 @@ let
     fi
 
     printf '%s' "$OUT" > "$PATHFILE"
-    ${pkgs.wf-recorder}/bin/wf-recorder "''${ARGS[@]}" -f "$OUT" >/dev/null 2>&1 &
-    REC_PID=$!
-    printf '%s' "$REC_PID" > "$PIDFILE"
     ${pkgs.quickshell}/bin/qs ipc -p "$HOME/.config/quickshell" call shell setRecording true >/dev/null 2>&1 || true
     ${pkgs.libnotify}/bin/notify-send -t 2500 -i media-record-symbolic "Recording started" "$(basename "$OUT")"
+    (
+      ${pkgs.wf-recorder}/bin/wf-recorder "''${ARGS[@]}" -f "$OUT" >/dev/null 2>&1 &
+      REC_PID=$!
+      printf '%s' "$REC_PID" > "$PIDFILE"
+      wait "$REC_PID" || true
+      rm -f "$PIDFILE"
+      ${pkgs.quickshell}/bin/qs ipc -p "$HOME/.config/quickshell" call shell setRecording false >/dev/null 2>&1 || true
+    ) &
   '';
 
   osdControl = pkgs.writeShellScriptBin "osd-control" ''

@@ -602,7 +602,6 @@ in
     NIXOS_OZONE_WL = "1";
     QT_QPA_PLATFORM = "wayland;xcb";
     QT_SCALE_FACTOR_ROUNDING_POLICY = "PassThrough";
-    LIBVA_DRIVER_NAME = "iHD";
     UWSM_SILENT_START = "2";
   };
 

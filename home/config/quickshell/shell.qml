@@ -211,6 +211,11 @@ ShellRoot {
         return list.length > 0 ? list[0] : null
     }
 
+    onActiveMediaPlayerChanged: {
+        if (activePopup === "media" && activeMediaPlayer === null)
+            closePopups()
+    }
+
     function playerGlyph(player) {
         if (!player)
             return "󰎈"

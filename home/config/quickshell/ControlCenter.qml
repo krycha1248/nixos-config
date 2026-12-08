@@ -239,6 +239,7 @@ LazyLoader {
             }
 
             focus: true
+            Component.onCompleted: forceActiveFocus()
             Keys.onEscapePressed: ccLoader.shell.closePopups()
 
             ColumnLayout {

@@ -3,6 +3,8 @@
 {
   services.fwupd.enable = true;
 
+  services.udisks2.enable = true;
+
   services.smartd = {
     enable = true;
     notifications.systembus-notify.enable = true;

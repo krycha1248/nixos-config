@@ -60,6 +60,7 @@ LazyLoader {
             border.width: 1
 
             focus: true
+            Component.onCompleted: forceActiveFocus()
             Keys.onEscapePressed: {
                 if (trayMenuWin.menuStack.length > 0) {
                     const next = trayMenuWin.menuStack.slice(0, -1)
