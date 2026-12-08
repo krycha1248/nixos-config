@@ -51,8 +51,8 @@ function! LinterStatus() abort
 
     return l:counts.total == 0 ? 'OK' : printf(
         \ '%d⨉ %d⚠ ',
-        \ l:all_non_errors,
-        \ l:all_errors
+        \ l:all_errors,
+        \ l:all_non_errors
         \)
 endfunction
 

@@ -10,7 +10,11 @@
   };
 
   networking.firewall.enable = true;
-  services.resolved.enable = true;
+  services.resolved = {
+    enable = true;
+    # Avahi handles mDNS (.local) for printing/scanning; disable resolved's mDNS responder to avoid port 5353 conflicts.
+    settings.Resolve.MulticastDNS = "false";
+  };
 
   security.pki.certificateFiles = [
     ../certs/wlodek-lan-root-ca.crt

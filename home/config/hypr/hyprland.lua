@@ -188,7 +188,7 @@ hl.window_rule({
 
 hl.window_rule({
     name   = "floating-utilities",
-    match  = { class = "^(hyprmoncfg|system-config-printer|org\\.pulseaudio\\.pavucontrol|nm-connection-editor|\\.blueman-manager-wrapped)$" },
+    match  = { class = "^(hyprmoncfg|system-config-printer)$" },
     float  = true,
     center = true,
 })

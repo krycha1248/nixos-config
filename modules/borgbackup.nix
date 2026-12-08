@@ -21,6 +21,7 @@ let
       [ -S "$ud/bus" ] || continue
       uid=$(${pkgs.coreutils}/bin/basename "$ud")
       user=$(${pkgs.coreutils}/bin/id -nu "$uid")
+      [ "$user" = "krystian" ] || continue
       ${pkgs.util-linux}/bin/runuser -u "$user" -- env \
         DBUS_SESSION_BUS_ADDRESS="unix:path=$ud/bus" \
         ${pkgs.libnotify}/bin/notify-send \
@@ -173,6 +174,7 @@ in
 
   environment.systemPackages = [
     (pkgs.writeShellScriptBin "borgctl" ''
+      export BORG_REPO="''${BORG_REPO:-ssh://${borgUser}@${borgHost}:${borgPort}/srv/borg/${host}}"
       export BORG_RSH="ssh -i ${borgKeyDir}/id_ed25519 -o UserKnownHostsFile=${borgKeyDir}/known_hosts -o IdentitiesOnly=yes"
       export BORG_PASSCOMMAND="cat ${borgKeyDir}/passphrase"
       exec ${pkgs.borgbackup}/bin/borg "$@"

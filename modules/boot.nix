@@ -32,14 +32,11 @@
 
   boot.kernelParams = [
     "quiet"
-    "splash"
     "vt.global_cursor_default=0"
     "systemd.show_status=false"
     "rd.systemd.show_status=false"
-    "udev.log_level=0"
-    "rd.udev.log_level=0"
-    "udev.log_priority=3"
-    "rd.udev.log_priority=3"
+    "udev.log_level=3"
+    "rd.udev.log_level=3"
   ];
 
   services.logind.settings.Login = {

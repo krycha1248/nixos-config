@@ -26,7 +26,7 @@ ShellRoot {
     property var activeTrayMenu: null
     property int trayMenuRightMargin: 16
     property bool nightLightEnabled: (new Date().getHours() >= 21 || new Date().getHours() < 7)
-    property int nightLightTemp: 4200
+    property int nightLightTemp: 5000
     property bool caffeineEnabled: false
     property bool isRecording: false
     property int brightnessPct: 50
@@ -233,7 +233,7 @@ ShellRoot {
         const devs = Networking.devices.values
         for (let i = 0; i < devs.length; i++) {
             const d = devs[i]
-            if (d && d.type === DeviceType.Wired && d.connected && !String(d.name || "").startsWith("vbox"))
+            if (d && d.type === DeviceType.Wired && d.connected && !/^(vbox|virbr|docker|br-|veth|vmnet)/.test(String(d.name || "")))
                 return true
         }
         return false
@@ -655,6 +655,11 @@ ShellRoot {
         Quickshell.execDetached(["hyprctl", "hyprsunset", "temperature", String(clamped)])
     }
 
+    function syncNightLight() {
+        if (!nightLightSyncProc.running)
+            nightLightSyncProc.running = true
+    }
+
     function toggleCaffeine() {
         caffeineEnabled = !caffeineEnabled
     }
@@ -684,6 +689,25 @@ ShellRoot {
         command: ["sh", "-c", "pgrep -u \"$USER\" -x wf-recorder >/dev/null 2>&1"]
         onExited: (code, status) => {
             shell.isRecording = (code === 0)
+        }
+    }
+
+    Process {
+        id: nightLightSyncProc
+        running: true
+        command: ["hyprctl", "hyprsunset", "temperature"]
+        stdout: SplitParser {
+            onRead: data => {
+                const t = parseInt(data.trim(), 10)
+                if (isNaN(t))
+                    return
+                if (t >= 2500 && t < 6000) {
+                    shell.nightLightEnabled = true
+                    shell.nightLightTemp = t
+                } else if (t >= 6000) {
+                    shell.nightLightEnabled = false
+                }
+            }
         }
     }
 

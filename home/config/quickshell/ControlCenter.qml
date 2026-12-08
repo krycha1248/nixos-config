@@ -195,6 +195,7 @@ LazyLoader {
         Component.onCompleted: {
             brightReadProc.running = true
             sysStatsProc.running = true
+            ccLoader.shell.syncNightLight()
             ccLoader.shell.unreadNotifications = 0
             if (wifiDevice && Networking.wifiEnabled)
                 wifiDevice.scannerEnabled = true

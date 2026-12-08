@@ -10,16 +10,15 @@
 
   nix.settings.auto-optimise-store = true;
 
-  nix.gc = {
-    automatic = true;
-    dates = "weekly";
-    options = "--delete-older-than 7d";
-  };
-
   programs.nix-ld.enable = true;
 
   programs.nh = {
     enable = true;
     flake = "/home/krystian/nixos";
+    clean = {
+      enable = true;
+      dates = "weekly";
+      extraArgs = "--keep-since 7d --keep 5";
+    };
   };
 }

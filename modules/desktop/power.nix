@@ -17,13 +17,14 @@
     settings = {
       # Auto-switch profiles on AC/battery changes (including across suspend),
       # while preserving manual profile overrides until the power source changes.
-      TLP_AUTO_SWITCH = 2;
+      TLP_AUTO_SWITCH = 1;
       TLP_PROFILE_AC = "BAL";
       TLP_PROFILE_BAT = "SAV";
 
-      # Profiles: PRF (performance -> *_ON_AC), BAL (balanced -> *_ON_BAT), SAV (power-saver -> *_ON_SAV)
+      # Profiles: PRF (performance -> *_ON_AC), BAL (balanced -> *_ON_BAT), SAV (power-saver -> *_ON_SAV).
+      # Because AC uses BAL (*_ON_BAT) and battery uses SAV (*_ON_SAV), tune *_ON_BAT for AC balanced use.
       CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
-      CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
+      CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_performance";
       CPU_ENERGY_PERF_POLICY_ON_SAV = "power";
 
       CPU_BOOST_ON_AC = 1;
@@ -31,12 +32,20 @@
       CPU_BOOST_ON_SAV = 0;
 
       CPU_HWP_DYN_BOOST_ON_AC = 1;
-      CPU_HWP_DYN_BOOST_ON_BAT = 0;
+      CPU_HWP_DYN_BOOST_ON_BAT = 1;
       CPU_HWP_DYN_BOOST_ON_SAV = 0;
+
+      INTEL_GPU_POWER_PROFILE_ON_AC = "base";
+      INTEL_GPU_POWER_PROFILE_ON_BAT = "base";
+      INTEL_GPU_POWER_PROFILE_ON_SAV = "power_saving";
 
       PLATFORM_PROFILE_ON_AC = "performance";
       PLATFORM_PROFILE_ON_BAT = "balanced";
       PLATFORM_PROFILE_ON_SAV = lib.mkDefault "low-power";
+
+      # Keep Wi-Fi responsive in BAL (used on AC) and avoid power-save dropouts.
+      WIFI_PWR_ON_AC = "off";
+      WIFI_PWR_ON_BAT = "off";
 
       # Keep PCIe ASPM conservative on AC/balanced (safe for USB-C/DP docks),
       # enable deep ASPM savings in power-saver mode.

@@ -36,8 +36,8 @@
     # Required for PRIME / Wayland.
     modesetting.enable = true;
 
-    # Enable nvidia-settings.
-    nvidiaSettings = true;
+    # nvidia-settings is an X11-only GUI tool; nvidia-smi stays available via the driver package.
+    nvidiaSettings = false;
 
     # Use NVIDIA driver matching the running kernel.
     package = config.boot.kernelPackages.nvidiaPackages.stable;
