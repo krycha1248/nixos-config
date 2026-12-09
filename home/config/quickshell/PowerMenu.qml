@@ -54,7 +54,7 @@ LazyLoader {
             { id: "lock",      label: "Lock",      icon: "󰌾", danger: false },
             { id: "logout",    label: "Logout",    icon: "󰍃", danger: false },
             { id: "suspend",   label: "Suspend",   icon: "󰤄", danger: false },
-            { id: "hibernate", label: "Hibernate", icon: "󰋊", danger: false },
+            //{ id: "hibernate", label: "Hibernate", icon: "󰋊", danger: false },
             { id: "reboot",    label: "Reboot",    icon: "󰜉", danger: false },
             { id: "shutdown",  label: "Shutdown",  icon: "󰐥", danger: true }
         ]

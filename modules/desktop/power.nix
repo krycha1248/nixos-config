@@ -73,7 +73,7 @@
     percentageLow = 20;
     percentageCritical = 10;
     percentageAction = 5;
-    criticalPowerAction = "Hibernate";
+    criticalPowerAction = "PowerOff";
   };
 
   # Allow switching power profiles from systemd --user services (e.g. Quickshell),
