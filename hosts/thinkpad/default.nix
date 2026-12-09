@@ -11,7 +11,6 @@
 
   networking.hostName = "thinkpad";
 
-
   # ------------------------------------------------------------
   # LUKS
   # ------------------------------------------------------------
@@ -22,18 +21,19 @@
   };
 
   # ------------------------------------------------------------
-  # Power management quirks (Intel Core Ultra ThinkPad)
+  # Power management quirks & tuning (ThinkPad E14 Gen 6 - Meteor Lake)
   # ------------------------------------------------------------
 
-  # Prevent S5 poweroff-to-reboot loop triggered by TLP putting PCIe/AHCI/NIC/USB
-  # controllers into runtime suspend or deep ASPM on modern ThinkPad firmware.
   services.tlp.settings = {
-    RUNTIME_PM_ON_AC = "on";
-    RUNTIME_PM_ON_BAT = "on";
+    # Meteor Lake (Core Ultra 125U) is more efficient with short turbo bursts ("race-to-idle")
+    # constrained by EPP = "power" rather than hard-disabling CPU boost.
+    CPU_BOOST_ON_SAV = 1;
+
+    # Prevent S5 poweroff-to-reboot loop on modern ThinkPad firmware without sacrificing
+    # battery life across the entire PCIe/USB subsystem.
     AHCI_RUNTIME_PM_ON_AC = "on";
     AHCI_RUNTIME_PM_ON_BAT = "on";
     PCIE_ASPM_ON_SAV = "default";
     WOL_DISABLE = "N";
-    USB_AUTOSUSPEND = 0;
   };
 }

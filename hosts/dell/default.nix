@@ -21,6 +21,22 @@
   };
 
   # ------------------------------------------------------------
+  # Kernel & Thermal management (Tiger Lake-H)
+  # ------------------------------------------------------------
+
+  services.thermald.enable = true;
+
+  # Enable GuC/HuC firmware & SLPC frequency management on Tiger Lake iGPU
+  boot.kernelParams = [
+    "i915.enable_guc=3"
+  ];
+
+  # Enable S0ix power management on MX450 so the GPU enters low power during s2idle suspend.
+  boot.extraModprobeConfig = ''
+    options nvidia NVreg_EnableS0ixPowerManagement=1
+  '';
+
+  # ------------------------------------------------------------
   # NVIDIA / Intel hybrid graphics
   # ------------------------------------------------------------
 
@@ -68,15 +84,13 @@
 
   environment.sessionVariables.AQ_DRM_DEVICES = "/dev/dri/intel-igpu";
 
-  # Enable S0ix power management on MX450 so the GPU enters low power during s2idle suspend.
-  boot.extraModprobeConfig = ''
-    options nvidia NVreg_EnableS0ixPowerManagement=1
-  '';
-
   # Dell Latitude 5421 firmware exposes `cool quiet balanced performance` (no `low-power`).
-  # Also exclude the Broadcom ControlVault 3 fingerprint sensor from TLP USB autosuspend.
+  # Also exclude the Broadcom ControlVault 3 fingerprint sensor from TLP USB autosuspend,
+  # and ensure the MX450 dGPU (01:00.0) always enters D3cold runtime suspend even on AC (BAL).
   services.tlp.settings = {
     PLATFORM_PROFILE_ON_SAV = "quiet";
+    CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
+    RUNTIME_PM_ENABLE = "01:00.0";
     USB_DENYLIST = "0a5c:5843";
   };
 
@@ -104,7 +118,6 @@
       }
     });
   '';
-
 
   # ------------------------------------------------------------
   # Fingerprint authentication

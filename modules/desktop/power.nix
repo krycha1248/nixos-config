@@ -2,11 +2,8 @@
 
 {
   # ------------------------------------------------------------
-  # Power management (TLP + tlp-pd + thermald + UPower)
+  # Power management (TLP + tlp-pd + UPower)
   # ------------------------------------------------------------
-
-  powerManagement.enable = true;
-  services.thermald.enable = true;
 
   services.power-profiles-daemon.enable = false;
 
@@ -21,43 +18,42 @@
       TLP_PROFILE_AC = "BAL";
       TLP_PROFILE_BAT = "SAV";
 
-      # Profiles: PRF (performance -> *_ON_AC), BAL (balanced -> *_ON_BAT), SAV (power-saver -> *_ON_SAV).
-      # Because AC uses BAL (*_ON_BAT) and battery uses SAV (*_ON_SAV), tune *_ON_BAT for AC balanced use.
+      # Profiles: PRF (performance -> *_ON_AC), BAL (balanced -> *_ON_BAT),
+      # SAV (power-saver -> *_ON_SAV).
+      # Because AC uses BAL (*_ON_BAT) and battery uses SAV (*_ON_SAV),
+      # tune *_ON_BAT for AC balanced use.
       CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
-      CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_performance";
-      CPU_ENERGY_PERF_POLICY_ON_SAV = "power";
+      CPU_ENERGY_PERF_POLICY_ON_BAT = lib.mkDefault "balance_performance";
+      CPU_ENERGY_PERF_POLICY_ON_SAV = lib.mkDefault "power";
 
       CPU_BOOST_ON_AC = 1;
       CPU_BOOST_ON_BAT = 1;
-      CPU_BOOST_ON_SAV = 0;
+      CPU_BOOST_ON_SAV = lib.mkDefault 0;
 
       CPU_HWP_DYN_BOOST_ON_AC = 1;
       CPU_HWP_DYN_BOOST_ON_BAT = 1;
-      CPU_HWP_DYN_BOOST_ON_SAV = 0;
+      CPU_HWP_DYN_BOOST_ON_SAV = lib.mkDefault 0;
 
       INTEL_GPU_POWER_PROFILE_ON_AC = "base";
       INTEL_GPU_POWER_PROFILE_ON_BAT = "base";
-      INTEL_GPU_POWER_PROFILE_ON_SAV = "power_saving";
+      INTEL_GPU_POWER_PROFILE_ON_SAV = lib.mkDefault "power_saving";
 
       PLATFORM_PROFILE_ON_AC = "performance";
-      PLATFORM_PROFILE_ON_BAT = "balanced";
+      PLATFORM_PROFILE_ON_BAT = lib.mkDefault "balanced";
       PLATFORM_PROFILE_ON_SAV = lib.mkDefault "low-power";
 
-      # Keep Wi-Fi responsive in BAL (used on AC) and avoid power-save dropouts.
-      WIFI_PWR_ON_AC = "off";
-      WIFI_PWR_ON_BAT = "off";
-
-      # Keep PCIe ASPM conservative on AC/balanced (safe for USB-C/DP docks),
-      # enable deep ASPM savings in power-saver mode.
+      # Keep PCIe ASPM and Runtime PM conservative on AC/balanced (safe for docks),
+      # enable deep savings in power-saver mode.
       PCIE_ASPM_ON_AC = lib.mkDefault "default";
       PCIE_ASPM_ON_BAT = lib.mkDefault "default";
       PCIE_ASPM_ON_SAV = lib.mkDefault "powersupersave";
 
       RUNTIME_PM_ON_AC = lib.mkDefault "on";
-      RUNTIME_PM_ON_BAT = lib.mkDefault "auto";
+      RUNTIME_PM_ON_BAT = lib.mkDefault "on";
+      RUNTIME_PM_ON_SAV = lib.mkDefault "auto";
 
       # Battery charge thresholds (extends battery lifespan when docked / on AC)
-      START_CHARGE_THRESH_BAT0 = lib.mkDefault 75;
+      START_CHARGE_THRESH_BAT0 = lib.mkDefault 65;
       STOP_CHARGE_THRESH_BAT0 = lib.mkDefault 80;
 
       # Protect peripherals from USB autosuspend.
