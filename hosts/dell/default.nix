@@ -85,13 +85,9 @@
   environment.sessionVariables.AQ_DRM_DEVICES = "/dev/dri/intel-igpu";
 
   # Dell Latitude 5421 firmware exposes `cool quiet balanced performance` (no `low-power`).
-  # Also exclude the Broadcom ControlVault 3 fingerprint sensor from TLP USB autosuspend,
-  # and ensure the MX450 dGPU (01:00.0) always enters D3cold runtime suspend even on AC (BAL).
   services.tlp.settings = {
     PLATFORM_PROFILE_ON_SAV = "quiet";
     CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
-    RUNTIME_PM_ENABLE = "01:00.0";
-    USB_DENYLIST = "0a5c:5843";
   };
 
   # ------------------------------------------------------------
