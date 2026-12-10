@@ -33,7 +33,6 @@
     # battery life across the entire PCIe/USB subsystem.
     AHCI_RUNTIME_PM_ON_AC = "on";
     AHCI_RUNTIME_PM_ON_BAT = "on";
-    PCIE_ASPM_ON_SAV = "default";
     WOL_DISABLE = "N";
   };
 }
