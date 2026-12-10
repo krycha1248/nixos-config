@@ -49,7 +49,7 @@
       PCIE_ASPM_ON_SAV = lib.mkDefault "powersupersave";
 
       RUNTIME_PM_ON_AC = lib.mkDefault "on";
-      RUNTIME_PM_ON_BAT = lib.mkDefault "on";
+      RUNTIME_PM_ON_BAT = lib.mkDefault "auto";
       RUNTIME_PM_ON_SAV = lib.mkDefault "auto";
 
       # Battery charge thresholds (extends battery lifespan when docked / on AC)
