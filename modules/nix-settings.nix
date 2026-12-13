@@ -17,7 +17,7 @@
     flake = "/home/krystian/nixos";
     clean = {
       enable = true;
-      dates = "weekly";
+      dates = "daily";
       extraArgs = "--keep-since 7d --keep 5";
     };
   };
