@@ -208,6 +208,8 @@ LazyLoader {
 
             launcherLoader.shell.closePopups()
             const hasCmd = !!(entry.command && entry.command.length > 0)
+            const idStr = (entry.id && String(entry.id).length > 0) ? String(entry.id) : ""
+            const validDesktopId = idStr.length > 0 && /^[A-Za-z0-9_.-]+$/.test(idStr)
             if (entry.runInTerminal && hasCmd) {
                 const args = ["uwsm", "app", "--", "kitty"]
                 if (entry.workingDirectory && String(entry.workingDirectory).length > 0) {
@@ -218,12 +220,16 @@ LazyLoader {
                 for (let i = 0; i < entry.command.length; i++)
                     args.push(String(entry.command[i]))
                 Quickshell.execDetached(args)
-            } else if (entry.id && String(entry.id).length > 0) {
-                const idStr = String(entry.id)
+            } else if (validDesktopId) {
                 const desktopId = idStr.endsWith(".desktop") ? idStr : (idStr + ".desktop")
                 Quickshell.execDetached(["uwsm", "app", "--", desktopId])
             } else if (hasCmd) {
-                const args = ["uwsm", "app", "--"]
+                const args = ["uwsm", "app"]
+                if (entry.workingDirectory && String(entry.workingDirectory).length > 0) {
+                    args.push("-p")
+                    args.push("WorkingDirectory=" + String(entry.workingDirectory))
+                }
+                args.push("--")
                 for (let i = 0; i < entry.command.length; i++)
                     args.push(String(entry.command[i]))
                 Quickshell.execDetached(args)
