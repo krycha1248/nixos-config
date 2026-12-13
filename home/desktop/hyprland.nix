@@ -221,19 +221,8 @@ in
     "hypr/hyprpaper.conf".source =
       ../config/hypr/hyprpaper.conf;
 
-    "hypr/hyprsunset.conf".text = ''
-      max-gamma = 150
-
-      profile {
-          time = 7:00
-          identity = true
-      }
-
-      profile {
-          time = 21:00
-          temperature = 5000
-      }
-    '';
+    "hypr/hyprsunset.conf".source =
+      ../config/hypr/hyprsunset.conf;
 
     "quickshell" = {
       source = ../config/quickshell;

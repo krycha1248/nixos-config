@@ -200,4 +200,22 @@
       WantedBy = [ "graphical-session.target" ];
     };
   };
+
+  systemd.user.services.udiskie = {
+    Unit = {
+      Description = "Automount removable drives";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+
+    Service = {
+      ExecStart = "${pkgs.udiskie}/bin/udiskie --notify";
+      Restart = "on-failure";
+      RestartSec = 2;
+    };
+
+    Install = {
+      WantedBy = [ "graphical-session.target" ];
+    };
+  };
 }

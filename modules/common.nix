@@ -16,6 +16,7 @@
     ./desktop/bluetooth.nix
     ./desktop/printing.nix
     ./desktop/thunar.nix
+    ./desktop/mime.nix
     ./desktop/obs.nix
     ./desktop/virtualisation.nix
     ./system-packages.nix

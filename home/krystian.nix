@@ -5,10 +5,8 @@
     ./common.nix
 
     ./programs/git.nix
-    ./programs/gh.nix
     ./programs/zsh.nix
     ./programs/vim.nix
-    ./programs/udiskie.nix
 
     ./programs/apps.nix
     ./programs/cli.nix

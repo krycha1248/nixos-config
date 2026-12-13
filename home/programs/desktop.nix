@@ -16,6 +16,9 @@
     libnotify
     playerctl
     sound-theme-freedesktop
+    wayland-utils
+    wl-clipboard
+    udiskie
 
     # Hyprland
     hypridle

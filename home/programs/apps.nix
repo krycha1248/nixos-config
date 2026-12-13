@@ -24,6 +24,15 @@
     openjdk21
     arduino-ide
     texstudio
+    (texlive.withPackages (ps: with ps; [
+      scheme-medium
+      collection-langpolish
+      collection-latexextra
+      collection-fontsrecommended
+      newtx
+      fontaxes
+      biber
+    ]))
   ];
 
   # Bitwarden writes a hardcoded /nix/store/... path into ~/.config/autostart/bitwarden.desktop,
