@@ -45,8 +45,4 @@
     HandleLidSwitchExternalPower = "suspend";
     HandleLidSwitchDocked = "ignore";
   };
-
-  systemd.sleep.settings.Sleep = {
-    HibernateDelaySec = "2h";
-  };
 }

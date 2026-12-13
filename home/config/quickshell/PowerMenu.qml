@@ -54,7 +54,6 @@ LazyLoader {
             { id: "lock",      label: "Lock",      icon: "󰌾", danger: false },
             { id: "logout",    label: "Logout",    icon: "󰍃", danger: false },
             { id: "suspend",   label: "Suspend",   icon: "󰤄", danger: false },
-            //{ id: "hibernate", label: "Hibernate", icon: "󰋊", danger: false },
             { id: "reboot",    label: "Reboot",    icon: "󰜉", danger: false },
             { id: "shutdown",  label: "Shutdown",  icon: "󰐥", danger: true }
         ]
@@ -70,8 +69,6 @@ LazyLoader {
                     Hyprland.dispatch("exit")
             } else if (actionId === "suspend") {
                 Quickshell.execDetached(["systemctl", "suspend"])
-            } else if (actionId === "hibernate") {
-                Quickshell.execDetached(["systemctl", "hibernate"])
             } else if (actionId === "reboot") {
                 Quickshell.execDetached(["systemctl", "reboot"])
             } else if (actionId === "shutdown") {
@@ -128,23 +125,30 @@ LazyLoader {
             Keys.onEscapePressed: powerLoader.shell.closePopups()
             Keys.onReturnPressed: powerWin.runAction(powerWin.actions[powerWin.selectedIndex].id)
             Keys.onEnterPressed: powerWin.runAction(powerWin.actions[powerWin.selectedIndex].id)
-            Keys.onLeftPressed: { powerWin.lockKeyboard(); powerWin.selectedIndex = (powerWin.selectedIndex + 5) % 6 }
-            Keys.onRightPressed: { powerWin.lockKeyboard(); powerWin.selectedIndex = (powerWin.selectedIndex + 1) % 6 }
+            Keys.onLeftPressed: {
+                powerWin.lockKeyboard()
+                const n = powerWin.actions.length
+                powerWin.selectedIndex = (powerWin.selectedIndex + n - 1) % n
+            }
+            Keys.onRightPressed: {
+                powerWin.lockKeyboard()
+                powerWin.selectedIndex = (powerWin.selectedIndex + 1) % powerWin.actions.length
+            }
             Keys.onTabPressed: event => {
                 powerWin.lockKeyboard()
-                powerWin.selectedIndex = (powerWin.selectedIndex + 1) % 6
+                powerWin.selectedIndex = (powerWin.selectedIndex + 1) % powerWin.actions.length
                 event.accepted = true
             }
             Keys.onBacktabPressed: event => {
                 powerWin.lockKeyboard()
-                powerWin.selectedIndex = (powerWin.selectedIndex + 5) % 6
+                const n = powerWin.actions.length
+                powerWin.selectedIndex = (powerWin.selectedIndex + n - 1) % n
                 event.accepted = true
             }
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_L) { powerWin.runAction("lock"); event.accepted = true }
                 else if (event.key === Qt.Key_E) { powerWin.runAction("logout"); event.accepted = true }
                 else if (event.key === Qt.Key_S) { powerWin.runAction("suspend"); event.accepted = true }
-                else if (event.key === Qt.Key_H) { powerWin.runAction("hibernate"); event.accepted = true }
                 else if (event.key === Qt.Key_R) { powerWin.runAction("reboot"); event.accepted = true }
                 else if (event.key === Qt.Key_P) { powerWin.runAction("shutdown"); event.accepted = true }
             }

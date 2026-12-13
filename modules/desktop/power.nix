@@ -2,9 +2,10 @@
 
 {
   # ------------------------------------------------------------
-  # Power management (TLP + tlp-pd + UPower)
+  # Power management (TLP + tlp-pd + thermald + UPower)
   # ------------------------------------------------------------
 
+  services.thermald.enable = true;
   services.power-profiles-daemon.enable = false;
 
   services.tlp = {
@@ -42,15 +43,19 @@
       PLATFORM_PROFILE_ON_BAT = lib.mkDefault "balanced";
       PLATFORM_PROFILE_ON_SAV = lib.mkDefault "low-power";
 
+      # Keep Wi-Fi responsive in BAL (used on AC) and avoid power-save dropouts.
+      WIFI_PWR_ON_AC = "off";
+      WIFI_PWR_ON_BAT = "off";
+
       # Keep PCIe ASPM and Runtime PM conservative on AC/balanced (safe for docks),
       # enable deep savings in power-saver mode.
       PCIE_ASPM_ON_AC = lib.mkDefault "default";
       PCIE_ASPM_ON_BAT = lib.mkDefault "default";
       PCIE_ASPM_ON_SAV = lib.mkDefault "powersupersave";
 
+      # TLP has only RUNTIME_PM_ON_AC and RUNTIME_PM_ON_BAT (SAV falls back to BAT).
       RUNTIME_PM_ON_AC = lib.mkDefault "on";
       RUNTIME_PM_ON_BAT = lib.mkDefault "auto";
-      RUNTIME_PM_ON_SAV = lib.mkDefault "auto";
 
       # Battery charge thresholds (extends battery lifespan when docked / on AC)
       START_CHARGE_THRESH_BAT0 = lib.mkDefault 65;
@@ -63,9 +68,6 @@
       USB_EXCLUDE_PRINTER = 1;
     };
   };
-
-  # Encrypted swap inside LUKS (same LVM path on both dell and thinkpad)
-  boot.resumeDevice = "/dev/mapper/nixos--vg-swap";
 
   services.upower = {
     enable = true;

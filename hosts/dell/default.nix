@@ -21,10 +21,8 @@
   };
 
   # ------------------------------------------------------------
-  # Kernel & Thermal management (Tiger Lake-H)
+  # Kernel & GPU power management (Tiger Lake-H + MX450)
   # ------------------------------------------------------------
-
-  services.thermald.enable = true;
 
   # Enable GuC/HuC firmware & SLPC frequency management on Tiger Lake iGPU
   boot.kernelParams = [
@@ -66,12 +64,26 @@
     # NVIDIA = PRIME offload GPU
     prime = {
       offload.enable = true;
-      offload.enableOffloadCmd = true;
+      # Provided below with __EGL_VENDOR_LIBRARY_FILENAMES override so the desktop
+      # session can keep EGL on Mesa (allowing MX450 D3cold suspend) while
+      # `nvidia-offload` still routes both GLX/Vulkan and EGL apps to NVIDIA.
+      offload.enableOffloadCmd = false;
 
       intelBusId = "PCI:0:2:0";
       nvidiaBusId = "PCI:1:0:0";
     };
   };
+
+  environment.systemPackages = [
+    (pkgs.writeShellScriptBin "nvidia-offload" ''
+      export __NV_PRIME_RENDER_OFFLOAD=1
+      export __NV_PRIME_RENDER_OFFLOAD_PROVIDER=NVIDIA-G0
+      export __GLX_VENDOR_LIBRARY_NAME=nvidia
+      export __VK_LAYER_NV_optimus=NVIDIA_only
+      export __EGL_VENDOR_LIBRARY_FILENAMES=/run/opengl-driver/share/glvnd/egl_vendor.d/10_nvidia.json
+      exec "$@"
+    '')
+  ];
 
   # All display connectors (eDP-1, DP-*, HDMI-*) are wired to the Intel iGPU, so restrict
   # Hyprland (aquamarine) and its clients to the iGPU. Otherwise Hyprland/hyprpaper keep the
@@ -82,12 +94,20 @@
     ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0a5c", ATTR{idProduct}=="5843", ATTR{power/control}="on"
   '';
 
-  environment.sessionVariables.AQ_DRM_DEVICES = "/dev/dri/intel-igpu";
+  environment.sessionVariables = {
+    AQ_DRM_DEVICES = "/dev/dri/intel-igpu";
+    # Prevent libglvnd from loading 10_nvidia.json in Hyprland/hyprpaper/Chrome,
+    # which otherwise keeps /dev/nvidia0 open and blocks MX450 D3cold runtime suspend.
+    __EGL_VENDOR_LIBRARY_FILENAMES = "/run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json";
+  };
 
   # Dell Latitude 5421 firmware exposes `cool quiet balanced performance` (no `low-power`).
+  # Keep Broadcom ControlVault 3 fingerprint sensor out of TLP USB autosuspend (TLP
+  # otherwise overwrites the udev rule back to `auto` on boot/resume/power changes).
   services.tlp.settings = {
     PLATFORM_PROFILE_ON_SAV = "quiet";
     CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
+    USB_DENYLIST = "0a5c:5843";
   };
 
   # ------------------------------------------------------------
