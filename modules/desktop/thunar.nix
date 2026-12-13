@@ -12,6 +12,7 @@
   environment.systemPackages = with pkgs; [
     file-roller
     unrar
+    wsdd
   ];
 
   services.gvfs.enable = true;
