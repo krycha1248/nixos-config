@@ -81,7 +81,6 @@
       export __GLX_VENDOR_LIBRARY_NAME=nvidia
       export __VK_LAYER_NV_optimus=NVIDIA_only
       export __EGL_VENDOR_LIBRARY_FILENAMES="/run/opengl-driver/share/glvnd/egl_vendor.d/10_nvidia.json:/run/opengl-driver-32/share/glvnd/egl_vendor.d/10_nvidia.json"
-      export VK_DRIVER_FILES="/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json:/run/opengl-driver-32/share/vulkan/icd.d/nvidia_icd.json"
       exec "$@"
     '')
   ];
@@ -96,12 +95,10 @@
 
   environment.sessionVariables = {
     AQ_DRM_DEVICES = "/dev/dri/intel-igpu";
-    # Prevent libglvnd and Vulkan loader from probing NVIDIA ICDs in normal desktop
-    # apps (Hyprland/hyprpaper/Chrome/mpv), which otherwise keeps /dev/nvidia0 open
-    # and blocks MX450 D3cold runtime suspend. Both 64-bit and 32-bit Mesa ICDs are
-    # listed so Steam/Wine apps work without waking the dGPU unless `nvidia-offload` is used.
+    # Prevent libglvnd from loading 10_nvidia.json in Hyprland/hyprpaper/Chrome,
+    # which otherwise keeps /dev/nvidia0 open and blocks MX450 D3cold runtime suspend.
+    # Vulkan ICDs are left unfiltered so Vulkan/DXVK/Proton games auto-select the discrete MX450.
     __EGL_VENDOR_LIBRARY_FILENAMES = "/run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json:/run/opengl-driver-32/share/glvnd/egl_vendor.d/50_mesa.json";
-    VK_DRIVER_FILES = "/run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json:/run/opengl-driver-32/share/vulkan/icd.d/intel_icd.i686.json";
   };
 
   # Dell Latitude 5421 firmware exposes `cool quiet balanced performance` (no `low-power`).
