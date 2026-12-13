@@ -11,6 +11,7 @@
     ./desktop/graphics.nix
     ./desktop/gaming.nix
     ./desktop/hardware.nix
+    ./desktop/fprintd.nix
     ./desktop/power.nix
     ./desktop/bluetooth.nix
     ./desktop/printing.nix
