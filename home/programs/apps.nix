@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ pkgs, unstable, lib, ... }:
 
 {
   home.packages = with pkgs; [
@@ -7,7 +7,7 @@
     thunderbird
     teams-for-linux
     libreoffice
-    discord
+    unstable.discord
     gimp
     winbox
     (kodi-wayland.withPackages (kodiPkgs: with kodiPkgs; [
