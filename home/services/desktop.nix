@@ -116,7 +116,7 @@
     };
 
     Service = {
-      ExecStart = "${pkgs.hyprmoncfg}/bin/hyprmoncfgd";
+      ExecStart = "${pkgs.hyprmoncfg}/bin/hyprmoncfgd --wake-settle 5s";
       Restart = "on-failure";
       RestartSec = 3;
     };

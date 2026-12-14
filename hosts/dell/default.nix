@@ -24,11 +24,6 @@
   # Kernel & GPU power management (Tiger Lake-H + MX450)
   # ------------------------------------------------------------
 
-  # Enable GuC/HuC firmware & SLPC frequency management on Tiger Lake iGPU
-  boot.kernelParams = [
-    "i915.enable_guc=3"
-  ];
-
   # Enable S0ix power management on MX450 so the GPU enters low power during s2idle suspend.
   boot.extraModprobeConfig = ''
     options nvidia NVreg_EnableS0ixPowerManagement=1
