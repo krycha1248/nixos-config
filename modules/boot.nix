@@ -40,6 +40,8 @@
     "rd.udev.log_level=3"
   ];
 
+  boot.tmp.cleanOnBoot = true;
+
   services.logind.settings.Login = {
     HandleLidSwitch = "suspend";
     HandleLidSwitchExternalPower = "suspend";
