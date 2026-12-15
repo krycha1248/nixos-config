@@ -43,7 +43,7 @@
       bw_desktop="$HOME/.config/autostart/bitwarden.desktop"
       if [ -f "$bw_desktop" ] && [ ! -L "$bw_desktop" ]; then
         ${pkgs.gnused}/bin/sed -i \
-          's|^Exec=.*|Exec=${pkgs.bitwarden-desktop}/bin/bitwarden --autostart|' \
+          's|^Exec=.*|Exec=/run/current-system/sw/bin/bitwarden --autostart|' \
           "$bw_desktop"
       fi
     '';

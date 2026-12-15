@@ -14,5 +14,9 @@
     zip
     _7zz
     alsa-utils
+
+    # Installed system-wide so polkitd discovers share/polkit-1/actions/com.bitwarden.Bitwarden.policy
+    # required for "Unlock with system authentication" (fingerprint via fprintd).
+    bitwarden-desktop
   ];
 }

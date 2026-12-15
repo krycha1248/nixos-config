@@ -7,6 +7,7 @@
   # ------------------------------------------------------------
 
   services.fprintd.enable = true;
+  security.polkit.enable = true;
 
   # Allow fprintd verify for processes spawned from systemd --user (such as
   # quickshell-lock launched by hypridle.service), which run outside the active
