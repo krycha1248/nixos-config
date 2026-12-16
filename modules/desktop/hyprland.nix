@@ -583,6 +583,10 @@ in
 
   xdg.portal = {
     enable = true;
+    # Route xdg-open through xdg-desktop-portal so apps launched from wrapped
+    # browsers/Electron apps (e.g. Chrome -> Thunderbird via mailto:) do not
+    # inherit a polluted LD_LIBRARY_PATH (such as Chrome's older libnss3.so).
+    xdgOpenUsePortal = true;
 
     extraPortals = with pkgs; [
       xdg-desktop-portal-hyprland
