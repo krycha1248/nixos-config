@@ -26,6 +26,7 @@
     hyprsunset
     hyprmoncfg
     brightnessctl
+    ddcutil
 
     # Terminal
     kitty

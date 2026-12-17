@@ -16,6 +16,7 @@
       "lp"
       "netbird-wt0"
       "dialout"
+      "i2c"
     ];
 
     shell = pkgs.zsh;

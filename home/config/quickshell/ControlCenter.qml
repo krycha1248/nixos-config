@@ -122,12 +122,49 @@ LazyLoader {
             }
         }
 
+        property double lastBrightnessExecMs: 0
+        property int pendingBrightnessPct: -1
+        property int lastAppliedBrightnessPct: -1
+
+        function flushPendingBrightness() {
+            if (ccWin.pendingBrightnessPct >= 5) {
+                brightApplyTimer.stop()
+                const pct = ccWin.pendingBrightnessPct
+                ccWin.pendingBrightnessPct = -1
+                ccWin.applyBrightnessNow(pct)
+            }
+        }
+
+        Timer {
+            id: brightApplyTimer
+            interval: 35
+            repeat: false
+            onTriggered: ccWin.flushPendingBrightness()
+        }
+
+        function applyBrightnessNow(clamped) {
+            ccWin.lastBrightnessExecMs = Date.now()
+            ccWin.lastAppliedBrightnessPct = clamped
+            Quickshell.execDetached(["osd-control", "brightness-set", String(clamped)])
+        }
+
         function setBrightness(pct) {
             const clamped = Math.max(5, Math.min(100, Math.round(pct)))
             ccWin.lastBrightnessSetMs = Date.now()
+            if (clamped === ccLoader.shell.brightnessPct && clamped === ccWin.lastAppliedBrightnessPct && ccWin.pendingBrightnessPct < 0)
+                return
             ccLoader.shell.brightnessPct = clamped
             ccLoader.shell.hasBacklight = true
-            Quickshell.execDetached(["brightnessctl", "-c", "backlight", "set", clamped + "%"])
+
+            const now = Date.now()
+            if ((now - ccWin.lastBrightnessExecMs) >= 35 && !brightApplyTimer.running) {
+                ccWin.pendingBrightnessPct = -1
+                ccWin.applyBrightnessNow(clamped)
+            } else {
+                ccWin.pendingBrightnessPct = clamped
+                if (!brightApplyTimer.running)
+                    brightApplyTimer.start()
+            }
         }
 
         Process {
@@ -202,6 +239,7 @@ LazyLoader {
         }
 
         Component.onDestruction: {
+            ccWin.flushPendingBrightness()
             if (wifiDevice)
                 wifiDevice.scannerEnabled = false
         }
@@ -1457,8 +1495,14 @@ LazyLoader {
                                                 updateFromX(mouse.x)
                                             }
                                             onPositionChanged: mouse => { if (pressed) updateFromX(mouse.x) }
-                                            onReleased: ccWin.brightnessDragging = false
-                                            onCanceled: ccWin.brightnessDragging = false
+                                            onReleased: {
+                                                ccWin.brightnessDragging = false
+                                                ccWin.flushPendingBrightness()
+                                            }
+                                            onCanceled: {
+                                                ccWin.brightnessDragging = false
+                                                ccWin.flushPendingBrightness()
+                                            }
                                         }
                                     }
 
