@@ -12,7 +12,7 @@
 
     lanzaboote = {
       # Pinned to commit with XBOOTLDR support (nix-community/lanzaboote PR #456)
-      url = "github:nix-community/lanzaboote/cd3b03e";
+      url = "github:nix-community/lanzaboote/403451d";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
