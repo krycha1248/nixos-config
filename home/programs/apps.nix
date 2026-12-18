@@ -8,6 +8,7 @@
     teams-for-linux
     libreoffice-stable
     discord
+    telegram-desktop
     gimp
     winbox
     (kodi-wayland.withPackages (kodiPkgs: with kodiPkgs; [

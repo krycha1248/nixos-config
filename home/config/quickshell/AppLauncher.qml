@@ -221,7 +221,10 @@ LazyLoader {
                     args.push(String(entry.command[i]))
                 Quickshell.execDetached(args)
             } else if (validDesktopId) {
-                const desktopId = idStr.endsWith(".desktop") ? idStr : (idStr + ".desktop")
+                // Quickshell's DesktopEntry.id always strips the trailing ".desktop" extension,
+                // so IDs whose own name ends in ".desktop" (e.g. org.telegram.desktop) still
+                // need ".desktop" appended to match org.telegram.desktop.desktop.
+                const desktopId = idStr + ".desktop"
                 Quickshell.execDetached(["uwsm", "app", "--", desktopId])
             } else if (hasCmd) {
                 const args = ["uwsm", "app"]
