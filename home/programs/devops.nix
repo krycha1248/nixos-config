@@ -19,11 +19,5 @@
 
     # Cloudflare
     wrangler
-
-    # Cursor
-    code-cursor
-
-    # Azure
-    azure-cli
   ];
 }
