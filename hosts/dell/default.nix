@@ -86,6 +86,10 @@
   # AQ_DRM_DEVICES is colon-separated, so a stable udev symlink is used instead of by-path.
   services.udev.extraRules = ''
     SUBSYSTEM=="drm", KERNEL=="card*", KERNELS=="0000:00:02.0", SYMLINK+="dri/intel-igpu"
+
+    # Prevent spurious S5 poweroff -> immediate reboot on Dell Latitude 5421 (Tiger Lake-H)
+    # caused by Thunderbolt 4 / PCIe PME# wakeup events during shutdown.
+    ACTION=="add", SUBSYSTEM=="pci", KERNEL=="0000:00:01.0|0000:00:07.0|0000:00:07.1|0000:00:0d.0|0000:00:0d.2|0000:00:1c.0", ATTR{power/wakeup}="disabled"
   '';
 
   environment.sessionVariables = {
@@ -103,6 +107,11 @@
     PLATFORM_PROFILE_ON_SAV = "quiet";
     CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
     USB_DENYLIST = "0a5c:5843";
+
+    # Match ThinkPad S5 poweroff-to-reboot workaround (prevent PME# wakeup on shutdown).
+    AHCI_RUNTIME_PM_ON_AC = "on";
+    AHCI_RUNTIME_PM_ON_BAT = "on";
+    WOL_DISABLE = "N";
   };
 
   # ------------------------------------------------------------
