@@ -6,8 +6,8 @@
     vscode
     thunderbird
     teams-for-linux
-    libreoffice
-    unstable.discord
+    libreoffice-still
+    discord
     gimp
     winbox
     (kodi-wayland.withPackages (kodiPkgs: with kodiPkgs; [
