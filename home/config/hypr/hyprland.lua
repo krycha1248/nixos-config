@@ -16,7 +16,7 @@ hl.monitor({
 -- Lenovo — optional, independent, positioned to the right
 hl.monitor({
     output   = "desc:Lenovo Group Limited T24m-29 V90CA7RF",
-    mode     = "1920x1080@60",
+    mode     = "1920x1080@75",
     position = "auto-center-right",
     scale    = 1.0,
 })

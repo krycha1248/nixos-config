@@ -22,6 +22,7 @@
       side-by-side = true;
       line-numbers = true;
       navigate = true;
+      syntax-theme = "ansi";
     };
   };
 

@@ -1,10 +1,6 @@
 { config, lib, pkgs, ... }:
 
 {
-  home.packages = [
-    pkgs.zsh-powerlevel10k
-  ];
-
   home.file.".p10k.zsh".source = ../config/zsh/p10k.zsh;
 
   programs.eza = {

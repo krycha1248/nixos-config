@@ -32,8 +32,6 @@ let
 in
 
 {
-  users.groups.borgbackup = { };
-
   services.borgbackup.jobs.home = {
     paths = [ "/home/krystian" ];
 

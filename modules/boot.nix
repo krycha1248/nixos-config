@@ -4,6 +4,7 @@
   boot.kernelPackages = pkgs.linuxPackages;
 
   boot.loader.systemd-boot.enable = false;
+  boot.loader.systemd-boot.editor = false;
   boot.loader.timeout = 5;
 
   boot.lanzaboote = {

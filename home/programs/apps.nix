@@ -17,7 +17,6 @@
     onlyoffice-desktopeditors
     gimagereader
     system-config-printer
-    bitwarden-desktop
     filezilla
 
     veracrypt
