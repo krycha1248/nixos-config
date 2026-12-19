@@ -64,6 +64,54 @@ hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("TZDIR", "/etc/zoneinfo")
 
 
+-- ---------- Plugins ----------
+-- Managed declaratively by Home Manager (~/.config/hypr/plugins.lua).
+
+local plugins_file = os.getenv("HOME") .. "/.config/hypr/plugins.lua"
+local pf = io.open(plugins_file, "r")
+if pf then
+    pf:close()
+    pcall(dofile, plugins_file)
+end
+
+local function is_plugin_loaded(name)
+    for _, p in ipairs(hl.get_loaded_plugins() or {}) do
+        if p.name == name then
+            return true
+        end
+    end
+    return false
+end
+
+if is_plugin_loaded("dynamic-cursors") then
+    hl.config({
+        plugin = {
+            dynamic_cursors = {
+                enabled = true,
+                mode    = "none",
+
+                shake = {
+                    enabled   = true,
+                    effects   = false,
+                    threshold = 4.0,
+                    base      = 2.0,
+                    speed     = 3.0,
+                    influence = 2.5,
+                    limit     = 4.5,
+                    timeout   = 500,
+                },
+
+                hyprcursor = {
+                    enabled    = true,
+                    nearest    = false,
+                    resolution = -1,
+                },
+            },
+        },
+    })
+end
+
+
 -- ---------- Dynamic Theme (matugen) ----------
 
 local theme = {
