@@ -111,6 +111,62 @@ if is_plugin_loaded("dynamic-cursors") then
     })
 end
 
+if is_plugin_loaded("macos-zoom") then
+    hl.config({
+        cursor = {
+            zoom_detached_camera = false,
+            zoom_rigid           = false,
+        },
+        plugin = {
+            macos_zoom = {
+                raw_scroll           = true,
+                modifier             = "SUPER",
+                sensitivity          = 0.01,
+                consume_scroll       = true,
+                step                 = 1.20,
+                min_factor           = 1.0,
+                max_factor           = 40.0,
+                snap_threshold       = 1.05,
+                toggle_factor        = 2.0,
+                independent_displays = true,
+            },
+        },
+    })
+end
+
+if is_plugin_loaded("HyprCapture") then
+    hl.config({
+        plugin = {
+            hyprcapture = {
+                default_mode                   = "region",
+                fullscreen_scope               = "current",
+                overlay_scope                  = "focus",
+                window_background              = "follow-system",
+                window_border                  = "keep",
+                window_shadow                  = "keep",
+                notification_backend           = "system",
+                screenshot_notification        = true,
+                save                           = false,
+                clipboard                      = true,
+                show_thumbnail                 = false,
+                fusion_mode                    = false,
+                selection_guides               = false,
+                ocr_mode                       = "text_layer",
+                ocr_engine                     = "tesseract",
+                ocr_languages                  = "pol+eng",
+                save_dir                       = "$XDG_PICTURES_DIR/Screenshots",
+                record_save_dir                = "$XDG_VIDEOS_DIR/Recordings",
+                record_format                  = "mp4",
+                record_fps                     = 60,
+                record_codec                   = "auto",
+                record_audio                   = "system",
+                record_audio_output            = "auto",
+                record_audio_echo_cancellation = 0,
+            },
+        },
+    })
+end
+
 
 -- ---------- Dynamic Theme (matugen) ----------
 
@@ -460,12 +516,31 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"),   { locked = tru
 
 -- ---------- Screenshots, OCR & Screen Recording ----------
 
-hl.bind("Print",             hl.dsp.exec_cmd("hyprshot -m output --clipboard-only"))
-hl.bind("ALT + Print",       hl.dsp.exec_cmd("hyprshot -m window --clipboard-only"))
-hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("hyprshot -m region --raw | swappy -f -"))
+if hl.plugin.hyprcapture ~= nil then
+    -- Screenshot screen (edit)
+    hl.bind("Print", function()
+        hl.plugin.hyprcapture.open_editor("fullscreen")
+    end)
+    -- Screenshot window (edit)
+    hl.bind("ALT + Print", function()
+        hl.plugin.hyprcapture.open_editor("window")
+    end)
+    -- Screenshot region (edit)
+    hl.bind("SUPER + SHIFT + S", function()
+        hl.plugin.hyprcapture.open_editor("region")
+    end)
+    -- Record region (toggle)
+    hl.bind("SUPER + R", function()
+        hl.plugin.hyprcapture.record_toggle("region")
+    end)
+    -- Record screen (toggle)
+    hl.bind("SUPER + ALT + R", function()
+        hl.plugin.hyprcapture.record_toggle("fullscreen")
+    end)
+end
+
+-- OCR region to clipboard
 hl.bind("SUPER + SHIFT + O", hl.dsp.exec_cmd("ocr-screenshot"))
-hl.bind("SUPER + R",         hl.dsp.exec_cmd("screen-record region"))
-hl.bind("SUPER + ALT + R",   hl.dsp.exec_cmd("screen-record screen"))
 
 
 -- ---------- Dynamic Monitors (hyprmoncfg) ----------

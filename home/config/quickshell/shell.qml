@@ -666,7 +666,8 @@ ShellRoot {
 
     function toggleRecording(mode) {
         closePopups()
-        Quickshell.execDetached(["screen-record", mode || "region"])
+        const m = mode === "screen" ? "fullscreen" : (mode || "region")
+        Quickshell.execDetached(["hyprctl", "eval", "hl.plugin.hyprcapture.record_toggle('" + m + "')"])
     }
 
     Process {
@@ -686,9 +687,19 @@ ShellRoot {
     Process {
         id: recCheckProc
         running: true
-        command: ["sh", "-c", "pgrep -u \"$USER\" -x wf-recorder >/dev/null 2>&1"]
+        command: ["hyprcapture-rec-state"]
         onExited: (code, status) => {
             shell.isRecording = (code === 0)
+        }
+    }
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: {
+            if (!recCheckProc.running)
+                recCheckProc.running = true
         }
     }
 

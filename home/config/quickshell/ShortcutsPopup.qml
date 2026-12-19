@@ -30,11 +30,14 @@ LazyLoader {
             return raw
                 .replace(/\bSPACE\b/g, "Space")
                 .replace(/\bperiod\b/g, ".")
+                .replace(/\bSHIFT\s*\+\s*slash\b/g, "?")
                 .replace(/\bslash\b/g, "/")
                 .replace(/\bgrave\b/g, "`")
                 .replace(/\bmouse:272\b/g, "LMB")
                 .replace(/\bmouse:273\b/g, "RMB")
                 .replace(/\bmouse:274\b/g, "MMB")
+                .replace(/\bmouse_up\b/g, "Scroll Up")
+                .replace(/\bmouse_down\b/g, "Scroll Down")
                 .replace(/\s*\+\s*/g, " + ")
                 .trim()
         }
@@ -126,6 +129,23 @@ LazyLoader {
                 return lm ? ("Layout: " + lm[1]) : "Layout action"
             }
 
+            if (a.indexOf("hl.plugin.hyprcapture.") !== -1) {
+                const hm = a.match(/hl\.plugin\.hyprcapture\.([a-zA-Z0-9_]+)\(\s*(?:["']([^"']+)["'])?/)
+                if (hm) {
+                    const fn = hm[1]
+                    const arg = hm[2] || ""
+                    if (fn === "open_editor") return arg ? ("Screenshot " + arg + " (edit)") : "Screenshot (edit)"
+                    if (fn === "open") return arg ? ("Screenshot " + arg) : "Screenshot"
+                    if (fn === "record_toggle") return arg ? ("Record " + arg + " (toggle)") : "Record (toggle)"
+                    if (fn === "record") return arg ? ("Record " + arg) : "Record"
+                }
+            }
+
+            if (a.indexOf("hl.plugin.macos_zoom.") !== -1) {
+                const zm = a.match(/adjust\(\s*["']([^"']+)["']\s*\)/)
+                return zm ? ("Screen zoom: " + zm[1]) : "Screen zoom"
+            }
+
             return a
         }
 
@@ -157,9 +177,138 @@ LazyLoader {
             let loopRange = ""
             let inGesture = false
             let gestureBuf = ""
+            let inBind = false
+            let bindBuf = ""
+            let bindDepth = 0
+            let bindComment = ""
+            let inMacosZoom = false
+            let macosZoomDepth = 0
+            let macosZoomRaw = true
+            let macosZoomMod = ""
+            let macosZoomItem = null
+
+            function parenDelta(line) {
+                let d = 0
+                let inStr = ""
+                for (let ci = 0; ci < line.length; ci++) {
+                    const ch = line[ci]
+                    if (inStr) {
+                        if (ch === "\\" && ci + 1 < line.length) ci++
+                        else if (ch === inStr) inStr = ""
+                        continue
+                    }
+                    if (ch === '"' || ch === "'") inStr = ch
+                    else if (ch === "-" && ci + 1 < line.length && line[ci + 1] === "-") break
+                    else if (ch === "(") d++
+                    else if (ch === ")") d--
+                }
+                return d
+            }
+
+            function braceDelta(line) {
+                let d = 0
+                let inStr = ""
+                for (let ci = 0; ci < line.length; ci++) {
+                    const ch = line[ci]
+                    if (inStr) {
+                        if (ch === "\\" && ci + 1 < line.length) ci++
+                        else if (ch === inStr) inStr = ""
+                        continue
+                    }
+                    if (ch === '"' || ch === "'") inStr = ch
+                    else if (ch === "-" && ci + 1 < line.length && line[ci + 1] === "-") break
+                    else if (ch === "{") d++
+                    else if (ch === "}") d--
+                }
+                return d
+            }
+
+            function emitBind(fullBind, comment) {
+                const inner = fullBind.trim().slice("hl.bind(".length).replace(/\)\s*$/, "")
+                let depth = 0
+                let inStr = ""
+                let firstComma = -1
+                for (let ci = 0; ci < inner.length; ci++) {
+                    const ch = inner[ci]
+                    if (inStr) {
+                        if (ch === "\\" && ci + 1 < inner.length) {
+                            ci++
+                        } else if (ch === inStr) {
+                            inStr = ""
+                        }
+                        continue
+                    }
+                    if (ch === '"' || ch === "'") {
+                        inStr = ch
+                    } else if (ch === "(" || ch === "{" || ch === "[") {
+                        depth++
+                    } else if (ch === ")" || ch === "}" || ch === "]") {
+                        depth--
+                    } else if (ch === "," && depth === 0) {
+                        firstComma = ci
+                        break
+                    }
+                }
+
+                if (firstComma > 0) {
+                    const keyExpr = inner.slice(0, firstComma).trim()
+                    const rest = inner.slice(firstComma + 1).trim()
+                    const descM = rest.match(/\bdesc\s*=\s*["']([^"']+)["']/)
+                    const keys = resolveKeyExpr(keyExpr, mainMod, loopVar, loopRange)
+                    const desc = descM
+                        ? descM[1]
+                        : (comment.length > 0 ? comment : describeAction(rest, loopRange))
+
+                    items.push({
+                        cat: section,
+                        keys: keys,
+                        desc: desc
+                    })
+                }
+            }
 
             for (let i = 0; i < lines.length; i++) {
                 const trimmed = lines[i].trim()
+
+                // Track macos_zoom plugin config to surface modifier + Scroll
+                if (!inMacosZoom && /\bmacos_zoom\s*=\s*\{/.test(trimmed)) {
+                    inMacosZoom = true
+                    macosZoomDepth = braceDelta(trimmed)
+                    macosZoomRaw = true
+                    macosZoomMod = "CTRL"
+                    continue
+                }
+                if (inMacosZoom) {
+                    const rawM = trimmed.match(/\braw_scroll\s*=\s*(true|false)/)
+                    if (rawM) macosZoomRaw = (rawM[1] === "true")
+                    const modZM = trimmed.match(/\bmodifier\s*=\s*["']([^"']+)["']/)
+                    if (modZM) macosZoomMod = modZM[1]
+                    macosZoomDepth += braceDelta(trimmed)
+                    if (macosZoomDepth <= 0) {
+                        inMacosZoom = false
+                        if (macosZoomRaw && macosZoomMod) {
+                            macosZoomItem = {
+                                cat: "Devices & Gestures",
+                                keys: prettyKey(macosZoomMod + " + Scroll"),
+                                desc: "Continuous screen zoom"
+                            }
+                        }
+                    }
+                    continue
+                }
+
+                // Multi-line hl.bind(...)
+                if (inBind) {
+                    bindBuf += " " + trimmed
+                    bindDepth += parenDelta(trimmed)
+                    if (bindDepth <= 0) {
+                        inBind = false
+                        emitBind(bindBuf, bindComment)
+                        bindBuf = ""
+                        bindComment = ""
+                    }
+                    continue
+                }
 
                 // Main modifier variable
                 const modM = trimmed.match(/^local\s+mainMod\s*=\s*["']([^"']+)["']/)
@@ -230,50 +379,29 @@ LazyLoader {
 
                 // hl.bind(<keyExpr>, <action>[, { ... }])
                 if (trimmed.startsWith("hl.bind(")) {
-                    const inner = trimmed.slice("hl.bind(".length).replace(/\)\s*$/, "")
-                    // Split first top-level comma (between keyExpr and rest)
-                    let depth = 0
-                    let inStr = ""
-                    let firstComma = -1
-                    for (let ci = 0; ci < inner.length; ci++) {
-                        const ch = inner[ci]
-                        if (inStr) {
-                            if (ch === "\\" && ci + 1 < inner.length) {
-                                ci++
-                            } else if (ch === inStr) {
-                                inStr = ""
-                            }
-                            continue
-                        }
-                        if (ch === '"' || ch === "'") {
-                            inStr = ch
-                        } else if (ch === "(" || ch === "{" || ch === "[") {
-                            depth++
-                        } else if (ch === ")" || ch === "}" || ch === "]") {
-                            depth--
-                        } else if (ch === "," && depth === 0) {
-                            firstComma = ci
-                            break
-                        }
-                    }
-
-                    if (firstComma > 0) {
-                        const keyExpr = inner.slice(0, firstComma).trim()
-                        const rest = inner.slice(firstComma + 1).trim()
-                        const descM = rest.match(/\bdesc\s*=\s*["']([^"']+)["']/)
-                        const keys = resolveKeyExpr(keyExpr, mainMod, loopVar, loopRange)
-                        const desc = descM
-                            ? descM[1]
-                            : (pendingComment.length > 0 ? pendingComment : describeAction(rest, loopRange))
-
-                        items.push({
-                            cat: section,
-                            keys: keys,
-                            desc: desc
-                        })
+                    const d = parenDelta(trimmed)
+                    if (d > 0) {
+                        inBind = true
+                        bindBuf = trimmed
+                        bindDepth = d
+                        bindComment = pendingComment
+                    } else {
+                        emitBind(trimmed, pendingComment)
                     }
                     pendingComment = ""
                 }
+            }
+
+            if (macosZoomItem) {
+                let insertIdx = -1
+                for (let j = 0; j < items.length; j++) {
+                    if (items[j].cat === macosZoomItem.cat)
+                        insertIdx = j + 1
+                }
+                if (insertIdx >= 0)
+                    items.splice(insertIdx, 0, macosZoomItem)
+                else
+                    items.push(macosZoomItem)
             }
 
             return items

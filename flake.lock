@@ -192,6 +192,38 @@
         "type": "github"
       }
     },
+    "hyprcapture": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797605406,
+        "narHash": "sha256-juTAkmy2ZkoaDokeOl3NuAOlFg+qmL4fAG5gffrq+0s=",
+        "owner": "gfhdhytghd",
+        "repo": "HyprCapture",
+        "rev": "d4a35ef6b5d1d168d8a6c0c5306e42a3eddcda07",
+        "type": "github"
+      },
+      "original": {
+        "owner": "gfhdhytghd",
+        "repo": "HyprCapture",
+        "type": "github"
+      }
+    },
+    "hyprland-macos-zoom": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796484419,
+        "narHash": "sha256-vnkV9SBbERBk3ZYJ3DCHuALKY9texdsNsRrtxeYquhE=",
+        "owner": "aastrand",
+        "repo": "hyprland-macos-zoom",
+        "rev": "3b58f95f7bdb63e30b3b9cc5a8ba431a49b0805c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "aastrand",
+        "repo": "hyprland-macos-zoom",
+        "type": "github"
+      }
+    },
     "lanzaboote": {
       "inputs": {
         "crane": "crane",
@@ -318,6 +350,8 @@
     "root": {
       "inputs": {
         "home-manager": "home-manager",
+        "hyprcapture": "hyprcapture",
+        "hyprland-macos-zoom": "hyprland-macos-zoom",
         "lanzaboote": "lanzaboote",
         "nix-index-database": "nix-index-database",
         "nixpkgs": "nixpkgs",

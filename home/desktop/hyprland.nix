@@ -1,8 +1,30 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 let
+  hyprlandMacosZoom = pkgs.hyprlandPlugins.mkHyprlandPlugin {
+    pluginName = "macos-zoom";
+    version = "0.1.0";
+    src = inputs.hyprland-macos-zoom;
+
+    nativeBuildInputs = [ pkgs.cmake ];
+    buildInputs = [ pkgs.lua ];
+    cmakeFlags = [ "-DBUILD_TESTING=OFF" ];
+
+    meta = {
+      homepage = "https://github.com/aastrand/hyprland-macos-zoom";
+      description = "macOS-like full-screen zoom controls for Hyprland";
+      license = lib.licenses.bsd3;
+    };
+  };
+
+  hyprCapture = pkgs.callPackage "${inputs.hyprcapture}/nix/package.nix" {
+    src = inputs.hyprcapture;
+  };
+
   hyprPlugins = [
     "${pkgs.hyprlandPlugins.hypr-dynamic-cursors}/lib/libhypr-dynamic-cursors.so"
+    "${hyprlandMacosZoom}/lib/macos-zoom.so"
+    "${hyprCapture}/lib/libhyprcapture.so"
   ];
 
   hyprPluginsLua = ''
@@ -33,7 +55,7 @@ let
     IMG=$(${pkgs.coreutils}/bin/mktemp --suffix=.png)
     trap 'rm -f "$IMG"' EXIT
 
-    if ! ${pkgs.hyprshot}/bin/hyprshot -m region --raw > "$IMG" 2>/dev/null || [ ! -s "$IMG" ]; then
+    if ! ${hyprCapture}/bin/hyprcapture-shot region -o "$IMG" 2>/dev/null || [ ! -s "$IMG" ]; then
       exit 0
     fi
 
@@ -52,60 +74,12 @@ let
     ${pkgs.libnotify}/bin/notify-send -t 3000 -i edit-copy-symbolic "OCR copied to clipboard" "$PREVIEW"
   '';
 
-  screenRecord = pkgs.writeShellScriptBin "screen-record" ''
+  hyprcaptureRecState = pkgs.writeShellScriptBin "hyprcapture-rec-state" ''
     set -euo pipefail
-    PIDFILE="''${XDG_RUNTIME_DIR:-/tmp}/wf-recorder.pid"
-    PATHFILE="''${XDG_RUNTIME_DIR:-/tmp}/wf-recorder.path"
-
-    if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-      kill -INT "$(cat "$PIDFILE")" 2>/dev/null || true
-      rm -f "$PIDFILE"
-      ${pkgs.quickshell}/bin/qs ipc -p "$HOME/.config/quickshell" call shell setRecording false >/dev/null 2>&1 || true
-      if [ -f "$PATHFILE" ]; then
-        OUT=$(cat "$PATHFILE")
-        rm -f "$PATHFILE"
-        printf '%s' "$OUT" | ${pkgs.wl-clipboard}/bin/wl-copy
-        ${pkgs.libnotify}/bin/notify-send -t 4000 -i media-playback-stop-symbolic "Recording saved" "$OUT"
-      fi
-      exit 0
-    fi
-
-    MODE="''${1:-region}"
-    AUDIO_FLAG="''${2:-audio}"
-    OUTDIR="$HOME/Videos/Recordings"
-    mkdir -p "$OUTDIR"
-    OUT="$OUTDIR/rec-$(${pkgs.coreutils}/bin/date +%Y%m%d-%H%M%S).mp4"
-
-    ARGS=()
-    if [ "$MODE" = "screen" ]; then
-      MON=$(${pkgs.hyprland}/bin/hyprctl monitors -j | ${pkgs.jq}/bin/jq -r '.[] | select(.focused) | .name' | head -n 1)
-      if [ -n "$MON" ]; then
-        ARGS+=(-o "$MON")
-      fi
-    else
-      GEOM=$(${pkgs.slurp}/bin/slurp 2>/dev/null || true)
-      [ -z "$GEOM" ] && exit 0
-      ARGS+=(-g "$GEOM")
-    fi
-
-    if [ "$AUDIO_FLAG" != "--no-audio" ]; then
-      SINK=$(${pkgs.pulseaudio}/bin/pactl get-default-sink 2>/dev/null || true)
-      if [ -n "$SINK" ]; then
-        ARGS+=(--audio="''${SINK}.monitor")
-      fi
-    fi
-
-    printf '%s' "$OUT" > "$PATHFILE"
-    ${pkgs.quickshell}/bin/qs ipc -p "$HOME/.config/quickshell" call shell setRecording true >/dev/null 2>&1 || true
-    ${pkgs.libnotify}/bin/notify-send -t 2500 -i media-record-symbolic "Recording started" "$(basename "$OUT")"
-    (
-      ${pkgs.wf-recorder}/bin/wf-recorder "''${ARGS[@]}" -f "$OUT" >/dev/null 2>&1 &
-      REC_PID=$!
-      printf '%s' "$REC_PID" > "$PIDFILE"
-      wait "$REC_PID" || true
-      rm -f "$PIDFILE"
-      ${pkgs.quickshell}/bin/qs ipc -p "$HOME/.config/quickshell" call shell setRecording false >/dev/null 2>&1 || true
-    ) &
+    SOCK="''${XDG_RUNTIME_DIR:-/tmp}/hyprcapture/recording.sock"
+    [ -S "$SOCK" ] || exit 1
+    STATE=$(${pkgs.socat}/bin/socat -T 0.2 - "UNIX-CONNECT:$SOCK" 2>/dev/null || true)
+    printf '%s' "$STATE" | ${pkgs.gnugrep}/bin/grep -q '"active":true'
   '';
 
   osdControl = pkgs.writeShellScriptBin "osd-control" ''
@@ -329,10 +303,11 @@ let
 in
 {
   home.packages = [
+    hyprCapture
+    hyprcaptureRecState
     qsLock
     osdControl
     ocrScreenshot
-    screenRecord
     tesseractPolEng
   ];
 

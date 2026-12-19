@@ -25,6 +25,16 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    hyprland-macos-zoom = {
+      url = "github:aastrand/hyprland-macos-zoom";
+      flake = false;
+    };
+
+    hyprcapture = {
+      url = "github:gfhdhytghd/HyprCapture";
+      flake = false;
+    };
   };
 
   outputs =
@@ -37,7 +47,7 @@
       stylix,
       nix-index-database,
       ...
-    }:
+    }@inputs:
 
     let
       system = "x86_64-linux";
@@ -68,7 +78,7 @@
             {
               home-manager.extraSpecialArgs = {
                 host = name;
-                inherit unstable;
+                inherit unstable inputs;
               };
 
               home-manager.sharedModules = [
