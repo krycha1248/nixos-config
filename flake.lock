@@ -195,11 +195,11 @@
     "hyprcapture": {
       "flake": false,
       "locked": {
-        "lastModified": 1797605406,
-        "narHash": "sha256-juTAkmy2ZkoaDokeOl3NuAOlFg+qmL4fAG5gffrq+0s=",
+        "lastModified": 1797988276,
+        "narHash": "sha256-bN/c/rZ1x0VmUrBeL+s6HjRbvEL5GP0BJVuBomvYPhY=",
         "owner": "gfhdhytghd",
         "repo": "HyprCapture",
-        "rev": "d4a35ef6b5d1d168d8a6c0c5306e42a3eddcda07",
+        "rev": "c309fc2cbda37413a3299f925fcb5faf5a6c04d8",
         "type": "github"
       },
       "original": {
