@@ -9,6 +9,12 @@
     htop
     btop
     jq
+    yq-go
+    tealdeer
+    dust
+    duf
+    nvtopPackages.full
+    intel-gpu-tools
     fastfetch
     tree
     cowsay

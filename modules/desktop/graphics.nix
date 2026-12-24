@@ -14,4 +14,6 @@
   environment.sessionVariables = {
     LIBVA_DRIVER_NAME = "iHD";
   };
+
+  programs.gpu-screen-recorder.enable = true;
 }

@@ -1,4 +1,4 @@
-{ ... }:
+{ config, ... }:
 
 {
   imports = [
@@ -18,4 +18,14 @@
 
   home.username = "krystian";
   home.homeDirectory = "/home/krystian";
+
+  home.sessionVariables = {
+    SSH_AUTH_SOCK = "${config.home.homeDirectory}/.bitwarden-ssh-agent.sock";
+  };
+
+  programs.ssh = {
+    enable = true;
+    enableDefaultConfig = false;
+    settings."*".IdentityAgent = "~/.bitwarden-ssh-agent.sock";
+  };
 }

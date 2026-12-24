@@ -10,6 +10,12 @@
   };
 
   networking.firewall.enable = true;
+
+  boot.kernelModules = [ "tcp_bbr" ];
+  boot.kernel.sysctl = {
+    "net.core.default_qdisc" = "fq";
+    "net.ipv4.tcp_congestion_control" = "bbr";
+  };
   services.resolved = {
     enable = true;
     # Avahi handles mDNS (.local) for printing/scanning; disable resolved's mDNS responder to avoid port 5353 conflicts.
