@@ -579,6 +579,9 @@ in
   security.pam.services.quickshell-lock = { };
 
   services.gnome.gnome-keyring.enable = true;
+  # Disable GCR's ssh-agent wrapper so it does not overwrite SSH_AUTH_SOCK
+  # (/run/user/<uid>/gcr/ssh) and hijack Bitwarden's SSH agent in GUI apps (e.g. VS Code).
+  services.gnome.gcr-ssh-agent.enable = false;
   security.pam.services.sddm.enableGnomeKeyring = true;
 
   xdg.portal = {
