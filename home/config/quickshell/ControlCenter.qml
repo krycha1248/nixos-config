@@ -71,12 +71,23 @@ LazyLoader {
             return out
         }
 
+        function isSmartFilterNode(n) {
+            if (!n) return false
+            const props = n.properties || ({})
+            if (props["filter.smart"] === "true" || props["filter.smart"] === true)
+                return true
+            const name = n.name || ""
+            return name.indexOf("filter.") === 0
+                || name === "echo_cancel_source"
+                || name === "rnnoise_source"
+        }
+
         readonly property var audioSinks: {
             const out = []
             const list = Pipewire.nodes.values
             for (let i = 0; i < list.length; i++) {
                 const n = list[i]
-                if (n && n.audio && n.isSink && !n.isStream)
+                if (n && n.audio && n.isSink && !n.isStream && !isSmartFilterNode(n))
                     out.push(n)
             }
             return out
@@ -87,7 +98,7 @@ LazyLoader {
             const list = Pipewire.nodes.values
             for (let i = 0; i < list.length; i++) {
                 const n = list[i]
-                if (n && n.audio && !n.isSink && !n.isStream)
+                if (n && n.audio && !n.isSink && !n.isStream && !isSmartFilterNode(n))
                     out.push(n)
             }
             return out

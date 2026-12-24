@@ -12,11 +12,16 @@
     extraConfig.pipewire."99-input-denoising" = {
       "context.modules" = [
         # 1. WebRTC Acoustic Echo Cancellation (removes speaker bleed from mic)
+        # Registered as a WirePlumber Smart Filter so it transparently wraps the
+        # active default physical microphone without creating routing loops.
         {
           name = "libpipewire-module-echo-cancel";
           args = {
             "library.name" = "aec/libspa-aec-webrtc";
             "monitor.mode" = true;
+            "audio.rate" = 48000;
+            "audio.channels" = 2;
+            "audio.position" = [ "FL" "FR" ];
             "aec.args" = {
               "webrtc.gain_control" = true;
               "webrtc.extended_filter" = true;
@@ -26,19 +31,19 @@
             "capture.props" = {
               "node.name" = "capture.echo_cancel";
               "node.passive" = true;
-              "audio.rate" = 48000;
             };
             "source.props" = {
-              "node.name" = "echo_cancel_source";
-              "node.description" = "Echo Cancel (Intermediate)";
-              "audio.rate" = 48000;
-              "priority.session" = 1;
-              "priority.driver" = 1;
+              "node.name" = "filter.echo_cancel_source";
+              "node.description" = "Echo Cancel (Smart Filter)";
+              "filter.smart" = true;
+              "filter.smart.name" = "filter.echo-cancel";
+              "filter.smart.after" = [ "filter.rnnoise" ];
             };
           };
         }
 
-        # 2. RNNoise AI noise suppression chained after AEC
+        # 2. RNNoise AI noise suppression (stereo) chained after AEC via Smart Filters:
+        # Physical Mic -> AEC (FL, FR) -> RNNoise (FL, FR) -> Recording App
         {
           name = "libpipewire-module-filter-chain";
           args = {
@@ -50,7 +55,7 @@
                   type = "ladspa";
                   name = "rnnoise";
                   plugin = "${pkgs.rnnoise-plugin}/lib/ladspa/librnnoise_ladspa.so";
-                  label = "noise_suppressor_mono";
+                  label = "noise_suppressor_stereo";
                   control = {
                     "VAD Threshold (%)" = 50.0;
                     "VAD Grace Period (ms)" = 200;
@@ -58,19 +63,25 @@
                   };
                 }
               ];
+              inputs = [ "rnnoise:Input (L)" "rnnoise:Input (R)" ];
+              outputs = [ "rnnoise:Output (L)" "rnnoise:Output (R)" ];
             };
             "capture.props" = {
               "node.name" = "capture.rnnoise_source";
-              "target.object" = "echo_cancel_source";
-              "node.dont-fallback" = true;
               "node.passive" = true;
               "audio.rate" = 48000;
+              "audio.channels" = 2;
+              "audio.position" = [ "FL" "FR" ];
             };
             "playback.props" = {
-              "node.name" = "rnnoise_source";
+              "node.name" = "filter.rnnoise_source";
               "media.class" = "Audio/Source";
               "audio.rate" = 48000;
-              "priority.session" = 2500;
+              "audio.channels" = 2;
+              "audio.position" = [ "FL" "FR" ];
+              "filter.smart" = true;
+              "filter.smart.name" = "filter.rnnoise";
+              "filter.smart.before" = [ "filter.echo-cancel" ];
             };
           };
         }
