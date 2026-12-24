@@ -11,11 +11,39 @@
 
     extraConfig.pipewire."99-input-denoising" = {
       "context.modules" = [
+        # 1. WebRTC Acoustic Echo Cancellation (removes speaker bleed from mic)
+        {
+          name = "libpipewire-module-echo-cancel";
+          args = {
+            "library.name" = "aec/libspa-aec-webrtc";
+            "monitor.mode" = true;
+            "aec.args" = {
+              "webrtc.gain_control" = true;
+              "webrtc.extended_filter" = true;
+              "webrtc.noise_suppression" = false;
+              "webrtc.voice_detection" = false;
+            };
+            "capture.props" = {
+              "node.name" = "capture.echo_cancel";
+              "node.passive" = true;
+              "audio.rate" = 48000;
+            };
+            "source.props" = {
+              "node.name" = "echo_cancel_source";
+              "node.description" = "Echo Cancel (Intermediate)";
+              "audio.rate" = 48000;
+              "priority.session" = 1;
+              "priority.driver" = 1;
+            };
+          };
+        }
+
+        # 2. RNNoise AI noise suppression chained after AEC
         {
           name = "libpipewire-module-filter-chain";
           args = {
-            "node.description" = "Noise Canceling Microphone";
-            "media.name" = "Noise Canceling Microphone";
+            "node.description" = "Clean Microphone (AEC + RNNoise)";
+            "media.name" = "Clean Microphone (AEC + RNNoise)";
             "filter.graph" = {
               nodes = [
                 {
@@ -33,6 +61,8 @@
             };
             "capture.props" = {
               "node.name" = "capture.rnnoise_source";
+              "target.object" = "echo_cancel_source";
+              "node.dont-fallback" = true;
               "node.passive" = true;
               "audio.rate" = 48000;
             };
@@ -40,6 +70,7 @@
               "node.name" = "rnnoise_source";
               "media.class" = "Audio/Source";
               "audio.rate" = 48000;
+              "priority.session" = 2500;
             };
           };
         }
