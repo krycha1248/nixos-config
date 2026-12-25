@@ -22,5 +22,30 @@
 
   systemd.user.services.docker.unitConfig.ConditionUser = lib.mkForce "krystian";
 
+  # Weekly cleanup of unused images, containers, networks, and build cache (>7d)
+  # for rootless Docker (virtualisation.docker.autoPrune only targets root Docker).
+  systemd.user.services.docker-prune = {
+    description = "Prune unused rootless Docker resources";
+    after = [ "docker.service" ];
+    requires = [ "docker.service" ];
+    unitConfig.ConditionUser = "krystian";
+    serviceConfig = {
+      Type = "oneshot";
+      Environment = "DOCKER_HOST=unix://%t/docker.sock";
+      ExecStart = "${pkgs.docker}/bin/docker system prune --force --filter until=168h";
+    };
+  };
+
+  systemd.user.timers.docker-prune = {
+    description = "Weekly rootless Docker prune";
+    unitConfig.ConditionUser = "krystian";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "weekly";
+      Persistent = true;
+      RandomizedDelaySec = "1h";
+    };
+  };
+
   programs.virt-manager.enable = true;
 }

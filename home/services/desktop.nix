@@ -1,5 +1,15 @@
 { config, lib, pkgs, ... }:
 
+let
+  # Skip storing sensitive clipboard entries (e.g. passwords copied from Bitwarden)
+  # advertised with the standard Wayland/KDE password manager hint MIME type.
+  cliphistStoreSafe = pkgs.writeShellScript "cliphist-store-safe" ''
+    if ${pkgs.wl-clipboard}/bin/wl-paste --list-types 2>/dev/null | ${pkgs.gnugrep}/bin/grep -qx 'x-kde-passwordManagerHint'; then
+      exit 0
+    fi
+    exec ${pkgs.cliphist}/bin/cliphist store
+  '';
+in
 {
   systemd.user.services.hypridle = {
     Unit = {
@@ -173,7 +183,7 @@
     };
 
     Service = {
-      ExecStart = "${pkgs.wl-clipboard}/bin/wl-paste --type text --watch ${pkgs.cliphist}/bin/cliphist store";
+      ExecStart = "${pkgs.wl-clipboard}/bin/wl-paste --type text --watch ${cliphistStoreSafe}";
       Restart = "on-failure";
       RestartSec = 2;
     };

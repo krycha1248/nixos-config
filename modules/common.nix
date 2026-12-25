@@ -50,6 +50,8 @@
   # ------------------------------------------------------------
   # Others
   # ------------------------------------------------------------
+  services.dbus.implementation = "broker";
+
   documentation.man.cache.enable = true;
 
   services.journald.settings.Journal.SystemMaxUse = "500M";
