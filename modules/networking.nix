@@ -18,8 +18,11 @@
   };
   services.resolved = {
     enable = true;
-    # Avahi handles mDNS (.local) for printing/scanning; disable resolved's mDNS responder to avoid port 5353 conflicts.
-    settings.Resolve.MulticastDNS = "false";
+    settings.Resolve = {
+      # Avahi handles mDNS (.local) for printing/scanning; disable resolved's mDNS responder to avoid port 5353 conflicts.
+      MulticastDNS = "false";
+      DNSOverTLS = "opportunistic";
+    };
   };
 
   security.pki.certificateFiles = [
