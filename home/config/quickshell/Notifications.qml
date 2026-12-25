@@ -61,6 +61,68 @@ Scope {
         return !!src && src.indexOf("-symbolic") !== -1
     }
 
+    function focusNotificationApp(notif) {
+        if (!notif)
+            return false
+        Hyprland.refreshToplevels()
+        const list = Hyprland.toplevels.values
+        if (!list || list.length === 0)
+            return false
+
+        const senderPid = (notif.hints && notif.hints["sender-pid"] !== undefined)
+            ? Number(notif.hints["sender-pid"])
+            : 0
+        const candidates = [
+            String(notif.desktopEntry || "").toLowerCase().replace(/\.desktop$/, ""),
+            String(notif.appName || "").toLowerCase()
+        ].filter(s => s.length > 0)
+
+        let best = null
+        let bestRank = 999
+        let bestHist = 999999
+
+        for (let i = 0; i < list.length; i++) {
+            const top = list[i]
+            if (!top || !top.address)
+                continue
+            const ipc = top.lastIpcObject || ({})
+            const pid = Number(ipc.pid || 0)
+            const hist = (ipc.focusHistoryID !== undefined) ? Number(ipc.focusHistoryID) : 99999
+            const classes = [
+                (top.wayland && top.wayland.appId ? String(top.wayland.appId) : "").toLowerCase(),
+                String(ipc["class"] || "").toLowerCase(),
+                String(ipc.initialClass || "").toLowerCase()
+            ].filter(s => s.length > 0)
+
+            let rank = 999
+            if (senderPid > 0 && pid === senderPid) {
+                rank = 0
+            } else {
+                for (let c = 0; c < candidates.length; c++) {
+                    const cand = candidates[c]
+                    for (let k = 0; k < classes.length; k++) {
+                        if (classes[k] === cand) {
+                            rank = Math.min(rank, 1)
+                        } else if (classes[k].indexOf(cand) !== -1 || cand.indexOf(classes[k]) !== -1) {
+                            rank = Math.min(rank, 2)
+                        }
+                    }
+                }
+            }
+
+            if (rank < bestRank || (rank === bestRank && hist < bestHist)) {
+                best = top
+                bestRank = rank
+                bestHist = hist
+            }
+        }
+
+        if (!best || bestRank >= 999)
+            return false
+        notifRoot.shell.focusWindowOnWorkspace(best.workspace, best)
+        return true
+    }
+
     function resolveOsdIcon(notif) {
         if (!notif)
             return ""
@@ -929,9 +991,16 @@ Scope {
                             }
 
                             Text {
-                                visible: (notifWindow.modelData.body || "").trim().length > 0
+                                readonly property bool hasDefaultAction: (notifWindow.modelData.actions || []).some(a => a && a.identifier === "default")
+                                readonly property string cleanBody: {
+                                    let b = String(notifWindow.modelData.body || "").trim()
+                                    if (hasDefaultAction)
+                                        b = b.replace(/(?:^|\n)\s*click to focus\.?\s*$/i, "").trim()
+                                    return b
+                                }
+                                visible: cleanBody.length > 0
                                 Layout.fillWidth: true
-                                text: (notifWindow.modelData.body || "").trim()
+                                text: cleanBody
                                 color: notifRoot.shell.colMuted
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 14
@@ -972,17 +1041,25 @@ Scope {
 
                             delegate: Rectangle {
                                 required property var modelData
+                                readonly property string labelText: {
+                                    const t = String(modelData.text || "").trim()
+                                    if (t.length > 0)
+                                        return t
+                                    return modelData.identifier === "default" ? "Click to focus" : String(modelData.identifier || "Action")
+                                }
                                 radius: 7
                                 color: actionArea.containsMouse
                                     ? notifRoot.shell.colPrimary
                                     : Qt.rgba(notifRoot.shell.colContainerHigh.r, notifRoot.shell.colContainerHigh.g, notifRoot.shell.colContainerHigh.b, 0.90)
-                                implicitWidth: actionText.implicitWidth + 18
-                                implicitHeight: actionText.implicitHeight + 10
+                                width: Math.max(72, actionText.implicitWidth + 24)
+                                height: Math.max(28, actionText.implicitHeight + 12)
+                                implicitWidth: width
+                                implicitHeight: height
 
                                 Text {
                                     id: actionText
                                     anchors.centerIn: parent
-                                    text: modelData.text
+                                    text: parent.labelText
                                     color: actionArea.containsMouse ? notifRoot.shell.colOnPrimary : notifRoot.shell.colText
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
@@ -994,7 +1071,14 @@ Scope {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: modelData.invoke()
+                                    onClicked: {
+                                        modelData.invoke()
+                                        if (modelData.identifier === "default") {
+                                            notifRoot.focusNotificationApp(notifWindow.modelData)
+                                            if (notifWindow.modelData)
+                                                notifWindow.modelData.dismiss()
+                                        }
+                                    }
                                 }
                             }
                         }
