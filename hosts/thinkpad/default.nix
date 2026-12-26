@@ -1,18 +1,25 @@
-{ lib, pkgs, ... }:
+{ pkgs, ... }:
 
 {
   imports = [
     ./hardware-configuration.nix
   ];
 
-  # Keep strict mount permissions on /efi until ThinkPad is migrated off dual-ESP /efi mount.
-  fileSystems."/efi".options = lib.mkForce [ "fmask=0077" "dmask=0077" ];
-
   # ------------------------------------------------------------
   # Hostname
   # ------------------------------------------------------------
 
   networking.hostName = "thinkpad";
+
+  # ------------------------------------------------------------
+  # Bootloader (Windows on separate ESP nvme0n1p1)
+  # ------------------------------------------------------------
+
+  boot.loader.limine.extraEntries = ''
+    /Windows
+      protocol: efi
+      path: guid(9d059d78-4df7-41fa-8997-802e1ebc1d86):/EFI/Microsoft/Boot/bootmgfw.efi
+  '';
 
   # ------------------------------------------------------------
   # LUKS

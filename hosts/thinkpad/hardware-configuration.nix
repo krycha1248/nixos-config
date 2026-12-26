@@ -37,12 +37,6 @@
       options = [ "fmask=0022" "dmask=0022" ];
     };
 
-  fileSystems."/efi" =
-    { device = "/dev/disk/by-uuid/7A83-4BDD";
-      fsType = "vfat";
-      options = [ "fmask=0022" "dmask=0022" ];
-    };
-
   swapDevices =
     [ { device = "/dev/mapper/nixos--vg-swap"; }
     ];
