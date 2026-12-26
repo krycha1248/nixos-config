@@ -3,7 +3,7 @@
 {
   boot.kernelPackages = pkgs.linuxPackages;
 
-  boot.loader.timeout = 5;
+  boot.loader.timeout = 3;
 
   boot.loader.efi = {
     canTouchEfiVariables = true;
@@ -23,7 +23,7 @@
     secureBoot.enable = true;
 
     extraConfig = ''
-      quiet: yes
+      terse: yes
     '';
 
     # Minimal systemd-boot-like theme (pure black, monochrome text)
