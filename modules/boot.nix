@@ -41,7 +41,6 @@
 
       graphicalTerminal = {
         margin = 20;
-        font.scale = "2x2";
         background = "000000";
         foreground = "cccccc";
         brightBackground = "000000";
