@@ -1,12 +1,17 @@
 { config, pkgs, ... }:
 
 {
+  nix.daemonCPUSchedPolicy = "batch";
+  nix.daemonIOSchedClass = "idle";
+
   nix.settings = {
     experimental-features = [
       "nix-command"
       "flakes"
     ];
     auto-optimise-store = true;
+    min-free = 5 * 1024 * 1024 * 1024;
+    max-free = 15 * 1024 * 1024 * 1024;
     extra-substituters = [
       "https://nix-community.cachix.org"
     ];

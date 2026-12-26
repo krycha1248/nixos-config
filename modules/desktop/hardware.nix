@@ -32,6 +32,8 @@
     rulesProvider = pkgs.ananicy-rules-cachyos;
   };
 
+  services.irqbalance.enable = true;
+
   zramSwap = {
     enable = true;
     algorithm = "zstd";
@@ -41,5 +43,6 @@
   boot.kernel.sysctl = {
     "vm.swappiness" = 180;
     "vm.page-cluster" = 0;
+    "kernel.sysrq" = 176;
   };
 }

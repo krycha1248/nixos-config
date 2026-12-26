@@ -56,6 +56,8 @@
 
   services.journald.settings.Journal.SystemMaxUse = "500M";
 
+  systemd.coredump.settings.Coredump.MaxUse = "200M";
+
   fileSystems."/".options = [ "compress=zstd" "noatime" ];
   fileSystems."/home".options = [ "compress=zstd" "noatime" ];
   fileSystems."/nix".options = [ "compress=zstd" "noatime" ];
