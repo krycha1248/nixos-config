@@ -43,8 +43,8 @@
         foreground = "cccccc";
         brightBackground = "000000";
         brightForeground = "ffffff";
-        palette = "000000;aa0000;00aa00;aa5500;0000aa;aa00aa;aaaaaa;cccccc";
-        brightPalette = "555555;ff5555;55ff55;ffff55;5555ff;ff55ff;ffffff;ffffff";
+        palette = "000000;888888;888888;888888;888888;888888;aaaaaa;cccccc";
+        brightPalette = "555555;aaaaaa;cccccc;cccccc;cccccc;cccccc;ffffff;ffffff";
       };
     };
   };
