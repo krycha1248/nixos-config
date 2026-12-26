@@ -3,22 +3,32 @@
 {
   boot.kernelPackages = pkgs.linuxPackages;
 
-  boot.loader.systemd-boot.enable = false;
-  boot.loader.systemd-boot.editor = false;
   boot.loader.timeout = 5;
-
-  boot.lanzaboote = {
-    enable = true;
-    pkiBundle = "/var/lib/sbctl";
-    configurationLimit = 5;
-  };
 
   boot.loader.efi = {
     canTouchEfiVariables = true;
-    efiSysMountPoint = "/efi";
+    efiSysMountPoint = "/boot";
   };
 
-  boot.loader.systemd-boot.xbootldrMountPoint = "/boot";
+  boot.loader.limine = {
+    enable = true;
+    efiSupport = true;
+    enableEditor = false;
+    maxGenerations = 5;
+
+    enrollConfig = true;
+    validateChecksums = true;
+    panicOnChecksumMismatch = true;
+
+    secureBoot.enable = true;
+
+    style = {
+      interface = {
+        branding = "NixOS";
+        helpHidden = true;
+      };
+    };
+  };
 
   boot.initrd.kernelModules = [
     "i915"

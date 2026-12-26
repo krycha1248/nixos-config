@@ -12,6 +12,16 @@
   networking.hostName = "dell";
 
   # ------------------------------------------------------------
+  # Bootloader (Windows on separate ESP nvme0n1p1)
+  # ------------------------------------------------------------
+
+  boot.loader.limine.extraEntries = ''
+    /Windows
+      protocol: efi
+      path: guid(2d84f2f6-8f39-4404-81aa-d1c090199723):/EFI/Microsoft/Boot/bootmgfw.efi
+  '';
+
+  # ------------------------------------------------------------
   # LUKS
   # ------------------------------------------------------------
 

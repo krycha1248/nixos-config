@@ -1,9 +1,12 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   imports = [
     ./hardware-configuration.nix
   ];
+
+  # Keep strict mount permissions on /efi until ThinkPad is migrated off dual-ESP /efi mount.
+  fileSystems."/efi".options = lib.mkForce [ "fmask=0077" "dmask=0077" ];
 
   # ------------------------------------------------------------
   # Hostname

@@ -63,7 +63,6 @@
   fileSystems."/".options = [ "compress=zstd" "noatime" ];
   fileSystems."/home".options = [ "compress=zstd" "noatime" ];
   fileSystems."/nix".options = [ "compress=zstd" "noatime" ];
-  fileSystems."/efi".options = lib.mkForce [ "fmask=0077" "dmask=0077" ];
   fileSystems."/boot".options = lib.mkForce [ "fmask=0077" "dmask=0077" ];
 
   services.udev.extraRules = ''

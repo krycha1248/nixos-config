@@ -10,12 +10,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    lanzaboote = {
-      # Pinned to commit with XBOOTLDR support (nix-community/lanzaboote PR #456)
-      url = "github:nix-community/lanzaboote/403451d";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     stylix = {
       url = "github:nix-community/stylix/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -43,7 +37,6 @@
       nixpkgs,
       nixpkgs-unstable,
       home-manager,
-      lanzaboote,
       stylix,
       nix-index-database,
       ...
@@ -86,8 +79,6 @@
                 nix-index-database.homeModules.default
               ];
             }
-
-            lanzaboote.nixosModules.lanzaboote
           ];
         };
 
