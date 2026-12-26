@@ -24,6 +24,7 @@
 
     extraConfig = ''
       terse: yes
+      interface_help_color_bright: cccccc
     '';
 
     # Minimal systemd-boot-like theme (pure black, monochrome text)
@@ -33,7 +34,9 @@
 
       interface = {
         branding = "";
+        brandingColor = "cccccc";
         helpHidden = true;
+        helpColor = "888888";
       };
 
       graphicalTerminal = {
