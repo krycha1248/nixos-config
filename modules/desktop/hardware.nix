@@ -43,6 +43,8 @@
   boot.kernel.sysctl = {
     "vm.swappiness" = 180;
     "vm.page-cluster" = 0;
+    "vm.dirty_background_bytes" = 64 * 1024 * 1024;
+    "vm.dirty_bytes" = 256 * 1024 * 1024;
     "kernel.sysrq" = 176;
   };
 }

@@ -58,6 +58,8 @@
 
   systemd.coredump.settings.Coredump.MaxUse = "200M";
 
+  systemd.settings.Manager.DefaultTimeoutStopSec = "15s";
+
   fileSystems."/".options = [ "compress=zstd" "noatime" ];
   fileSystems."/home".options = [ "compress=zstd" "noatime" ];
   fileSystems."/nix".options = [ "compress=zstd" "noatime" ];
