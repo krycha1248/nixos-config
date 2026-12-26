@@ -2,7 +2,11 @@
 
 {
   home.packages = with pkgs; [
-    google-chrome
+    # Prevent Chrome from enabling its hidden Linux Battery Saver (30 FPS /
+    # reduced animations) when xdg-desktop-portal reports power-saver mode.
+    (google-chrome.override {
+      commandLineArgs = "--disable-features=BatterySaverModeFollowsSystemPowerSaver";
+    })
     vscode
     thunderbird
     teams-for-linux

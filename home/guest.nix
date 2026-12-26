@@ -9,6 +9,8 @@
   home.homeDirectory = "/home/guest";
 
   home.packages = with pkgs; [
-    google-chrome
+    (google-chrome.override {
+      commandLineArgs = "--disable-features=BatterySaverModeFollowsSystemPowerSaver";
+    })
   ];
 }
