@@ -22,10 +22,29 @@
 
     secureBoot.enable = true;
 
+    extraConfig = ''
+      quiet: yes
+    '';
+
+    # Minimal systemd-boot-like theme (pure black, monochrome text)
     style = {
+      wallpapers = [ ];
+      backdrop = "000000";
+
       interface = {
-        branding = "NixOS";
+        branding = "";
         helpHidden = true;
+      };
+
+      graphicalTerminal = {
+        margin = 20;
+        font.scale = "2x2";
+        background = "000000";
+        foreground = "cccccc";
+        brightBackground = "000000";
+        brightForeground = "ffffff";
+        palette = "000000;aa0000;00aa00;aa5500;0000aa;aa00aa;aaaaaa;cccccc";
+        brightPalette = "555555;ff5555;55ff55;ffff55;5555ff;ff55ff;ffffff;ffffff";
       };
     };
   };
