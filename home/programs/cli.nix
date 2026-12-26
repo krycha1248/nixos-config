@@ -55,4 +55,16 @@
     enableZshIntegration = true;
     nix-direnv.enable = true;
   };
+
+  programs.pay-respects = {
+    enable = true;
+    enableZshIntegration = true;
+    options = [
+      "--alias"
+      "fuck"
+      "--prompt-prefix"
+      "❯ "
+      "--nocnf"
+    ];
+  };
 }
