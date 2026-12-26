@@ -26,6 +26,7 @@ LazyLoader {
         property int cpuTempC: 0
         property double prevCpuTot: -1
         property double prevCpuIdle: -1
+        property var audioCardProfiles: []
 
         readonly property var wifiDevice: {
             const devs = Networking.devices.values
@@ -102,6 +103,47 @@ LazyLoader {
                     out.push(n)
             }
             return out
+        }
+
+        Process {
+            id: cardProfilesProc
+            running: ccLoader.shell.ccSection === "audio"
+            command: [
+                "sh", "-c",
+                "pw-dump | jq -c '[.[] | select(.type == \"PipeWire:Interface:Device\" and (.info.props.\"media.class\" == \"Audio/Device\") and ((.info.props.\"device.name\" // \"\") | startswith(\"alsa_card.\"))) | .id as $id | (.info.params.Profile[0].index // -1) as $active | (.info.params.EnumProfile // []) as $all | ($all | map(select(.available == \"yes\") | .name)) as $availNames | $all[] | select(.available == \"yes\" and (.name | startswith(\"output:\"))) | .name as $n | select(($n | contains(\"+input:\")) or (($availNames | index($n + \"+input:analog-stereo\")) == null)) | {cardId: $id, index, name: $n, description, active: (.index == $active)}]'"
+            ]
+            stdout: SplitParser {
+                onRead: data => {
+                    try {
+                        const parsed = JSON.parse(data)
+                        if (Array.isArray(parsed))
+                            ccWin.audioCardProfiles = parsed
+                    } catch (e) {}
+                }
+            }
+        }
+
+        Timer {
+            id: cardProfilesRefreshTimer
+            interval: 250
+            repeat: false
+            onTriggered: {
+                if (!cardProfilesProc.running)
+                    cardProfilesProc.running = true
+            }
+        }
+
+        Connections {
+            target: ccLoader.shell
+            function onCcSectionChanged() {
+                if (ccLoader.shell.ccSection === "audio" && !cardProfilesProc.running)
+                    cardProfilesProc.running = true
+            }
+        }
+
+        function setAudioCardProfile(cardId, profileIndex) {
+            Quickshell.execDetached(["wpctl", "set-profile", String(cardId), String(profileIndex)])
+            cardProfilesRefreshTimer.restart()
         }
 
         Process {
@@ -1264,6 +1306,60 @@ LazyLoader {
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: Pipewire.preferredDefaultAudioSource = modelData
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    visible: ccWin.audioCardProfiles.length > 1
+                                    Layout.topMargin: 4
+                                    text: "Audio Profile"
+                                    color: ccLoader.shell.colPrimary
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                }
+
+                                Repeater {
+                                    model: ccWin.audioCardProfiles.length > 1 ? ccWin.audioCardProfiles : []
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        readonly property bool isAct: !!modelData.active
+                                        Layout.fillWidth: true
+                                        height: 32
+                                        radius: 8
+                                        color: isAct
+                                            ? Qt.rgba(ccLoader.shell.colPrimary.r, ccLoader.shell.colPrimary.g, ccLoader.shell.colPrimary.b, 0.22)
+                                            : profArea.containsMouse ? ccLoader.shell.colContainerHigh : "transparent"
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 8
+                                            Text {
+                                                text: isAct ? "󰄬" : (modelData.name.indexOf("hdmi") !== -1 ? "󰍹" : "󰓃")
+                                                color: isAct ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 14
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: modelData.description || modelData.name
+                                                color: ccLoader.shell.colText
+                                                font.family: "Inter"
+                                                font.pixelSize: 12
+                                                font.bold: isAct
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: profArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: ccWin.setAudioCardProfile(modelData.cardId, modelData.index)
                                         }
                                     }
                                 }
