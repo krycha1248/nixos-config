@@ -21,6 +21,7 @@
     opencode
     bitwarden-cli
     python3
+    postgresql
   ];
 
   programs.yazi = {
