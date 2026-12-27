@@ -1,0 +1,110 @@
+# ============================================================
+# NixOS — Quick Install & Rescue Cheatsheet (Windows Dual-Boot)
+# Reference only — copy/run step by step. Full guide: INSTALL.md
+# ============================================================
+
+# 0. Variables (ADJUST after checking `lsblk`!)
+export HOST="thinkpad"              # thinkpad | dell
+export DISK="/dev/nvme0n1"
+export WIN_ESP="/dev/nvme0n1p1"     # existing Windows ESP (DO NOT FORMAT!)
+export BOOT_PART="/dev/nvme0n1p5"   # NEW 2G partition, type: EFI System
+export LUKS_PART="/dev/nvme0n1p6"   # NEW partition (remaining free space), type: Linux filesystem
+
+# 1. Partition unallocated space (after shrinking C: in Windows)
+#    Create ONLY two new partitions:
+#      - 2G, type: EFI System (dedicated /boot for NixOS + Limine)
+#      - remaining free space, type: Linux filesystem (LUKS2)
+#    DO NOT touch Windows partitions (ESP, MSR, C:, WinRE_DRV)!
+lsblk -o NAME,SIZE,FSTYPE,PARTTYPENAME,LABEL,PARTLABEL,PARTUUID
+cfdisk "$DISK"
+
+# 2. Format dedicated ESP (/boot) and LUKS2 container
+mkfs.vfat -F 32 "$BOOT_PART"
+cryptsetup luksFormat --type luks2 "$LUKS_PART"
+cryptsetup open "$LUKS_PART" cryptroot
+
+# 3. LVM inside LUKS2 (nixos-vg: 16G swap + root)
+pvcreate /dev/mapper/cryptroot
+vgcreate nixos-vg /dev/mapper/cryptroot
+lvcreate -L 16G -n swap nixos-vg
+mkswap /dev/nixos-vg/swap
+lvcreate -l 100%FREE -n root nixos-vg
+
+# 4. Btrfs and subvolumes (@, @home, @nix)
+mkfs.btrfs /dev/nixos-vg/root
+mount /dev/nixos-vg/root /mnt
+btrfs subvolume create /mnt/@
+btrfs subvolume create /mnt/@home
+btrfs subvolume create /mnt/@nix
+umount /mnt
+
+# 5. Mount target filesystems (do NOT mount Windows ESP!)
+mount -o subvol=@,compress=zstd,noatime /dev/nixos-vg/root /mnt
+mkdir -p /mnt/{home,nix,boot}
+mount -o subvol=@home,compress=zstd,noatime /dev/nixos-vg/root /mnt/home
+mount -o subvol=@nix,compress=zstd,noatime /dev/nixos-vg/root /mnt/nix
+mount -o fmask=0077,dmask=0077 "$BOOT_PART" /mnt/boot
+swapon /dev/mapper/nixos--vg-swap
+
+# 6. Clone flake repository and update host hardware config
+mkdir -p /mnt/home/krystian
+nix-shell -p git --run "git clone https://github.com/krycha1248/nixos-config.git /mnt/home/krystian/nixos"
+nixos-generate-config --root /mnt
+cp /mnt/etc/nixos/hardware-configuration.nix "/mnt/home/krystian/nixos/hosts/$HOST/hardware-configuration.nix"
+rm -rf /mnt/etc/nixos
+
+# Print UUIDs and update /mnt/home/krystian/nixos/hosts/$HOST/default.nix:
+echo "LUKS UUID (cryptroot):       $(blkid -s UUID -o value "$LUKS_PART")"
+echo "Windows ESP PARTUUID (guid): $(blkid -s PARTUUID -o value "$WIN_ESP")"
+vim "/mnt/home/krystian/nixos/hosts/$HOST/default.nix"
+
+# If you created new files (e.g. a new host), stage them for Nix Flakes:
+# nix-shell -p git --run "git -C /mnt/home/krystian/nixos add ."
+
+# 7. Generate Secure Boot keys (REQUIRED before nixos-install for Limine)
+nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#sbctl --command sh -c '
+  sbctl create-keys
+  mkdir -p /mnt/var/lib
+  cp -a /var/lib/sbctl /mnt/var/lib/sbctl
+'
+
+# 8. Install NixOS
+nixos-install --root /mnt --flake "/mnt/home/krystian/nixos#$HOST"
+
+# 9. Set krystian password and fix repo ownership
+nixos-enter --root /mnt
+# Inside the chroot:
+#   passwd krystian
+#   passwd guest   # optional
+#   chown -R krystian:users /home/krystian/nixos
+#   exit
+
+# 10. Clean unmount and reboot
+umount -R /mnt
+swapoff /dev/mapper/nixos--vg-swap
+vgchange -an nixos-vg
+cryptsetup close cryptroot
+reboot
+
+# ============================================================
+# 11. AFTER FIRST REBOOT — Enable Secure Boot
+#     (First put Secure Boot into Setup Mode in BIOS/UEFI!)
+# ============================================================
+# sudo sbctl status
+# sudo sbctl enroll-keys --microsoft --firmware-builtin
+# sudo nixos-rebuild boot --flake "/home/krystian/nixos#$(hostname)"
+# sudo sbctl verify
+# reboot  # -> Enable Secure Boot in BIOS/UEFI
+
+# ============================================================
+# RESCUE / CHROOT (From Live ISO)
+# ============================================================
+# cryptsetup open /dev/nvme0n1p6 cryptroot
+# vgchange -ay nixos-vg
+# mount -o subvol=@,compress=zstd,noatime /dev/nixos-vg/root /mnt
+# mount -o subvol=@home,compress=zstd,noatime /dev/nixos-vg/root /mnt/home
+# mount -o subvol=@nix,compress=zstd,noatime /dev/nixos-vg/root /mnt/nix
+# mount -o fmask=0077,dmask=0077 /dev/nvme0n1p5 /mnt/boot
+# swapon /dev/mapper/nixos--vg-swap
+# nixos-enter --root /mnt
+# nixos-rebuild boot --flake /home/krystian/nixos#thinkpad   # or #dell
