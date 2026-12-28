@@ -3,6 +3,10 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ../../modules/profiles/laptop.nix
+    ../../modules/hardware/intel-cpu.nix
+    ../../modules/hardware/intel-gpu.nix
+    ../../modules/hardware/fprintd.nix
   ];
 
   # ------------------------------------------------------------

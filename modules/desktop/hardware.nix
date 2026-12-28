@@ -47,4 +47,15 @@
     "vm.dirty_bytes" = 256 * 1024 * 1024;
     "kernel.sysrq" = 176;
   };
+
+  # Allow switching power profiles (tlp-pd on laptops / power-profiles-daemon on desktops)
+  # from systemd --user services (e.g. Quickshell), which run outside the active logind seat scope.
+  security.polkit.enable = true;
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile" && subject.isInGroup("users")) {
+        return polkit.Result.YES;
+      }
+    });
+  '';
 }

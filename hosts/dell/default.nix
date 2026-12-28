@@ -3,6 +3,10 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ../../modules/profiles/laptop.nix
+    ../../modules/hardware/intel-cpu.nix
+    ../../modules/hardware/intel-gpu.nix
+    ../../modules/hardware/fprintd.nix
   ];
 
   # ------------------------------------------------------------
@@ -117,7 +121,7 @@
 
   # ------------------------------------------------------------
   # Fingerprint reader driver (Broadcom ControlVault 3)
-  # Shared fprintd service, Polkit rule, and PAM policy live in modules/desktop/fprintd.nix.
+  # Shared fprintd service, Polkit rule, and PAM policy live in modules/hardware/fprintd.nix.
   # ------------------------------------------------------------
 
   services.fprintd.tod = {

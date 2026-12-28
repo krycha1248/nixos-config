@@ -2,10 +2,9 @@
 
 {
   # ------------------------------------------------------------
-  # Power management (TLP + tlp-pd + thermald + UPower)
+  # Laptop profile (TLP + tlp-pd + UPower battery policy + lid switch)
   # ------------------------------------------------------------
 
-  services.thermald.enable = true;
   services.power-profiles-daemon.enable = false;
 
   services.tlp = {
@@ -78,13 +77,9 @@
     criticalPowerAction = "PowerOff";
   };
 
-  # Allow switching power profiles from systemd --user services (e.g. Quickshell),
-  # which run outside the active logind seat scope.
-  security.polkit.extraConfig = ''
-    polkit.addRule(function(action, subject) {
-      if (action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile" && subject.isInGroup("users")) {
-        return polkit.Result.YES;
-      }
-    });
-  '';
+  services.logind.settings.Login = {
+    HandleLidSwitch = "suspend";
+    HandleLidSwitchExternalPower = "suspend";
+    HandleLidSwitchDocked = "ignore";
+  };
 }

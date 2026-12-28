@@ -39,7 +39,9 @@ Personal, flake-based **NixOS** and **Home Manager** configuration powering my l
 │   ├── snapper.nix            # Btrfs Snapper policies for / and /home
 │   ├── networking.nix         # NetworkManager, NetBird, BBR, resolved, LAN Root CA
 │   ├── nix-settings.nix       # Flakes, substituters, nh, nix-ld
-│   └── desktop/               # Hyprland/SDDM, audio, graphics, power (TLP), fprintd, virt, gaming, etc.
+│   ├── profiles/              # Form-factor profiles (laptop.nix with TLP/lid, desktop.nix with PPD)
+│   ├── hardware/              # Composable hardware modules (intel-cpu, intel-gpu, fprintd)
+│   └── desktop/               # Hyprland/SDDM, audio, generic graphics, hardware, virt, gaming, etc.
 ├── home/                      # Home Manager modules & dotfiles
 │   ├── krystian.nix           # Primary user profile
 │   ├── guest.nix              # Minimal guest profile

@@ -55,10 +55,6 @@
     };
   };
 
-  boot.initrd.kernelModules = [
-    "i915"
-  ];
-
   boot.plymouth = {
     enable = true;
     theme = "bgrt";
@@ -77,10 +73,4 @@
   ];
 
   boot.tmp.cleanOnBoot = true;
-
-  services.logind.settings.Login = {
-    HandleLidSwitch = "suspend";
-    HandleLidSwitchExternalPower = "suspend";
-    HandleLidSwitchDocked = "ignore";
-  };
 }

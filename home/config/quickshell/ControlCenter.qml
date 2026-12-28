@@ -1845,6 +1845,7 @@ LazyLoader {
                                 spacing: 10
 
                                 RowLayout {
+                                    visible: ccLoader.shell.hasBattery
                                     Layout.fillWidth: true
                                     Text {
                                         text: ccLoader.shell.batterySummary

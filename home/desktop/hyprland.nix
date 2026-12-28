@@ -199,6 +199,25 @@ let
       done < <(list_external_ddc_buses)
     }
 
+    has_backlight() {
+      [ -n "$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m 2>/dev/null || true)" ]
+    }
+
+    step_external_only_brightness() {
+      local delta="$1"
+      local state_dir="''${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness"
+      local pct_file="$state_dir/desktop.pct"
+      ${pkgs.coreutils}/bin/mkdir -p "$state_dir"
+      local cur
+      cur=$(${pkgs.coreutils}/bin/cat "$pct_file" 2>/dev/null || echo 50)
+      [[ "$cur" =~ ^[0-9]+$ ]] || cur=50
+      local next=$(( cur + delta ))
+      [ "$next" -lt 5 ] && next=5
+      [ "$next" -gt 100 ] && next=100
+      printf '%s' "$next" > "$pct_file"
+      printf '%s' "$next"
+    }
+
     case "''${1:-}" in
       brightness-set)
         RAW_PCT="''${2:-}"
@@ -206,13 +225,22 @@ let
         PCT="$RAW_PCT"
         [ "$PCT" -lt 5 ] && PCT=5
         [ "$PCT" -gt 100 ] && PCT=100
-        ${pkgs.brightnessctl}/bin/brightnessctl -c backlight set "''${PCT}%" >/dev/null 2>&1 || true
+        if has_backlight; then
+          ${pkgs.brightnessctl}/bin/brightnessctl -c backlight set "''${PCT}%" >/dev/null 2>&1 || true
+        else
+          ${pkgs.coreutils}/bin/mkdir -p "''${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness"
+          printf '%s' "$PCT" > "''${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness/desktop.pct"
+        fi
         sync_external_brightness "$PCT"
         ;;
 
       brightness-up)
-        ${pkgs.brightnessctl}/bin/brightnessctl -c backlight set 5%+ >/dev/null
-        PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | cut -d, -f4 | tr -d '%')
+        if has_backlight; then
+          ${pkgs.brightnessctl}/bin/brightnessctl -c backlight set 5%+ >/dev/null
+          PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | cut -d, -f4 | tr -d '%')
+        else
+          PCT=$(step_external_only_brightness 5)
+        fi
         sync_external_brightness "$PCT"
         ${pkgs.libnotify}/bin/notify-send \
           -t 2000 \
@@ -223,12 +251,16 @@ let
         ;;
 
       brightness-down)
-        # Keep minimum 5% so holding BrightnessDown never turns the display too dark.
-        MAX=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight max)
-        MIN=$(( MAX * 5 / 100 ))
-        [ "$MIN" -lt 1 ] && MIN=1
-        ${pkgs.brightnessctl}/bin/brightnessctl -c backlight --min-value="$MIN" set 5%- >/dev/null
-        PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | cut -d, -f4 | tr -d '%')
+        if has_backlight; then
+          # Keep minimum 5% so holding BrightnessDown never turns the display too dark.
+          MAX=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight max)
+          MIN=$(( MAX * 5 / 100 ))
+          [ "$MIN" -lt 1 ] && MIN=1
+          ${pkgs.brightnessctl}/bin/brightnessctl -c backlight --min-value="$MIN" set 5%- >/dev/null
+          PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | cut -d, -f4 | tr -d '%')
+        else
+          PCT=$(step_external_only_brightness -5)
+        fi
         sync_external_brightness "$PCT"
         ${pkgs.libnotify}/bin/notify-send \
           -t 2000 \

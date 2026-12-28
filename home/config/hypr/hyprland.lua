@@ -5,13 +5,28 @@
 -- ---------- Monitors (base fallback) ----------
 -- Used until hyprmoncfg applies a saved layout (loaded at the end of this file).
 
--- eDP-1 — main display
-hl.monitor({
-    output   = "eDP-1",
-    mode     = "preferred",
-    position = "auto",
-    scale    = 1.2,
-})
+local function has_internal_panel()
+    for i = 0, 3 do
+        local f = io.open("/sys/class/drm/card" .. i .. "-eDP-1/status", "r")
+        if f then
+            f:close()
+            return true
+        end
+    end
+    return false
+end
+
+local laptop_panel = has_internal_panel()
+
+-- eDP-1 — main display (laptops only)
+if laptop_panel then
+    hl.monitor({
+        output   = "eDP-1",
+        mode     = "preferred",
+        position = "auto",
+        scale    = 1.2,
+    })
+end
 
 -- Lenovo — optional, independent, positioned to the right
 hl.monitor({
@@ -21,14 +36,24 @@ hl.monitor({
     scale    = 1.0,
 })
 
--- Fallback — mirror the main display for any unknown output (e.g. HDMI projector)
-hl.monitor({
-    output   = "",
-    mode     = "preferred",
-    position = "auto",
-    scale    = 1.0,
-    mirror   = "eDP-1",
-})
+-- Fallback — on laptops mirror eDP-1 for unknown outputs (e.g. HDMI projector);
+-- on desktops use independent auto-positioned outputs.
+if laptop_panel then
+    hl.monitor({
+        output   = "",
+        mode     = "preferred",
+        position = "auto",
+        scale    = 1.0,
+        mirror   = "eDP-1",
+    })
+else
+    hl.monitor({
+        output   = "",
+        mode     = "preferred",
+        position = "auto",
+        scale    = 1.0,
+    })
+end
 
 -- Workaround for mirror rendering artifacts: disable damage tracking whenever
 -- any monitor is mirroring, and restore default (2) when mirroring ends.

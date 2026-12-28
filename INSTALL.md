@@ -310,7 +310,7 @@ On boot, you should see the **Limine** menu (with NixOS and `/Windows`), followe
   #   known_hosts
   ```
   Restore user files via `sudo borgctl list` / `sudo borgctl extract`.
-- **Fingerprint Reader (`modules/desktop/fprintd.nix`):**
+- **Fingerprint Reader (`modules/hardware/fprintd.nix`):**
   ```bash
   fprintd-enroll
   ```
