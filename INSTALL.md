@@ -50,8 +50,10 @@ NixOS uses a **dedicated 2 GiB EFI System Partition (`/boot`)** instead of shari
 ## 2. BIOS / UEFI Preparation
 
 1. Enter BIOS/UEFI setup (ThinkPad: `F1`, Dell: `F2`).
-2. **Disable Secure Boot** temporarily so the NixOS Live ISO can boot.
-   - You can also switch Secure Boot to **Setup Mode** (*Reset to Setup Mode* / *Clear all Secure Boot keys*) now, or do it right before step 10.
+2. **Put Secure Boot into Setup Mode** (*Reset to Setup Mode* / *Clear all Secure Boot keys*):
+   - In **Setup Mode**, Secure Boot is temporarily inactive (so the unsigned NixOS Live ISO boots normally) **and** UEFI allows `nixos-install` to automatically enroll your custom keys (`autoEnrollKeys`).Because modules/boot.nix enables boot.loader.limine.secureBoot.enable = true (without autoGenerateKeys), Limine's installer requires /mnt/var/lib/sbctl/keys to already exist during nixos-install, otherwise installation fails.
+
+
    - *ThinkPad:* avoid clearing the entire TPM ("Clear Security Chip") to preserve Windows keys.
 3. Ensure the system boots in **UEFI-only** mode (no Legacy/CSM).
 4. Save and boot the **NixOS Live ISO** (Minimal or Graphical) in UEFI mode.
@@ -231,25 +233,10 @@ Edit `/mnt/home/krystian/nixos/hosts/$HOST/default.nix` and update both entries:
 
 ---
 
-## 7. Generate Secure Boot Keys (BEFORE `nixos-install`)
+## 7. Install NixOS
 
-Because `modules/boot.nix` enables `boot.loader.limine.secureBoot.enable = true` (without `autoGenerateKeys`), Limine's installer requires `/mnt/var/lib/sbctl/keys` to **already exist during `nixos-install`**, otherwise installation fails.
-
-Generate the keys from the Live ISO and copy them into `/mnt`:
-
-```bash
-nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#sbctl --command sh -c '
-  sbctl create-keys
-  mkdir -p /mnt/var/lib
-  cp -a /var/lib/sbctl /mnt/var/lib/sbctl
-'
-```
-
-*(If you have a backup of existing `sbctl` keys for this machine, restore your `/var/lib/sbctl` directory into `/mnt/var/lib/sbctl` instead.)*
-
----
-
-## 8. Install NixOS
+> **Secure Boot keys:** `modules/boot.nix` enables `autoGenerateKeys = true` and `autoEnrollKeys.enable = true`. When no keys exist yet and UEFI is in **Setup Mode**, `nixos-install` automatically runs `sbctl create-keys`, enrolls them with `--microsoft --firmware-builtin`, and signs Limine.
+> *(If you have a backup of existing `sbctl` keys for this machine, copy your `/var/lib/sbctl` directory into `/mnt/var/lib/sbctl` before running `nixos-install`.)*
 
 ```bash
 nixos-install --root /mnt --flake "/mnt/home/krystian/nixos#$HOST"
@@ -259,7 +246,7 @@ You will be prompted to set the `root` password at the end of installation.
 
 ---
 
-## 9. Set User Password & Fix Repo Ownership
+## 8. Set User Password & Fix Repo Ownership
 
 `modules/users.nix` intentionally does not hardcode passwords for `krystian` or `guest`. Set the user password and fix ownership of the cloned repository before rebooting:
 
@@ -286,35 +273,32 @@ On boot, you should see the **Limine** menu (with NixOS and `/Windows`), followe
 
 ---
 
-## 10. Enable Secure Boot (Preserving Windows)
+## 9. Enable & Verify Secure Boot (Preserving Windows)
 
-1. Reboot into **BIOS/UEFI**.
-2. Put Secure Boot into **Setup Mode** (*Reset to Setup Mode* / *Clear all Secure Boot keys*), save, and boot into NixOS.
-3. In NixOS, enroll the keys and re-sign Limine:
+1. Reboot into **BIOS/UEFI** and turn **Secure Boot ON (Enabled)**.
+2. Boot into NixOS and verify Secure Boot status and EFI signatures:
 
    ```bash
    sudo sbctl status
-   # Verify: Setup Mode: Enabled
+   # Expected: Setup Mode: Disabled, Secure Boot: Enabled
 
-   # CRITICAL for Windows dual-boot & OEM hardware:
-   #   --microsoft        -> keeps Microsoft certificates for Windows / BitLocker
-   #   --firmware-builtin -> keeps vendor firmware certificates (Lenovo/Dell/Option ROMs)
-   sudo sbctl enroll-keys --microsoft --firmware-builtin
-
-   # Re-install and sign Limine (with enrollConfig = true)
-   sudo nixos-rebuild boot --flake "/home/krystian/nixos#$(hostname)"
-
-   # Verify all EFI binaries on /boot are signed
    sudo sbctl verify
    ```
 
-4. Reboot into **BIOS/UEFI** and turn **Secure Boot ON (Enabled)**.
-5. Verify both **NixOS** (`sudo sbctl status` -> `Secure Boot: Enabled`) and **`/Windows`** from the Limine menu.
+3. *(Fallback — only if BIOS was **not** in Setup Mode during `nixos-install`)*: switch BIOS to **Setup Mode**, boot NixOS, enroll keys manually, then re-enable Secure Boot in BIOS:
+
+   ```bash
+   sudo sbctl enroll-keys --microsoft --firmware-builtin
+   sudo nixos-rebuild boot --flake "/home/krystian/nixos#$(hostname)"
+   sudo sbctl verify
+   ```
+
+4. Test both **NixOS** and **`/Windows`** from the Limine menu.
    - On the first Windows boot after enabling custom Secure Boot keys, enter your saved BitLocker recovery key once; subsequent boots will proceed normally.
 
 ---
 
-## 11. Post-Install Checklist
+## 10. Post-Install Checklist
 
 - **BorgBackup (`modules/borgbackup.nix`):**
   Restore the root-only key directory:
@@ -343,7 +327,7 @@ On boot, you should see the **Limine** menu (with NixOS and `/Windows`), followe
 
 ---
 
-## 12. Rescue / Chroot (From Live ISO)
+## 11. Rescue / Chroot (From Live ISO)
 
 If you ever need to repair the system or bootloader from a Live ISO:
 

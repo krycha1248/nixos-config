@@ -20,7 +20,11 @@
     validateChecksums = true;
     panicOnChecksumMismatch = true;
 
-    secureBoot.enable = true;
+    secureBoot = {
+      enable = true;
+      autoGenerateKeys = true;
+      autoEnrollKeys.enable = true;
+    };
 
     extraConfig = ''
       terse: yes

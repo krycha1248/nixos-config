@@ -1,6 +1,7 @@
 # ============================================================
 # NixOS — Quick Install & Rescue Cheatsheet (Windows Dual-Boot)
 # Reference only — copy/run step by step. Full guide: INSTALL.md
+# Prerequisite: Boot Live ISO in UEFI + Secure Boot Setup Mode
 # ============================================================
 
 # 0. Variables (ADJUST after checking `lsblk`!)
@@ -61,17 +62,10 @@ vim "/mnt/home/krystian/nixos/hosts/$HOST/default.nix"
 # If you created new files (e.g. a new host), stage them for Nix Flakes:
 # nix-shell -p git --run "git -C /mnt/home/krystian/nixos add ."
 
-# 7. Generate Secure Boot keys (REQUIRED before nixos-install for Limine)
-nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#sbctl --command sh -c '
-  sbctl create-keys
-  mkdir -p /mnt/var/lib
-  cp -a /var/lib/sbctl /mnt/var/lib/sbctl
-'
-
-# 8. Install NixOS
+# 7. Install NixOS (auto-generates & enrolls sbctl keys with --microsoft --firmware-builtin)
 nixos-install --root /mnt --flake "/mnt/home/krystian/nixos#$HOST"
 
-# 9. Set krystian password and fix repo ownership
+# 8. Set krystian password and fix repo ownership
 nixos-enter --root /mnt
 # Inside the chroot:
 #   passwd krystian
@@ -79,7 +73,7 @@ nixos-enter --root /mnt
 #   chown -R krystian:users /home/krystian/nixos
 #   exit
 
-# 10. Clean unmount and reboot
+# 9. Clean unmount and reboot -> enable Secure Boot in BIOS/UEFI
 umount -R /mnt
 swapoff /dev/mapper/nixos--vg-swap
 vgchange -an nixos-vg
@@ -87,14 +81,15 @@ cryptsetup close cryptroot
 reboot
 
 # ============================================================
-# 11. AFTER FIRST REBOOT — Enable Secure Boot
-#     (First put Secure Boot into Setup Mode in BIOS/UEFI!)
+# 10. AFTER FIRST REBOOT — Verify Secure Boot
 # ============================================================
 # sudo sbctl status
-# sudo sbctl enroll-keys --microsoft --firmware-builtin
-# sudo nixos-rebuild boot --flake "/home/krystian/nixos#$(hostname)"
 # sudo sbctl verify
-# reboot  # -> Enable Secure Boot in BIOS/UEFI
+#
+# Fallback (only if BIOS was NOT in Setup Mode during nixos-install):
+#   sudo sbctl enroll-keys --microsoft --firmware-builtin
+#   sudo nixos-rebuild boot --flake "/home/krystian/nixos#$(hostname)"
+#   sudo sbctl verify
 
 # ============================================================
 # RESCUE / CHROOT (From Live ISO)
