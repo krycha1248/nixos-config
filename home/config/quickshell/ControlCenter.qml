@@ -283,6 +283,14 @@ LazyLoader {
             }
         }
 
+        Connections {
+            target: Networking
+            function onWifiEnabledChanged() {
+                if (ccWin.wifiDevice)
+                    ccWin.wifiDevice.scannerEnabled = Networking.wifiEnabled
+            }
+        }
+
         Component.onCompleted: {
             brightReadProc.running = true
             sysStatsProc.running = true

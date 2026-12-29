@@ -706,7 +706,7 @@ ShellRoot {
     }
 
     Timer {
-        interval: 1000
+        interval: shell.isRecording ? 1000 : 5000
         running: true
         repeat: true
         onTriggered: {
