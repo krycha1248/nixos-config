@@ -14,7 +14,7 @@ Personal, flake-based **NixOS** and **Home Manager** configuration powering my l
 - **Wayland Desktop (Hyprland + Quickshell)**
   - **Hyprland** (UWSM-managed) configured in Lua (`hyprland.lua`) with plugins: `hypr-dynamic-cursors`, `hyprland-macos-zoom`, and `HyprCapture`.
   - **Custom Quickshell UI** (`home/config/quickshell` & `quickshell-lock`): top bar, control center, app launcher, wallpaper picker, notifications, media/calendar/clipboard/emoji popups, window switcher, shortcuts overlay, power menu, desktop clock, and lockscreen.
-  - **Dynamic Theming**: **Matugen** + **Stylix** automatically adapt dark/light polarity and Material You palettes from the active wallpaper across Quickshell, GTK3/GTK4, Qt, Kitty, Hyprland, and dynamically recolored `Papirus-Matugen` folder icons.
+  - **Dynamic Theming**: **Matugen** + **Stylix** generate dark Material You palettes from the active wallpaper across Quickshell, GTK3/GTK4, Qt, Kitty, Hyprland, and dynamically recolored `Papirus-Matugen` folder icons, while the transparent top bar and desktop clock automatically adapt their contrast to light or dark wallpapers.
   - **Custom SDDM Wayland Theme**: minimal frosted-glass greeter running on KWin Wayland.
   - **Desktop Utilities**: region OCR screenshots (`tesseract` `pol+eng` + `HyprCapture`), unified internal backlight + external DDC/CI monitor brightness & audio OSD (`osd-control`), `hypridle`, `hyprpaper`, and `hyprsunset`.
 - **Boot, Security & Storage**
@@ -47,6 +47,7 @@ Personal, flake-based **NixOS** and **Home Manager** configuration powering my l
 │   ├── guest.nix              # Minimal guest profile
 │   ├── desktop/               # Hyprland Lua/scripts, Stylix/GTK/Qt theming, Matugen wallpaper pipeline
 │   ├── programs/              # CLI, devops, git, vim, zsh, desktop/media/gaming/android apps
+│   ├── services/              # User systemd services (desktop daemons, flake update notifier)
 │   └── config/                # Quickshell QML, Hyprland Lua, Matugen templates, Kitty, Wallpapers
 ├── certs/                     # Trusted LAN Root CA certificate
 ├── INSTALL.md                 # Full dual-boot installation & Secure Boot guide

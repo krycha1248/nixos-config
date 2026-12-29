@@ -51,9 +51,7 @@ NixOS uses a **dedicated 2 GiB EFI System Partition (`/boot`)** instead of shari
 
 1. Enter BIOS/UEFI setup (ThinkPad: `F1`, Dell: `F2`).
 2. **Put Secure Boot into Setup Mode** (*Reset to Setup Mode* / *Clear all Secure Boot keys*):
-   - In **Setup Mode**, Secure Boot is temporarily inactive (so the unsigned NixOS Live ISO boots normally) **and** UEFI allows `nixos-install` to automatically enroll your custom keys (`autoEnrollKeys`).Because modules/boot.nix enables boot.loader.limine.secureBoot.enable = true (without autoGenerateKeys), Limine's installer requires /mnt/var/lib/sbctl/keys to already exist during nixos-install, otherwise installation fails.
-
-
+   - In **Setup Mode**, Secure Boot is temporarily inactive (so the unsigned NixOS Live ISO boots normally) **and** UEFI allows `nixos-install` to automatically enroll your custom keys (`autoEnrollKeys`).
    - *ThinkPad:* avoid clearing the entire TPM ("Clear Security Chip") to preserve Windows keys.
 3. Ensure the system boots in **UEFI-only** mode (no Legacy/CSM).
 4. Save and boot the **NixOS Live ISO** (Minimal or Graphical) in UEFI mode.
