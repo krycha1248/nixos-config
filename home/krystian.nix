@@ -14,6 +14,8 @@
     ./programs/android.nix
     ./programs/media.nix
     ./programs/gaming.nix
+
+    ./services/update-notifier.nix
   ];
 
   home.username = "krystian";
