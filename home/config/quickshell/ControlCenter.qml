@@ -21,6 +21,7 @@ LazyLoader {
 
         property double lastBrightnessSetMs: 0
         property bool brightnessDragging: false
+        property bool hasInternalBacklight: false
         property int cpuPct: 0
         property int ramPct: 0
         property string ramLabel: ""
@@ -149,15 +150,34 @@ LazyLoader {
 
         Process {
             id: brightReadProc
-            command: ["sh", "-c", "brightnessctl -c backlight -m 2>/dev/null | cut -d, -f4 | tr -d '%'"]
+            command: [
+                "sh", "-c",
+                "val=$(brightnessctl -c backlight -m 2>/dev/null | cut -d, -f4 | tr -d '%'); " +
+                "if [ -n \"$val\" ]; then echo \"BL $val\"; exit 0; fi; " +
+                "has_ddc=0; for conn in /sys/class/drm/card*-*; do [ -d \"$conn\" ] || continue; " +
+                "name=$(basename \"$conn\"); name=\"${name#card*-}\"; " +
+                "case \"$name\" in eDP-*|LVDS-*) continue ;; esac; " +
+                "[ \"$(cat \"$conn/status\" 2>/dev/null)\" = connected ] || continue; " +
+                "bus=''; if [ -e \"$conn/ddc\" ]; then t=$(basename \"$(readlink -f \"$conn/ddc\")\"); [ \"${t#i2c-}\" != \"$t\" ] && bus=\"${t#i2c-}\"; fi; " +
+                "if [ -z \"$bus\" ]; then for t in \"$conn\"/i2c-*; do [ -e \"$t\" ] || continue; t=$(basename \"$t\"); [ \"${t#i2c-}\" != \"$t\" ] && bus=\"${t#i2c-}\" && break; done; fi; " +
+                "if [ -n \"$bus\" ] && [ -r \"/dev/i2c-$bus\" ] && [ -w \"/dev/i2c-$bus\" ]; then has_ddc=1; break; fi; done; " +
+                "if [ \"$has_ddc\" -eq 1 ]; then pct=$(cat \"${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness/desktop.pct\" 2>/dev/null || echo 50); echo \"DDC $pct\"; else echo NONE; fi"
+            ]
             stdout: SplitParser {
                 onRead: data => {
                     if (ccWin.brightnessDragging || (Date.now() - ccWin.lastBrightnessSetMs) < 700)
                         return
-                    const v = parseInt(data.trim(), 10)
-                    if (!isNaN(v)) {
-                        ccLoader.shell.brightnessPct = Math.max(5, Math.min(100, v))
-                        ccLoader.shell.hasBacklight = true
+                    const parts = data.trim().split(/\s+/)
+                    if (parts[0] === "BL" || parts[0] === "DDC") {
+                        const v = parseInt(parts[1], 10)
+                        if (!isNaN(v)) {
+                            ccLoader.shell.brightnessPct = Math.max(5, Math.min(100, v))
+                            ccLoader.shell.hasBacklight = true
+                            ccWin.hasInternalBacklight = (parts[0] === "BL")
+                        }
+                    } else if (parts[0] === "NONE") {
+                        ccLoader.shell.hasBacklight = false
+                        ccWin.hasInternalBacklight = false
                     }
                 }
             }
@@ -166,7 +186,7 @@ LazyLoader {
         Timer {
             id: brightPollTimer
             interval: 500
-            running: true
+            running: ccWin.hasInternalBacklight
             repeat: true
             onTriggered: {
                 if (!ccWin.brightnessDragging
@@ -471,6 +491,7 @@ LazyLoader {
 
                             // Wi-Fi tile
                             Rectangle {
+                                id: wifiTile
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 64
                                 radius: ccLoader.shell.radiusCard
@@ -497,7 +518,7 @@ LazyLoader {
 
                                             Text {
                                                 text: ccLoader.shell.wiredConnected ? "󰈀" : (Networking.wifiEnabled ? "󰤨" : "󰤭")
-                                                color: parent.parent.parent.parent.isOn ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
+                                                color: wifiTile.isOn ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
                                                 font.family: ccLoader.shell.fontMono
                                                 font.pixelSize: 21
                                             }
@@ -557,6 +578,7 @@ LazyLoader {
 
                             // Bluetooth tile
                             Rectangle {
+                                id: btTile
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 64
                                 radius: ccLoader.shell.radiusCard
@@ -583,7 +605,7 @@ LazyLoader {
 
                                             Text {
                                                 text: ""
-                                                color: parent.parent.parent.parent.isOn ? ccLoader.shell.colSecondary : ccLoader.shell.colMuted
+                                                color: btTile.isOn ? ccLoader.shell.colSecondary : ccLoader.shell.colMuted
                                                 font.family: ccLoader.shell.fontMono
                                                 font.pixelSize: 21
                                             }
@@ -694,6 +716,7 @@ LazyLoader {
 
                             // Audio devices expander tile
                             Rectangle {
+                                id: audioTile
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 58
                                 radius: ccLoader.shell.radiusCard
@@ -711,7 +734,7 @@ LazyLoader {
 
                                     Text {
                                         text: "󰓃"
-                                        color: parent.parent.open ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
+                                        color: audioTile.open ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
                                         font.family: ccLoader.shell.fontMono
                                         font.pixelSize: 20
                                     }

@@ -46,7 +46,7 @@ let
       case "$p" in
         /nix/store/*)
           local base
-          base=$(basename "$p")
+          base=$(${pkgs.coreutils}/bin/basename "$p")
           if [ -e "$WALLPAPERS_DIR/$base" ]; then
             printf '%s\n' "$WALLPAPERS_DIR/$base"
             return 0
@@ -60,8 +60,8 @@ let
       local WALLPAPER="$1"
       local LIVE="$2"
 
-      mkdir -p "$CACHE_DIR"
-      ln -sfn "$WALLPAPER" "$CURRENT_LINK"
+      ${pkgs.coreutils}/bin/mkdir -p "$CACHE_DIR"
+      ${pkgs.coreutils}/bin/ln -sfn "$WALLPAPER" "$CURRENT_LINK"
 
       # Pre-blur lockscreen wallpaper for Quickshell lockscreen
       ${pkgs.imagemagick}/bin/magick "$WALLPAPER" \
@@ -111,16 +111,16 @@ let
         local FOLDER_BACK="$FOLDER_BACK_DARK"
         local FOLDER_GLYPH="$FOLDER_GLYPH_DARK"
 
-        rm -rf "$ICON_DIR"
-        mkdir -p "$ICON_DIR"
-        cp -dR --no-preserve=mode,ownership "${papirusFoldersBase}/." "$ICON_DIR/"
+        ${pkgs.coreutils}/bin/rm -rf "$ICON_DIR"
+        ${pkgs.coreutils}/bin/mkdir -p "$ICON_DIR"
+        ${pkgs.coreutils}/bin/cp -dR --no-preserve=mode,ownership "${papirusFoldersBase}/." "$ICON_DIR/"
         ${pkgs.findutils}/bin/find "$ICON_DIR" -type f -name '*.svg' -exec \
           ${pkgs.gnused}/bin/sed -i \
             -e "s/#5294e2/$FOLDER_BODY/g" \
             -e "s/#4877b1/$FOLDER_BACK/g" \
             -e "s/#1d344f/$FOLDER_GLYPH/g" {} +
 
-        cat > "$ICON_DIR/index.theme" <<EOF
+        ${pkgs.coreutils}/bin/cat > "$ICON_DIR/index.theme" <<EOF
 [Icon Theme]
 Name=Papirus-Matugen
 Comment=Papirus with dynamic Material You folder colors
@@ -171,7 +171,7 @@ EOF
         ${pkgs.glib}/bin/gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Matugen' 2>/dev/null || true
 
         if [ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-          ${pkgs.hyprland}/bin/hyprctl hyprpaper wallpaper ",$WALLPAPER,fill" 2>/dev/null | grep -qi "ok" \
+          ${pkgs.hyprland}/bin/hyprctl hyprpaper wallpaper ",$WALLPAPER,fill" 2>/dev/null | ${pkgs.gnugrep}/bin/grep -qi "ok" \
             || ${pkgs.hyprland}/bin/hyprctl hyprpaper reload ",$WALLPAPER" >/dev/null 2>&1 \
             || true
           ${pkgs.hyprland}/bin/hyprctl reload >/dev/null 2>&1 || true
@@ -183,13 +183,13 @@ EOF
     }
 
     if [ "''${1:-}" = "--init" ]; then
-      mkdir -p "$CACHE_DIR"
+      ${pkgs.coreutils}/bin/mkdir -p "$CACHE_DIR"
       if [ -L "$CURRENT_LINK" ]; then
         RAW_TARGET=$(${pkgs.coreutils}/bin/readlink "$CURRENT_LINK" 2>/dev/null || true)
         if [ -n "$RAW_TARGET" ]; then
           MIGRATED=$(normalize_path "$RAW_TARGET")
           if [ -e "$MIGRATED" ] && [ "$MIGRATED" != "$RAW_TARGET" ]; then
-            ln -sfn "$MIGRATED" "$CURRENT_LINK"
+            ${pkgs.coreutils}/bin/ln -sfn "$MIGRATED" "$CURRENT_LINK"
           fi
         fi
       fi
@@ -198,10 +198,10 @@ EOF
           INIT_WALL="$DEFAULT_WALL"
         else
           INIT_WALL=$(${pkgs.findutils}/bin/find -L "$WALLPAPERS_DIR" -maxdepth 2 -type f \
-            \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | sort | head -n 1 || true)
+            \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | ${pkgs.coreutils}/bin/sort | ${pkgs.coreutils}/bin/head -n 1 || true)
         fi
         if [ -n "''${INIT_WALL:-}" ] && [ -e "$INIT_WALL" ]; then
-          ln -sfn "$(normalize_path "$INIT_WALL")" "$CURRENT_LINK"
+          ${pkgs.coreutils}/bin/ln -sfn "$(normalize_path "$INIT_WALL")" "$CURRENT_LINK"
         fi
       fi
       if [ -e "$CURRENT_LINK" ]; then
@@ -227,17 +227,17 @@ EOF
       CURRENT_REAL=$(${pkgs.coreutils}/bin/realpath "$CURRENT_LINK" 2>/dev/null || true)
     fi
 
-    mkdir -p "$CACHE_DIR"
+    ${pkgs.coreutils}/bin/mkdir -p "$CACHE_DIR"
     {
       for dir in "$HOME/Pictures/Wallpapers" "$WALLPAPERS_DIR"; do
         [ -d "$dir" ] || continue
         ${pkgs.findutils}/bin/find -L "$dir" -maxdepth 2 -type f \
           \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \)
-      done | sort -u
+      done | ${pkgs.coreutils}/bin/sort -u
     } | while IFS= read -r img; do
       stable=$(normalize_path "$img")
       real=$(${pkgs.coreutils}/bin/realpath "$img")
-      name=$(basename "$img")
+      name=$(${pkgs.coreutils}/bin/basename "$img")
       is_cur=false
       [ "$real" = "$CURRENT_REAL" ] && is_cur=true
       printf '%s\t%s\t%s\n' "$stable" "$name" "$is_cur"

@@ -53,7 +53,7 @@ let
   ocrScreenshot = pkgs.writeShellScriptBin "ocr-screenshot" ''
     set -euo pipefail
     IMG=$(${pkgs.coreutils}/bin/mktemp --suffix=.png)
-    trap 'rm -f "$IMG"' EXIT
+    trap '${pkgs.coreutils}/bin/rm -f "$IMG"' EXIT
 
     if ! ${hyprCapture}/bin/hyprcapture-shot region -o "$IMG" 2>/dev/null || [ ! -s "$IMG" ]; then
       exit 0
@@ -237,7 +237,7 @@ let
       brightness-up)
         if has_backlight; then
           ${pkgs.brightnessctl}/bin/brightnessctl -c backlight set 5%+ >/dev/null
-          PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | cut -d, -f4 | tr -d '%')
+          PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | ${pkgs.coreutils}/bin/cut -d, -f4 | ${pkgs.coreutils}/bin/tr -d '%')
         else
           PCT=$(step_external_only_brightness 5)
         fi
@@ -257,7 +257,7 @@ let
           MIN=$(( MAX * 5 / 100 ))
           [ "$MIN" -lt 1 ] && MIN=1
           ${pkgs.brightnessctl}/bin/brightnessctl -c backlight --min-value="$MIN" set 5%- >/dev/null
-          PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | cut -d, -f4 | tr -d '%')
+          PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | ${pkgs.coreutils}/bin/cut -d, -f4 | ${pkgs.coreutils}/bin/tr -d '%')
         else
           PCT=$(step_external_only_brightness -5)
         fi

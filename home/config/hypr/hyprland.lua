@@ -551,21 +551,21 @@ if hl.plugin.hyprcapture ~= nil then
         hl.plugin.hyprcapture.open_editor("window")
     end)
     -- Screenshot region (edit)
-    hl.bind("SUPER + SHIFT + S", function()
+    hl.bind(mainMod .. " + SHIFT + S", function()
         hl.plugin.hyprcapture.open_editor("region")
     end)
     -- Record region (toggle)
-    hl.bind("SUPER + R", function()
+    hl.bind(mainMod .. " + R", function()
         hl.plugin.hyprcapture.record_toggle("region")
     end)
     -- Record screen (toggle)
-    hl.bind("SUPER + ALT + R", function()
+    hl.bind(mainMod .. " + ALT + R", function()
         hl.plugin.hyprcapture.record_toggle("fullscreen")
     end)
 end
 
 -- OCR region to clipboard
-hl.bind("SUPER + SHIFT + O", hl.dsp.exec_cmd("ocr-screenshot"))
+hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("ocr-screenshot"))
 
 
 -- ---------- Dynamic Monitors (hyprmoncfg) ----------
@@ -575,5 +575,5 @@ local hyprmoncfg_monitors = os.getenv("HOME") .. "/.config/hypr/hyprmoncfg-monit
 local f = io.open(hyprmoncfg_monitors, "r")
 if f then
     f:close()
-    dofile(hyprmoncfg_monitors)
+    pcall(dofile, hyprmoncfg_monitors)
 end

@@ -605,8 +605,8 @@ ShellRoot {
         if (!entry)
             return ""
         if (entry.id && String(entry.id).length > 0) {
-            const idStr = String(entry.id)
-            return idStr.endsWith(".desktop") ? idStr : (idStr + ".desktop")
+            // Quickshell's DesktopEntry.id always strips the trailing ".desktop" extension.
+            return String(entry.id) + ".desktop"
         }
         return String(entry.name || "")
     }

@@ -52,10 +52,13 @@ LazyLoader {
             if (actionId === "lock") {
                 Quickshell.execDetached(["qs-lock"])
             } else if (actionId === "logout") {
-                if (Hyprland.usingLua)
+                if (Quickshell.env("UWSM_FINALIZE_VARNAMES") !== "") {
+                    Quickshell.execDetached(["uwsm", "stop"])
+                } else if (Hyprland.usingLua) {
                     Hyprland.dispatch("hl.dsp.exit()")
-                else
+                } else {
                     Hyprland.dispatch("exit")
+                }
             } else if (actionId === "suspend") {
                 Quickshell.execDetached(["systemctl", "suspend"])
             } else if (actionId === "reboot") {

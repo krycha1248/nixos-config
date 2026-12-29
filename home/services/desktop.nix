@@ -165,7 +165,9 @@ in
     };
 
     Service = {
-      ExecStart = "${pkgs.wl-clip-persist}/bin/wl-clip-persist --clipboard regular";
+      # Skip persisting sensitive clipboard entries (e.g. passwords copied from Bitwarden)
+      # advertised with the standard Wayland/KDE password manager hint MIME type.
+      ExecStart = "${pkgs.wl-clip-persist}/bin/wl-clip-persist --clipboard regular --all-mime-type-regex '^(?!x-kde-passwordManagerHint$).*'";
       Restart = "on-failure";
       RestartSec = 2;
     };

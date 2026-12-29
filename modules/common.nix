@@ -35,9 +35,8 @@
 
   i18n.defaultLocale = "en_GB.UTF-8";
 
-  console.keyMap = "pl";
-
   console = {
+    keyMap = "pl";
     font = "ter-v24n";
 
     packages = with pkgs; [

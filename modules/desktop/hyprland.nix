@@ -58,9 +58,9 @@ let
     EOF
 
     cat > "$themeDir/Main.qml" <<'EOF'
-    import QtQuick 2.15
-    import QtQuick.Window 2.15
-    import QtQuick.Controls 2.15
+    import QtQuick
+    import QtQuick.Window
+    import QtQuick.Controls
 
     Item {
         id: root
@@ -656,7 +656,6 @@ in
   ];
 
   environment.systemPackages = [
-    sddmTheme
     pkgs.catppuccin-cursors.mochaDark
   ];
 
