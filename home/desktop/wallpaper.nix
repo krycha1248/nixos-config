@@ -69,21 +69,23 @@ let
         -blur 0x12 -modulate 82,100,100 -brightness-contrast 0x-6 \
         -quality 90 "$CACHE_DIR/lock-wallpaper.jpg" 2>/dev/null || true
 
-      local FULL_LUMA CLOCK_LUMA TOP_STRIP_MAX MODE TOP_BRIGHT
+      local FULL_LUMA CLOCK_LUMA TOP_STRIP_MAX WALL_LIGHT TOP_BRIGHT
       FULL_LUMA=$(${pkgs.imagemagick}/bin/magick "$WALLPAPER" -resize 128x128 -colorspace Gray -format "%[fx:int(mean*100)]" info: 2>/dev/null || echo 20)
       CLOCK_LUMA=$(${pkgs.imagemagick}/bin/magick "$WALLPAPER" -gravity North -crop 50%x25%+0+10% +repage -resize 128x64 -colorspace Gray -format "%[fx:int(mean*100)]" info: 2>/dev/null || echo 20)
       TOP_STRIP_MAX=$(${pkgs.imagemagick}/bin/magick "$WALLPAPER" -gravity North -crop 100%x6%+0+0 +repage -resize 4x1\! -colorspace Gray -format "%[fx:int(maxima*100)]" info: 2>/dev/null || echo 20)
 
       if [ "$FULL_LUMA" -ge 55 ]; then
-        MODE="light"
+        WALL_LIGHT=true
       else
-        MODE="dark"
+        WALL_LIGHT=false
       fi
 
-      ${pkgs.matugen}/bin/matugen image "$WALLPAPER" --source-color-index 0 --mode "$MODE"
+      # Always generate dark mode so apps (GTK/Qt/Kitty/icons) stay dark regardless of wallpaper.
+      # quickshell.json still exports explicit *_light/*_dark tokens for Bar and DesktopClock contrast.
+      ${pkgs.matugen}/bin/matugen image "$WALLPAPER" --source-color-index 0 --mode dark
 
       local BAR_MODE
-      if [ "$MODE" = "light" ]; then
+      if [ "$WALL_LIGHT" = "true" ]; then
         BAR_MODE="light"
       elif [ "$TOP_STRIP_MAX" -ge 45 ]; then
         BAR_MODE="dark_scrim"
@@ -91,7 +93,7 @@ let
         BAR_MODE="dark_transparent"
       fi
 
-      if [ "$MODE" = "light" ] || [ "$CLOCK_LUMA" -ge 45 ]; then
+      if [ "$WALL_LIGHT" = "true" ] || [ "$CLOCK_LUMA" -ge 45 ]; then
         TOP_BRIGHT=true
       else
         TOP_BRIGHT=false
@@ -99,24 +101,15 @@ let
 
       printf '{"top_bright": %s, "bar_mode": "%s"}\n' "$TOP_BRIGHT" "$BAR_MODE" > "$CACHE_DIR/quickshell-mode.json"
 
-      # Update dynamic Papirus-Matugen folder icons
+      # Update dynamic Papirus-Matugen folder icons (always dark variant)
       if [ -f "$CACHE_DIR/folder-colors.env" ]; then
         # shellcheck disable=SC1091
         source "$CACHE_DIR/folder-colors.env"
         local ICON_DIR="$HOME/.local/share/icons/Papirus-Matugen"
-        local INHERIT_THEME FOLDER_BODY FOLDER_BACK FOLDER_GLYPH
-
-        if [ "$MODE" = "light" ]; then
-          INHERIT_THEME="Papirus-Light"
-          FOLDER_BODY="$FOLDER_BODY_LIGHT"
-          FOLDER_BACK="$FOLDER_BACK_LIGHT"
-          FOLDER_GLYPH="$FOLDER_GLYPH_LIGHT"
-        else
-          INHERIT_THEME="Papirus-Dark"
-          FOLDER_BODY="$FOLDER_BODY_DARK"
-          FOLDER_BACK="$FOLDER_BACK_DARK"
-          FOLDER_GLYPH="$FOLDER_GLYPH_DARK"
-        fi
+        local INHERIT_THEME="Papirus-Dark"
+        local FOLDER_BODY="$FOLDER_BODY_DARK"
+        local FOLDER_BACK="$FOLDER_BACK_DARK"
+        local FOLDER_GLYPH="$FOLDER_GLYPH_DARK"
 
         rm -rf "$ICON_DIR"
         mkdir -p "$ICON_DIR"
@@ -173,13 +166,8 @@ EOF
       fi
 
       if [ "$LIVE" = "1" ]; then
-        if [ "$MODE" = "light" ]; then
-          ${pkgs.glib}/bin/gsettings set org.gnome.desktop.interface color-scheme 'prefer-light' 2>/dev/null || true
-          ${pkgs.glib}/bin/gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3' 2>/dev/null || true
-        else
-          ${pkgs.glib}/bin/gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
-          ${pkgs.glib}/bin/gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark' 2>/dev/null || true
-        fi
+        ${pkgs.glib}/bin/gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+        ${pkgs.glib}/bin/gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark' 2>/dev/null || true
         ${pkgs.glib}/bin/gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Matugen' 2>/dev/null || true
 
         if [ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Bluetooth
@@ -464,7 +465,7 @@ LazyLoader {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 64
-                                radius: 13
+                                radius: ccLoader.shell.radiusCard
                                 readonly property bool isOn: Networking.wifiEnabled || ccLoader.shell.wiredConnected
                                 color: isOn
                                     ? Qt.rgba(ccLoader.shell.colPrimary.r, ccLoader.shell.colPrimary.g, ccLoader.shell.colPrimary.b, 0.24)
@@ -550,7 +551,7 @@ LazyLoader {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 64
-                                radius: 13
+                                radius: ccLoader.shell.radiusCard
                                 readonly property bool isOn: !!(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled)
                                 color: isOn
                                     ? Qt.rgba(ccLoader.shell.colSecondary.r, ccLoader.shell.colSecondary.g, ccLoader.shell.colSecondary.b, 0.24)
@@ -639,7 +640,7 @@ LazyLoader {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 58
-                                radius: 13
+                                radius: ccLoader.shell.radiusCard
                                 color: ccLoader.shell.dndEnabled
                                     ? Qt.rgba(ccLoader.shell.colTertiary.r, ccLoader.shell.colTertiary.g, ccLoader.shell.colTertiary.b, 0.24)
                                     : ccLoader.shell.colGlassSubtle
@@ -687,7 +688,7 @@ LazyLoader {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 58
-                                radius: 13
+                                radius: ccLoader.shell.radiusCard
                                 readonly property bool open: ccLoader.shell.ccSection === "audio"
                                 color: open
                                     ? Qt.rgba(ccLoader.shell.colPrimary.r, ccLoader.shell.colPrimary.g, ccLoader.shell.colPrimary.b, 0.24)
@@ -738,7 +739,7 @@ LazyLoader {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 58
-                                radius: 13
+                                radius: ccLoader.shell.radiusCard
                                 color: ccLoader.shell.nightLightEnabled
                                     ? Qt.rgba(ccLoader.shell.colTertiary.r, ccLoader.shell.colTertiary.g, ccLoader.shell.colTertiary.b, 0.24)
                                     : ccLoader.shell.colGlassSubtle
@@ -786,7 +787,7 @@ LazyLoader {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 58
-                                radius: 13
+                                radius: ccLoader.shell.radiusCard
                                 color: clipTileArea.containsMouse ? ccLoader.shell.colContainerHigh : ccLoader.shell.colGlassSubtle
                                 border.width: 1
                                 border.color: ccLoader.shell.colOutline
@@ -834,7 +835,7 @@ LazyLoader {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 58
-                                radius: 13
+                                radius: ccLoader.shell.radiusCard
                                 color: ccLoader.shell.caffeineEnabled
                                     ? Qt.rgba(ccLoader.shell.colSecondary.r, ccLoader.shell.colSecondary.g, ccLoader.shell.colSecondary.b, 0.24)
                                     : ccLoader.shell.colGlassSubtle
@@ -882,7 +883,7 @@ LazyLoader {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 58
-                                radius: 13
+                                radius: ccLoader.shell.radiusCard
                                 color: ccLoader.shell.isRecording
                                     ? Qt.rgba(ccLoader.shell.colError.r, ccLoader.shell.colError.g, ccLoader.shell.colError.b, 0.24)
                                     : recTileArea.containsMouse ? ccLoader.shell.colContainerHigh : ccLoader.shell.colGlassSubtle
@@ -934,7 +935,7 @@ LazyLoader {
                             visible: ccLoader.shell.ccSection === "network"
                             Layout.fillWidth: true
                             implicitHeight: wifiCol.implicitHeight + 20
-                            radius: 12
+                            radius: ccLoader.shell.radiusCard
                             color: ccLoader.shell.colGlassSubtle
                             border.width: 1
                             border.color: ccLoader.shell.colOutline
@@ -1065,7 +1066,7 @@ LazyLoader {
                             visible: ccLoader.shell.ccSection === "bluetooth"
                             Layout.fillWidth: true
                             implicitHeight: btCol.implicitHeight + 20
-                            radius: 12
+                            radius: ccLoader.shell.radiusCard
                             color: ccLoader.shell.colGlassSubtle
                             border.width: 1
                             border.color: ccLoader.shell.colOutline
@@ -1191,7 +1192,7 @@ LazyLoader {
                             visible: ccLoader.shell.ccSection === "audio"
                             Layout.fillWidth: true
                             implicitHeight: audioDevCol.implicitHeight + 20
-                            radius: 12
+                            radius: ccLoader.shell.radiusCard
                             color: ccLoader.shell.colGlassSubtle
                             border.width: 1
                             border.color: ccLoader.shell.colOutline
@@ -1370,7 +1371,7 @@ LazyLoader {
                         Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: slidersCol.implicitHeight + 28
-                            radius: 13
+                            radius: ccLoader.shell.radiusCard
                             color: ccLoader.shell.colGlassSubtle
                             border.width: 1
                             border.color: ccLoader.shell.colOutline
@@ -1700,7 +1701,7 @@ LazyLoader {
                         Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: statsRow.implicitHeight + 22
-                            radius: 13
+                            radius: ccLoader.shell.radiusCard
                             color: ccLoader.shell.colGlassSubtle
                             border.width: 1
                             border.color: ccLoader.shell.colOutline
@@ -1831,7 +1832,7 @@ LazyLoader {
                         Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: pwrCol.implicitHeight + 28
-                            radius: 13
+                            radius: ccLoader.shell.radiusCard
                             color: ccLoader.shell.colGlassSubtle
                             border.width: 1
                             border.color: ccLoader.shell.colOutline
@@ -1949,7 +1950,7 @@ LazyLoader {
                                 visible: ccLoader.shell.notificationHistory.length === 0
                                 Layout.fillWidth: true
                                 height: 74
-                                radius: 13
+                                radius: ccLoader.shell.radiusCard
                                 color: ccLoader.shell.colGlassSubtle
 
                                 Text {
@@ -1968,7 +1969,7 @@ LazyLoader {
                                     required property int index
                                     Layout.fillWidth: true
                                     implicitHeight: hRow.implicitHeight + 24
-                                    radius: 12
+                                    radius: ccLoader.shell.radiusCard
                                     color: ccLoader.shell.colGlassSubtle
                                     border.width: 1
                                     border.color: ccLoader.shell.colOutline
@@ -1981,16 +1982,32 @@ LazyLoader {
                                         anchors.margins: 12
                                         spacing: 12
 
-                                        Image {
-                                            visible: !!(modelData.icon && modelData.icon.length > 0 && status !== Image.Error)
+                                        Item {
+                                            readonly property bool tintIcon: !!(modelData.icon && modelData.icon.indexOf("-symbolic") !== -1)
+                                            visible: !!(modelData.icon && modelData.icon.length > 0 && histImg.status !== Image.Error)
                                             Layout.preferredWidth: 36
                                             Layout.preferredHeight: 36
                                             Layout.alignment: Qt.AlignTop
-                                            source: modelData.icon || ""
-                                            sourceSize.width: 48
-                                            sourceSize.height: 48
-                                            fillMode: Image.PreserveAspectFit
-                                            smooth: true
+
+                                            Image {
+                                                id: histImg
+                                                anchors.fill: parent
+                                                source: modelData.icon || ""
+                                                sourceSize.width: 48
+                                                sourceSize.height: 48
+                                                fillMode: Image.PreserveAspectFit
+                                                smooth: true
+                                                visible: !parent.tintIcon
+                                            }
+
+                                            MultiEffect {
+                                                anchors.fill: histImg
+                                                source: histImg
+                                                visible: parent.tintIcon && histImg.status === Image.Ready
+                                                brightness: 1.0
+                                                colorization: 1.0
+                                                colorizationColor: ccLoader.shell.colPrimary
+                                            }
                                         }
 
                                         ColumnLayout {
