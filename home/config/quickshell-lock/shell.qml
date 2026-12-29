@@ -11,15 +11,15 @@ ShellRoot {
     property date now: new Date()
     property var palette: ({})
 
-    // Dynamic Material You colors
-    readonly property color colPrimary: palette.primary || "#a3d398"
+    // Dynamic Material You colors (always dark-polarity to match dimmed lock wallpaper, Catppuccin Mocha fallback)
+    readonly property color colPrimary: palette.primary_dark || palette.primary || "#89b4fa"
     readonly property color colPrimaryOutline: Qt.rgba(colPrimary.r, colPrimary.g, colPrimary.b, 0.53)
-    readonly property color colSecondary: palette.secondary || "#baccb3"
-    readonly property color colSurfaceBase: palette.surface || "#10140f"
-    readonly property color colSurfaceInner: Qt.rgba(colSurfaceBase.r, colSurfaceBase.g, colSurfaceBase.b, 0.55)
-    readonly property color colOnSurface: palette.on_surface_dark || palette.on_surface || "#e0e4da"
-    readonly property color colOnSurfaceVariant: palette.on_surface_variant_dark || palette.on_surface_variant || "#c2c8bc"
-    readonly property color colError: palette.error || "#ffb4ab"
+    readonly property color colSecondary: palette.secondary_dark || palette.secondary || "#b4befe"
+    readonly property color colSurfaceBase: palette.surface_dark || palette.surface || "#181825"
+    readonly property color colSurfaceInner: Qt.rgba(colSurfaceBase.r, colSurfaceBase.g, colSurfaceBase.b, 0.65)
+    readonly property color colOnSurface: palette.on_surface_dark || palette.on_surface || "#cdd6f4"
+    readonly property color colOnSurfaceVariant: palette.on_surface_variant_dark || palette.on_surface_variant || "#a6adc8"
+    readonly property color colError: palette.error_dark || palette.error || "#f38ba8"
 
     readonly property string homeDir: Quickshell.env("HOME")
     readonly property string currentUser: Quickshell.env("USER")
@@ -647,7 +647,7 @@ ShellRoot {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "󰈷"
                             color: root.colOnSurfaceVariant
-                            font.family: "CodeNewRoman Nerd Font Mono"
+                            font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 15
                             renderType: Text.NativeRendering
                         }

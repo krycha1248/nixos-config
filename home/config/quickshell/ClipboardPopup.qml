@@ -177,12 +177,12 @@ LazyLoader {
             id: clipCard
             anchors.fill: parent
             anchors.margins: 1
-            radius: 16
+            radius: clipLoader.shell.radiusModal
             color: clipLoader.shell.colGlass
 
             HyprBorder {
                 shell: clipLoader.shell
-                radius: 16
+                radius: clipLoader.shell.radiusModal
             }
 
             Timer {
@@ -238,7 +238,7 @@ LazyLoader {
                         Text {
                             text: "󰅌"
                             color: clipLoader.shell.colPrimary
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: clipLoader.shell.fontMono
                             font.pixelSize: 20
                         }
 
@@ -252,7 +252,7 @@ LazyLoader {
                                 visible: searchInput.text.length === 0
                                 text: "Search clipboard..."
                                 color: clipLoader.shell.colMuted
-                                font.family: "Inter"
+                                font.family: clipLoader.shell.fontSans
                                 font.pixelSize: 19
                             }
 
@@ -264,7 +264,7 @@ LazyLoader {
                                 color: clipLoader.shell.colText
                                 selectionColor: clipLoader.shell.colPrimary
                                 selectedTextColor: clipLoader.shell.colOnPrimary
-                                font.family: "Inter"
+                                font.family: clipLoader.shell.fontSans
                                 font.pixelSize: 19
                                 clip: true
                                 focus: true
@@ -323,7 +323,7 @@ LazyLoader {
                                 anchors.centerIn: parent
                                 text: "Clear"
                                 color: clearArea.containsMouse ? clipLoader.shell.colOnPrimary : clipLoader.shell.colText
-                                font.family: "Inter"
+                                font.family: clipLoader.shell.fontSans
                                 font.pixelSize: 13
                             }
 
@@ -355,7 +355,7 @@ LazyLoader {
                         anchors.centerIn: parent
                         text: clipWin.query.trim().length > 0 ? "No matching entries" : "Clipboard history is empty"
                         color: clipLoader.shell.colMuted
-                        font.family: "Inter"
+                        font.family: clipLoader.shell.fontSans
                         font.pixelSize: 16
                     }
 
@@ -448,7 +448,7 @@ LazyLoader {
                                         anchors.centerIn: parent
                                         text: "󰋩"
                                         color: clipLoader.shell.colMuted
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: clipLoader.shell.fontMono
                                         font.pixelSize: 18
                                     }
                                 }
@@ -457,7 +457,7 @@ LazyLoader {
                                     visible: !clipRow.modelData.isImage
                                     text: "󰈙"
                                     color: clipRow.isCurrent ? clipLoader.shell.colPrimary : clipLoader.shell.colMuted
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: clipLoader.shell.fontMono
                                     font.pixelSize: 16
                                 }
 
@@ -465,7 +465,7 @@ LazyLoader {
                                     Layout.fillWidth: true
                                     text: clipRow.modelData.preview || ""
                                     color: clipRow.isCurrent ? clipLoader.shell.colPrimary : clipLoader.shell.colText
-                                    font.family: "Inter"
+                                    font.family: clipLoader.shell.fontSans
                                     font.pixelSize: clipRow.modelData.isImage ? 13 : 15
                                     font.weight: clipRow.isCurrent ? Font.Medium : Font.Normal
                                     elide: Text.ElideRight

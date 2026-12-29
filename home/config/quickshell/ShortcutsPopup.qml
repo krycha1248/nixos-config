@@ -441,12 +441,12 @@ LazyLoader {
         Rectangle {
             anchors.fill: parent
             anchors.margins: 1
-            radius: 16
+            radius: shortcutsLoader.shell.radiusModal
             color: shortcutsLoader.shell.colGlass
 
             HyprBorder {
                 shell: shortcutsLoader.shell
-                radius: 16
+                radius: shortcutsLoader.shell.radiusModal
             }
 
             ColumnLayout {
@@ -467,7 +467,7 @@ LazyLoader {
                         Text {
                             text: "󰌌"
                             color: shortcutsLoader.shell.colPrimary
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: shortcutsLoader.shell.fontMono
                             font.pixelSize: 20
                         }
 
@@ -481,7 +481,7 @@ LazyLoader {
                                 visible: filterInput.text.length === 0
                                 text: "Filter shortcuts..."
                                 color: shortcutsLoader.shell.colMuted
-                                font.family: "Inter"
+                                font.family: shortcutsLoader.shell.fontSans
                                 font.pixelSize: 18
                             }
 
@@ -493,7 +493,7 @@ LazyLoader {
                                 color: shortcutsLoader.shell.colText
                                 selectionColor: shortcutsLoader.shell.colPrimary
                                 selectedTextColor: shortcutsLoader.shell.colOnPrimary
-                                font.family: "Inter"
+                                font.family: shortcutsLoader.shell.fontSans
                                 font.pixelSize: 18
                                 clip: true
                                 focus: true
@@ -523,7 +523,7 @@ LazyLoader {
                         Text {
                             text: "ESC"
                             color: shortcutsLoader.shell.colMuted
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: shortcutsLoader.shell.fontMono
                             font.pixelSize: 12
                         }
                     }
@@ -567,7 +567,7 @@ LazyLoader {
                             anchors.bottomMargin: 4
                             text: modelData.title || ""
                             color: shortcutsLoader.shell.colPrimary
-                            font.family: "Inter"
+                            font.family: shortcutsLoader.shell.fontSans
                             font.pixelSize: 13
                             font.bold: true
                         }
@@ -592,7 +592,7 @@ LazyLoader {
                                     anchors.centerIn: parent
                                     text: modelData.keys || ""
                                     color: shortcutsLoader.shell.colText
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: shortcutsLoader.shell.fontMono
                                     font.pixelSize: 12
                                     font.bold: true
                                 }
@@ -602,7 +602,7 @@ LazyLoader {
                                 Layout.fillWidth: true
                                 text: modelData.desc || ""
                                 color: shortcutsLoader.shell.colMuted
-                                font.family: "Inter"
+                                font.family: shortcutsLoader.shell.fontSans
                                 font.pixelSize: 14
                                 elide: Text.ElideRight
                                 textFormat: Text.PlainText

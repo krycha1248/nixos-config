@@ -43,7 +43,7 @@ Variants {
             styleColor: clockVariants.shell.shadowColor
 
             font {
-                family: "CodeNewRoman Nerd Font Mono"
+                family: clockVariants.shell.fontClock
                 pixelSize: root.height * 0.11
                 weight: Font.Normal
             }
@@ -64,7 +64,7 @@ Variants {
                 styleColor: clockVariants.shell.shadowColor
 
                 font {
-                    family: "Inter"
+                    family: clockVariants.shell.fontSans
                     pixelSize: root.height * 0.027
                     weight: Font.Normal
                 }

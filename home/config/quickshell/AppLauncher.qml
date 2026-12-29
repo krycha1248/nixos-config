@@ -295,12 +295,12 @@ LazyLoader {
             id: launcherCard
             anchors.fill: parent
             anchors.margins: 1
-            radius: 16
+            radius: launcherLoader.shell.radiusModal
             color: launcherLoader.shell.colGlass
 
             HyprBorder {
                 shell: launcherLoader.shell
-                radius: 16
+                radius: launcherLoader.shell.radiusModal
             }
 
             Timer {
@@ -358,7 +358,7 @@ LazyLoader {
                         Text {
                             text: "󰍉"
                             color: launcherLoader.shell.colPrimary
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: launcherLoader.shell.fontMono
                             font.pixelSize: 20
                         }
 
@@ -372,7 +372,7 @@ LazyLoader {
                                 visible: searchInput.text.length === 0
                                 text: "Search..."
                                 color: launcherLoader.shell.colMuted
-                                font.family: "Inter"
+                                font.family: launcherLoader.shell.fontSans
                                 font.pixelSize: 19
                             }
 
@@ -384,7 +384,7 @@ LazyLoader {
                                 color: launcherLoader.shell.colText
                                 selectionColor: launcherLoader.shell.colPrimary
                                 selectedTextColor: launcherLoader.shell.colOnPrimary
-                                font.family: "Inter"
+                                font.family: launcherLoader.shell.fontSans
                                 font.pixelSize: 19
                                 clip: true
                                 focus: true
@@ -463,7 +463,7 @@ LazyLoader {
                         Text {
                             text: "󰃬"
                             color: launcherLoader.shell.colPrimary
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: launcherLoader.shell.fontMono
                             font.pixelSize: 20
                         }
 
@@ -471,7 +471,7 @@ LazyLoader {
                             Layout.fillWidth: true
                             text: "= " + launcherWin.calcResult
                             color: launcherLoader.shell.colText
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: launcherLoader.shell.fontMono
                             font.pixelSize: 19
                             font.bold: true
                             elide: Text.ElideRight
@@ -480,7 +480,7 @@ LazyLoader {
                         Text {
                             text: "Enter to copy"
                             color: launcherLoader.shell.colMuted
-                            font.family: "Inter"
+                            font.family: launcherLoader.shell.fontSans
                             font.pixelSize: 12
                         }
                     }
@@ -507,7 +507,7 @@ LazyLoader {
                             ? ('Run "' + launcherWin.query.trim() + '"')
                             : "No applications"
                         color: launcherLoader.shell.colMuted
-                        font.family: "Inter"
+                        font.family: launcherLoader.shell.fontSans
                         font.pixelSize: 16
                     }
 
@@ -583,7 +583,7 @@ LazyLoader {
                                     Layout.fillWidth: true
                                     text: appRow.modelData.name || ""
                                     color: appRow.isCurrent ? launcherLoader.shell.colPrimary : launcherLoader.shell.colText
-                                    font.family: "Inter"
+                                    font.family: launcherLoader.shell.fontSans
                                     font.pixelSize: 17
                                     font.weight: appRow.isCurrent ? Font.Medium : Font.Normal
                                     elide: Text.ElideRight

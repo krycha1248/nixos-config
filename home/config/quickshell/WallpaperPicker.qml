@@ -30,12 +30,12 @@ LazyLoader {
             id: wpCard
             anchors.fill: parent
             anchors.margins: 1
-            radius: 16
+            radius: pickerLoader.shell.radiusModal
             color: pickerLoader.shell.colGlass
 
             HyprBorder {
                 shell: pickerLoader.shell
-                radius: 16
+                radius: pickerLoader.shell.radiusModal
             }
 
             Timer {
@@ -81,7 +81,7 @@ LazyLoader {
                 visible: pickerLoader.shell.wallpapers.length === 0
                 text: "No wallpapers found"
                 color: pickerLoader.shell.colMuted
-                font.family: "Inter"
+                font.family: pickerLoader.shell.fontSans
                 font.pixelSize: 17
             }
 

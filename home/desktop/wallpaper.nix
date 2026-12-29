@@ -37,7 +37,7 @@ let
     CACHE_DIR="$HOME/.cache/matugen"
     CURRENT_LINK="$CACHE_DIR/current-wallpaper"
     WALLPAPERS_DIR="$HOME/.config/wallpapers"
-    DEFAULT_WALL="$WALLPAPERS_DIR/wallpaper3.jpg"
+    DEFAULT_WALL="$WALLPAPERS_DIR/wallpaper4.jpg"
 
     # Keep stable paths (~/.config/wallpapers/<name>) instead of ephemeral
     # /nix/store/<hash>-hm_wallpapers/<name> paths that turn into dangling symlinks after GC.

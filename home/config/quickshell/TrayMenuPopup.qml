@@ -37,12 +37,12 @@ LazyLoader {
         }
 
         margins {
-            top: 8
+            top: 10
             right: Math.max(8, trayMenuLoader.shell.trayMenuRightMargin)
         }
 
         implicitWidth: 224
-        implicitHeight: Math.max(40, menuCol.implicitHeight + 14)
+        implicitHeight: Math.max(40, menuCol.implicitHeight + 16)
         color: "transparent"
         exclusionMode: ExclusionMode.Normal
         exclusiveZone: 0
@@ -50,14 +50,16 @@ LazyLoader {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
-        // Matches default adw-gtk3 / GTK popover context menu styling
         Rectangle {
             anchors.fill: parent
             anchors.margins: 1
-            radius: 10
-            color: trayMenuLoader.shell.colContainerHigh
-            border.color: Qt.rgba(trayMenuLoader.shell.colText.r, trayMenuLoader.shell.colText.g, trayMenuLoader.shell.colText.b, 0.14)
-            border.width: 1
+            radius: trayMenuLoader.shell.radiusPanel
+            color: trayMenuLoader.shell.colGlass
+
+            HyprBorder {
+                shell: trayMenuLoader.shell
+                radius: trayMenuLoader.shell.radiusPanel
+            }
 
             focus: true
             Component.onCompleted: forceActiveFocus()
@@ -105,7 +107,7 @@ LazyLoader {
                             Layout.fillWidth: true
                             text: trayMenuWin.menuStack.length > 0 ? trayMenuWin.menuStack[trayMenuWin.menuStack.length - 1].title : "Back"
                             color: trayMenuLoader.shell.colText
-                            font.family: "Inter"
+                            font.family: trayMenuLoader.shell.fontSans
                             font.pixelSize: 13
                             font.weight: Font.Medium
                             elide: Text.ElideRight
@@ -135,7 +137,7 @@ LazyLoader {
                     horizontalAlignment: Text.AlignHCenter
                     text: "Loading menu..."
                     color: trayMenuLoader.shell.colMuted
-                    font.family: "Inter"
+                    font.family: trayMenuLoader.shell.fontSans
                     font.pixelSize: 13
                 }
 
@@ -187,7 +189,7 @@ LazyLoader {
                                     color: entryWrap.modelData.checkState === Qt.Checked
                                         ? trayMenuLoader.shell.colPrimary
                                         : trayMenuLoader.shell.colMuted
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: trayMenuLoader.shell.fontMono
                                     font.pixelSize: 13
                                 }
 
@@ -210,7 +212,7 @@ LazyLoader {
                                     color: entryWrap.modelData.enabled
                                         ? trayMenuLoader.shell.colText
                                         : Qt.rgba(trayMenuLoader.shell.colMuted.r, trayMenuLoader.shell.colMuted.g, trayMenuLoader.shell.colMuted.b, 0.50)
-                                    font.family: "Inter"
+                                    font.family: trayMenuLoader.shell.fontSans
                                     font.pixelSize: 13
                                     elide: Text.ElideRight
                                     textFormat: Text.PlainText

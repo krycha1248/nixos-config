@@ -196,9 +196,9 @@ end
 -- ---------- Dynamic Theme (matugen) ----------
 
 local theme = {
-    primary         = "4ae583",
-    tertiary        = "22c7b8",
-    outline_variant = "2a4244",
+    primary         = "89b4fa",
+    tertiary        = "f5c2e7",
+    outline_variant = "45475a",
 }
 
 local matugen_file = os.getenv("HOME") .. "/.cache/matugen/hyprland.lua"

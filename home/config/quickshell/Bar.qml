@@ -213,7 +213,7 @@ Variants {
                     color: barVariants.shell.barFg
                     style: Text.Raised
                     styleColor: barVariants.shell.barShadow
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: barVariants.shell.fontSans
                     font.pixelSize: 15
                     elide: Text.ElideRight
                     textFormat: Text.PlainText
@@ -244,7 +244,7 @@ Variants {
                     color: barVariants.shell.barFg
                     style: Text.Raised
                     styleColor: barVariants.shell.barShadow
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: barVariants.shell.fontMono
                     font.pixelSize: 16
                     font.bold: true
                 }
@@ -310,7 +310,7 @@ Variants {
                             color: barVariants.shell.barError
                             style: Text.Raised
                             styleColor: barVariants.shell.barShadow
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: barVariants.shell.fontMono
                             font.pixelSize: 13
                             font.bold: true
                         }
@@ -341,7 +341,7 @@ Variants {
                         color: barVariants.shell.barSecondary
                         style: Text.Raised
                         styleColor: barVariants.shell.barShadow
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: barVariants.shell.fontMono
                         font.pixelSize: 16
                     }
 
@@ -390,7 +390,7 @@ Variants {
                             : barVariants.shell.barFgMuted
                         style: Text.Raised
                         styleColor: barVariants.shell.barShadow
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: barVariants.shell.fontMono
                         font.pixelSize: 15
                         elide: Text.ElideRight
                         textFormat: Text.PlainText
@@ -448,7 +448,7 @@ Variants {
                         color: barVariants.shell.networkConnected ? barVariants.shell.barTertiary : barVariants.shell.barFgMuted
                         style: Text.Raised
                         styleColor: barVariants.shell.barShadow
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: barVariants.shell.fontMono
                         font.pixelSize: 15
                         textFormat: Text.PlainText
                     }
@@ -483,7 +483,7 @@ Variants {
                             : barVariants.shell.barFgMuted
                         style: Text.Raised
                         styleColor: barVariants.shell.barShadow
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: barVariants.shell.fontMono
                         font.pixelSize: 15
                         textFormat: Text.PlainText
                     }
@@ -515,7 +515,7 @@ Variants {
                         color: barVariants.shell.speakerMuted ? barVariants.shell.barFgMuted : barVariants.shell.barPrimary
                         style: Text.Raised
                         styleColor: barVariants.shell.barShadow
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: barVariants.shell.fontMono
                         font.pixelSize: 15
                         textFormat: Text.PlainText
                     }
@@ -562,7 +562,7 @@ Variants {
                         color: barVariants.shell.micMuted ? barVariants.shell.barFgMuted : barVariants.shell.barFg
                         style: Text.Raised
                         styleColor: barVariants.shell.barShadow
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: barVariants.shell.fontMono
                         font.pixelSize: 15
                         textFormat: Text.PlainText
                     }
@@ -616,7 +616,7 @@ Variants {
                         }
                         style: Text.Raised
                         styleColor: barVariants.shell.barShadow
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: barVariants.shell.fontMono
                         font.pixelSize: 15
                         textFormat: Text.PlainText
                     }
@@ -714,7 +714,7 @@ Variants {
                             : (barVariants.shell.unreadNotifications > 0 ? barVariants.shell.barPrimary : barVariants.shell.barFg)
                         style: Text.Raised
                         styleColor: barVariants.shell.barShadow
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: barVariants.shell.fontMono
                         font.pixelSize: 17
                     }
 

@@ -245,12 +245,12 @@ LazyLoader {
             id: emojiCard
             anchors.fill: parent
             anchors.margins: 1
-            radius: 16
+            radius: emojiLoader.shell.radiusModal
             color: emojiLoader.shell.colGlass
 
             HyprBorder {
                 shell: emojiLoader.shell
-                radius: 16
+                radius: emojiLoader.shell.radiusModal
             }
 
             Timer {
@@ -306,7 +306,7 @@ LazyLoader {
                         Text {
                             text: "󰞅"
                             color: emojiLoader.shell.colPrimary
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: emojiLoader.shell.fontMono
                             font.pixelSize: 20
                         }
 
@@ -320,7 +320,7 @@ LazyLoader {
                                 visible: searchInput.text.length === 0
                                 text: "Search emoji (EN / PL)..."
                                 color: emojiLoader.shell.colMuted
-                                font.family: "Inter"
+                                font.family: emojiLoader.shell.fontSans
                                 font.pixelSize: 17
                             }
 
@@ -332,7 +332,7 @@ LazyLoader {
                                 color: emojiLoader.shell.colText
                                 selectionColor: emojiLoader.shell.colPrimary
                                 selectedTextColor: emojiLoader.shell.colOnPrimary
-                                font.family: "Inter"
+                                font.family: emojiLoader.shell.fontSans
                                 font.pixelSize: 17
                                 clip: true
                                 focus: true
@@ -399,7 +399,7 @@ LazyLoader {
                         anchors.centerIn: parent
                         text: "No matching emojis"
                         color: emojiLoader.shell.colMuted
-                        font.family: "Inter"
+                        font.family: emojiLoader.shell.fontSans
                         font.pixelSize: 15
                     }
 
@@ -464,7 +464,7 @@ LazyLoader {
                                 Text {
                                     anchors.centerIn: parent
                                     text: cellWrap.modelData.e
-                                    font.family: "Noto Color Emoji"
+                                    font.family: emojiLoader.shell.fontEmoji
                                     font.pixelSize: 26
                                 }
 
@@ -506,7 +506,7 @@ LazyLoader {
 
                         Text {
                             text: parent.cur ? parent.cur.e : ""
-                            font.family: "Noto Color Emoji"
+                            font.family: emojiLoader.shell.fontEmoji
                             font.pixelSize: 16
                         }
 
@@ -514,7 +514,7 @@ LazyLoader {
                             Layout.fillWidth: true
                             text: parent.cur ? parent.cur.n : ""
                             color: emojiLoader.shell.colMuted
-                            font.family: "Inter"
+                            font.family: emojiLoader.shell.fontSans
                             font.pixelSize: 12
                             elide: Text.ElideRight
                         }
@@ -522,7 +522,7 @@ LazyLoader {
                         Text {
                             text: "Enter to copy"
                             color: emojiLoader.shell.colMuted
-                            font.family: "Inter"
+                            font.family: emojiLoader.shell.fontSans
                             font.pixelSize: 11
                         }
                     }

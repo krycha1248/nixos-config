@@ -467,12 +467,12 @@ Scope {
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 1
-                radius: 12
+                radius: notifRoot.shell.radiusCard
                 color: notifRoot.shell.colGlass
 
                 HyprBorder {
                     shell: notifRoot.shell
-                    radius: 12
+                    radius: notifRoot.shell.radiusCard
                 }
 
                 HoverHandler {
@@ -544,7 +544,7 @@ Scope {
                                 Layout.fillWidth: true
                                 text: notifRoot.osdTitle
                                 color: notifRoot.shell.colText
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: notifRoot.shell.fontSans
                                 font.pixelSize: 16
                                 font.bold: true
                                 elide: Text.ElideRight
@@ -555,7 +555,7 @@ Scope {
                                 visible: notifRoot.osdBody.length > 0
                                 text: notifRoot.osdBody
                                 color: notifRoot.shell.colMuted
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: notifRoot.shell.fontMono
                                 font.pixelSize: 15
                                 textFormat: Text.PlainText
                             }
@@ -618,12 +618,12 @@ Scope {
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 1
-                radius: 12
+                radius: notifRoot.shell.radiusCard
                 color: notifRoot.shell.colGlass
 
                 HyprBorder {
                     shell: notifRoot.shell
-                    radius: 12
+                    radius: notifRoot.shell.radiusCard
                 }
 
                 HoverHandler {
@@ -673,7 +673,7 @@ Scope {
                             visible: coverImg.status !== Image.Ready
                             text: "󰎈"
                             color: notifRoot.shell.colPrimary
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: notifRoot.shell.fontMono
                             font.pixelSize: 28
                         }
                     }
@@ -686,7 +686,7 @@ Scope {
                             Layout.fillWidth: true
                             text: notifRoot.mediaToastTitle
                             color: notifRoot.shell.colText
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: notifRoot.shell.fontSans
                             font.pixelSize: 16
                             font.bold: true
                             elide: Text.ElideRight
@@ -696,7 +696,7 @@ Scope {
                             Layout.fillWidth: true
                             text: notifRoot.mediaToastSubtitle
                             color: notifRoot.shell.colMuted
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: notifRoot.shell.fontSans
                             font.pixelSize: 14
                             elide: Text.ElideRight
                         }
@@ -719,7 +719,7 @@ Scope {
                                 anchors.centerIn: parent
                                 text: "󰒮"
                                 color: notifRoot.shell.colText
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: notifRoot.shell.fontMono
                                 font.pixelSize: 16
                             }
 
@@ -749,7 +749,7 @@ Scope {
                                 anchors.centerIn: parent
                                 text: (notifRoot.mediaToastPlayer && notifRoot.mediaToastPlayer.isPlaying) ? "󰏤" : "󰐊"
                                 color: notifRoot.shell.colPrimary
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: notifRoot.shell.fontMono
                                 font.pixelSize: 16
                             }
 
@@ -779,7 +779,7 @@ Scope {
                                 anchors.centerIn: parent
                                 text: "󰒭"
                                 color: notifRoot.shell.colText
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: notifRoot.shell.fontMono
                                 font.pixelSize: 16
                             }
 
@@ -859,12 +859,12 @@ Scope {
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 1
-                radius: 12
+                radius: notifRoot.shell.radiusCard
                 color: notifRoot.shell.colGlass
 
                 HyprBorder {
                     shell: notifRoot.shell
-                    radius: 12
+                    radius: notifRoot.shell.radiusCard
                     solid: notifWindow.isCritical || notifWindow.isLow
                     solidColor: notifWindow.isCritical
                         ? notifRoot.shell.colError
@@ -973,7 +973,7 @@ Scope {
                                     Layout.fillWidth: true
                                     text: notifWindow.modelData.summary || notifWindow.modelData.appName || "Notification"
                                     color: notifWindow.isCritical ? notifRoot.shell.colError : notifRoot.shell.colText
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: notifRoot.shell.fontSans
                                     font.pixelSize: 16
                                     font.bold: true
                                     elide: Text.ElideRight
@@ -984,7 +984,7 @@ Scope {
                                     visible: notifWindow.cleanAppName.length > 0
                                     text: notifWindow.cleanAppName
                                     color: notifRoot.shell.colMuted
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: notifRoot.shell.fontSans
                                     font.pixelSize: 12
                                     textFormat: Text.PlainText
                                 }
@@ -1002,7 +1002,7 @@ Scope {
                                 Layout.fillWidth: true
                                 text: cleanBody
                                 color: notifRoot.shell.colMuted
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: notifRoot.shell.fontSans
                                 font.pixelSize: 14
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 4
@@ -1061,7 +1061,7 @@ Scope {
                                     anchors.centerIn: parent
                                     text: parent.labelText
                                     color: actionArea.containsMouse ? notifRoot.shell.colOnPrimary : notifRoot.shell.colText
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: notifRoot.shell.fontSans
                                     font.pixelSize: 13
                                     textFormat: Text.PlainText
                                 }

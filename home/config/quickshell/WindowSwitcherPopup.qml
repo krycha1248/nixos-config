@@ -112,12 +112,12 @@ LazyLoader {
             id: winCard
             anchors.fill: parent
             anchors.margins: 1
-            radius: 16
+            radius: winLoader.shell.radiusModal
             color: winLoader.shell.colGlass
 
             HyprBorder {
                 shell: winLoader.shell
-                radius: 16
+                radius: winLoader.shell.radiusModal
             }
 
             Timer {
@@ -173,7 +173,7 @@ LazyLoader {
                         Text {
                             text: "󱂬"
                             color: winLoader.shell.colPrimary
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: winLoader.shell.fontMono
                             font.pixelSize: 20
                         }
 
@@ -187,7 +187,7 @@ LazyLoader {
                                 visible: searchInput.text.length === 0
                                 text: "Switch window..."
                                 color: winLoader.shell.colMuted
-                                font.family: "Inter"
+                                font.family: winLoader.shell.fontSans
                                 font.pixelSize: 19
                             }
 
@@ -199,7 +199,7 @@ LazyLoader {
                                 color: winLoader.shell.colText
                                 selectionColor: winLoader.shell.colPrimary
                                 selectedTextColor: winLoader.shell.colOnPrimary
-                                font.family: "Inter"
+                                font.family: winLoader.shell.fontSans
                                 font.pixelSize: 19
                                 clip: true
                                 focus: true
@@ -262,7 +262,7 @@ LazyLoader {
                         anchors.centerIn: parent
                         text: "No open windows"
                         color: winLoader.shell.colMuted
-                        font.family: "Inter"
+                        font.family: winLoader.shell.fontSans
                         font.pixelSize: 16
                     }
 
@@ -342,7 +342,7 @@ LazyLoader {
                                         Layout.fillWidth: true
                                         text: winRow.modelData.title
                                         color: winRow.isCurrent ? winLoader.shell.colPrimary : winLoader.shell.colText
-                                        font.family: "Inter"
+                                        font.family: winLoader.shell.fontSans
                                         font.pixelSize: 15
                                         font.weight: winRow.isCurrent ? Font.Medium : Font.Normal
                                         elide: Text.ElideRight
@@ -354,7 +354,7 @@ LazyLoader {
                                         Layout.fillWidth: true
                                         text: winRow.modelData.appId
                                         color: winLoader.shell.colMuted
-                                        font.family: "Inter"
+                                        font.family: winLoader.shell.fontSans
                                         font.pixelSize: 11
                                         elide: Text.ElideRight
                                         textFormat: Text.PlainText
@@ -371,7 +371,7 @@ LazyLoader {
                                         anchors.centerIn: parent
                                         text: winRow.modelData.wsLabel
                                         color: winRow.isCurrent ? winLoader.shell.colPrimary : winLoader.shell.colMuted
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: winLoader.shell.fontMono
                                         font.pixelSize: 11
                                         font.bold: winRow.isCurrent
                                     }

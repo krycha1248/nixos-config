@@ -83,12 +83,12 @@ LazyLoader {
             id: pwrCard
             anchors.fill: parent
             anchors.margins: 1
-            radius: 14
+            radius: powerLoader.shell.radiusPanel
             color: powerLoader.shell.colGlass
 
             HyprBorder {
                 shell: powerLoader.shell
-                radius: 14
+                radius: powerLoader.shell.radiusPanel
             }
 
             HoverHandler {
@@ -188,7 +188,7 @@ LazyLoader {
                                 color: pwrTile.isSelected
                                     ? pwrTile.accent
                                     : (pwrTile.modelData.danger ? powerLoader.shell.colError : powerLoader.shell.colText)
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: powerLoader.shell.fontMono
                                 font.pixelSize: 36
                             }
 
@@ -196,7 +196,7 @@ LazyLoader {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: pwrTile.modelData.label
                                 color: pwrTile.isSelected ? pwrTile.accent : powerLoader.shell.colMuted
-                                font.family: "Inter"
+                                font.family: powerLoader.shell.fontSans
                                 font.pixelSize: 16
                                 font.weight: pwrTile.isSelected ? Font.Medium : Font.Normal
                             }

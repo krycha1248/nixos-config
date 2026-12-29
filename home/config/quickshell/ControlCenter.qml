@@ -322,12 +322,12 @@ LazyLoader {
         Rectangle {
             anchors.fill: parent
             anchors.margins: 1
-            radius: 16
+            radius: ccLoader.shell.radiusModal
             color: ccLoader.shell.colGlass
 
             HyprBorder {
                 shell: ccLoader.shell
-                radius: 16
+                radius: ccLoader.shell.radiusModal
             }
 
             focus: true
@@ -351,7 +351,7 @@ LazyLoader {
                         Text {
                             text: Qt.formatTime(ccLoader.shell.now, "HH:mm")
                             color: ccLoader.shell.colText
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: ccLoader.shell.fontMono
                             font.pixelSize: 26
                             font.bold: true
                         }
@@ -359,7 +359,7 @@ LazyLoader {
                         Text {
                             text: Qt.formatDate(ccLoader.shell.now, "dddd, d MMMM")
                             color: ccLoader.shell.colMuted
-                            font.family: "Inter"
+                            font.family: ccLoader.shell.fontSans
                             font.pixelSize: 14
                         }
                     }
@@ -374,7 +374,7 @@ LazyLoader {
                             anchors.centerIn: parent
                             text: "󰸉"
                             color: wallBtnArea.containsMouse ? ccLoader.shell.colOnPrimary : ccLoader.shell.colText
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: ccLoader.shell.fontMono
                             font.pixelSize: 19
                         }
                         MouseArea {
@@ -399,7 +399,7 @@ LazyLoader {
                             anchors.centerIn: parent
                             text: "󰌾"
                             color: lockBtnArea.containsMouse ? ccLoader.shell.colOnPrimary : ccLoader.shell.colText
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: ccLoader.shell.fontMono
                             font.pixelSize: 19
                         }
                         MouseArea {
@@ -424,7 +424,7 @@ LazyLoader {
                             anchors.centerIn: parent
                             text: "󰐥"
                             color: pwrBtnArea.containsMouse ? ccLoader.shell.colOnPrimary : ccLoader.shell.colError
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: ccLoader.shell.fontMono
                             font.pixelSize: 19
                         }
                         MouseArea {
@@ -489,7 +489,7 @@ LazyLoader {
                                             Text {
                                                 text: ccLoader.shell.wiredConnected ? "󰈀" : (Networking.wifiEnabled ? "󰤨" : "󰤭")
                                                 color: parent.parent.parent.parent.isOn ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: ccLoader.shell.fontMono
                                                 font.pixelSize: 21
                                             }
 
@@ -500,7 +500,7 @@ LazyLoader {
                                                     Layout.fillWidth: true
                                                     text: ccLoader.shell.wiredConnected ? "Ethernet" : "Wi-Fi"
                                                     color: ccLoader.shell.colText
-                                                    font.family: "Inter"
+                                                    font.family: ccLoader.shell.fontSans
                                                     font.pixelSize: 15
                                                     font.bold: true
                                                     elide: Text.ElideRight
@@ -509,7 +509,7 @@ LazyLoader {
                                                     Layout.fillWidth: true
                                                     text: ccLoader.shell.networkLabel
                                                     color: ccLoader.shell.colMuted
-                                                    font.family: "Inter"
+                                                    font.family: ccLoader.shell.fontSans
                                                     font.pixelSize: 13
                                                     elide: Text.ElideRight
                                                 }
@@ -532,7 +532,7 @@ LazyLoader {
                                             anchors.centerIn: parent
                                             text: ccLoader.shell.ccSection === "network" ? "󰅃" : "󰅀"
                                             color: ccLoader.shell.colMuted
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 18
                                         }
                                         MouseArea {
@@ -575,7 +575,7 @@ LazyLoader {
                                             Text {
                                                 text: ""
                                                 color: parent.parent.parent.parent.isOn ? ccLoader.shell.colSecondary : ccLoader.shell.colMuted
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: ccLoader.shell.fontMono
                                                 font.pixelSize: 21
                                             }
 
@@ -586,7 +586,7 @@ LazyLoader {
                                                     Layout.fillWidth: true
                                                     text: "Bluetooth"
                                                     color: ccLoader.shell.colText
-                                                    font.family: "Inter"
+                                                    font.family: ccLoader.shell.fontSans
                                                     font.pixelSize: 15
                                                     font.bold: true
                                                     elide: Text.ElideRight
@@ -595,7 +595,7 @@ LazyLoader {
                                                     Layout.fillWidth: true
                                                     text: ccLoader.shell.bluetoothLabel
                                                     color: ccLoader.shell.colMuted
-                                                    font.family: "Inter"
+                                                    font.family: ccLoader.shell.fontSans
                                                     font.pixelSize: 13
                                                     elide: Text.ElideRight
                                                 }
@@ -621,7 +621,7 @@ LazyLoader {
                                             anchors.centerIn: parent
                                             text: ccLoader.shell.ccSection === "bluetooth" ? "󰅃" : "󰅀"
                                             color: ccLoader.shell.colMuted
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 18
                                         }
                                         MouseArea {
@@ -654,7 +654,7 @@ LazyLoader {
                                     Text {
                                         text: ccLoader.shell.dndEnabled ? "󰂛" : "󰂚"
                                         color: ccLoader.shell.dndEnabled ? ccLoader.shell.colTertiary : ccLoader.shell.colMuted
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: ccLoader.shell.fontMono
                                         font.pixelSize: 20
                                     }
                                     ColumnLayout {
@@ -663,14 +663,14 @@ LazyLoader {
                                         Text {
                                             text: "Do Not Disturb"
                                             color: ccLoader.shell.colText
-                                            font.family: "Inter"
+                                            font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 14
                                             font.bold: true
                                         }
                                         Text {
                                             text: ccLoader.shell.dndEnabled ? "Silenced" : "Active"
                                             color: ccLoader.shell.colMuted
-                                            font.family: "Inter"
+                                            font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 12
                                         }
                                     }
@@ -703,7 +703,7 @@ LazyLoader {
                                     Text {
                                         text: "󰓃"
                                         color: parent.parent.open ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: ccLoader.shell.fontMono
                                         font.pixelSize: 20
                                     }
                                     ColumnLayout {
@@ -712,7 +712,7 @@ LazyLoader {
                                         Text {
                                             text: "Audio Devices"
                                             color: ccLoader.shell.colText
-                                            font.family: "Inter"
+                                            font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 14
                                             font.bold: true
                                         }
@@ -720,7 +720,7 @@ LazyLoader {
                                             Layout.fillWidth: true
                                             text: Pipewire.defaultAudioSink ? (Pipewire.defaultAudioSink.description || Pipewire.defaultAudioSink.nickname || "Default") : "Default"
                                             color: ccLoader.shell.colMuted
-                                            font.family: "Inter"
+                                            font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 12
                                             elide: Text.ElideRight
                                         }
@@ -753,7 +753,7 @@ LazyLoader {
                                     Text {
                                         text: ccLoader.shell.nightLightEnabled ? "󰖔" : "󰖨"
                                         color: ccLoader.shell.nightLightEnabled ? ccLoader.shell.colTertiary : ccLoader.shell.colMuted
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: ccLoader.shell.fontMono
                                         font.pixelSize: 20
                                     }
                                     ColumnLayout {
@@ -762,14 +762,14 @@ LazyLoader {
                                         Text {
                                             text: "Night Light"
                                             color: ccLoader.shell.colText
-                                            font.family: "Inter"
+                                            font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 14
                                             font.bold: true
                                         }
                                         Text {
                                             text: ccLoader.shell.nightLightEnabled ? (ccLoader.shell.nightLightTemp + "K") : "Off"
                                             color: ccLoader.shell.colMuted
-                                            font.family: "Inter"
+                                            font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 12
                                         }
                                     }
@@ -799,7 +799,7 @@ LazyLoader {
                                     Text {
                                         text: "󰅌"
                                         color: ccLoader.shell.colPrimary
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: ccLoader.shell.fontMono
                                         font.pixelSize: 20
                                     }
                                     ColumnLayout {
@@ -808,14 +808,14 @@ LazyLoader {
                                         Text {
                                             text: "Clipboard"
                                             color: ccLoader.shell.colText
-                                            font.family: "Inter"
+                                            font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 14
                                             font.bold: true
                                         }
                                         Text {
                                             text: "History"
                                             color: ccLoader.shell.colMuted
-                                            font.family: "Inter"
+                                            font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 12
                                         }
                                     }
@@ -849,7 +849,7 @@ LazyLoader {
                                     Text {
                                         text: ccLoader.shell.caffeineEnabled ? "󰅶" : "󰾪"
                                         color: ccLoader.shell.caffeineEnabled ? ccLoader.shell.colSecondary : ccLoader.shell.colMuted
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: ccLoader.shell.fontMono
                                         font.pixelSize: 20
                                     }
                                     ColumnLayout {
@@ -858,14 +858,14 @@ LazyLoader {
                                         Text {
                                             text: "Caffeine"
                                             color: ccLoader.shell.colText
-                                            font.family: "Inter"
+                                            font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 14
                                             font.bold: true
                                         }
                                         Text {
                                             text: ccLoader.shell.caffeineEnabled ? "Keeping awake" : "Off"
                                             color: ccLoader.shell.colMuted
-                                            font.family: "Inter"
+                                            font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 12
                                         }
                                     }
@@ -897,7 +897,7 @@ LazyLoader {
                                     Text {
                                         text: "󰑊"
                                         color: ccLoader.shell.isRecording ? ccLoader.shell.colError : ccLoader.shell.colMuted
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: ccLoader.shell.fontMono
                                         font.pixelSize: 20
                                     }
                                     ColumnLayout {
@@ -906,14 +906,14 @@ LazyLoader {
                                         Text {
                                             text: "Record"
                                             color: ccLoader.shell.colText
-                                            font.family: "Inter"
+                                            font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 14
                                             font.bold: true
                                         }
                                         Text {
                                             text: ccLoader.shell.isRecording ? "Click to stop" : "Select region"
                                             color: ccLoader.shell.isRecording ? ccLoader.shell.colError : ccLoader.shell.colMuted
-                                            font.family: "Inter"
+                                            font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 12
                                         }
                                     }
@@ -953,7 +953,7 @@ LazyLoader {
                                         Layout.fillWidth: true
                                         text: "Wi-Fi Networks"
                                         color: ccLoader.shell.colText
-                                        font.family: "Inter"
+                                        font.family: ccLoader.shell.fontSans
                                         font.pixelSize: 12
                                         font.bold: true
                                     }
@@ -967,7 +967,7 @@ LazyLoader {
                                             anchors.centerIn: parent
                                             text: "nmtui"
                                             color: nmtuiArea.containsMouse ? ccLoader.shell.colOnPrimary : ccLoader.shell.colText
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 11
                                         }
                                         MouseArea {
@@ -987,7 +987,7 @@ LazyLoader {
                                     visible: !Networking.wifiEnabled
                                     text: "Wi-Fi is turned off"
                                     color: ccLoader.shell.colMuted
-                                    font.family: "Inter"
+                                    font.family: ccLoader.shell.fontSans
                                     font.pixelSize: 12
                                 }
 
@@ -995,7 +995,7 @@ LazyLoader {
                                     visible: Networking.wifiEnabled && ccWin.sortedWifiNetworks.length === 0
                                     text: "Scanning for networks..."
                                     color: ccLoader.shell.colMuted
-                                    font.family: "Inter"
+                                    font.family: ccLoader.shell.fontSans
                                     font.pixelSize: 12
                                 }
 
@@ -1019,14 +1019,14 @@ LazyLoader {
                                             Text {
                                                 text: ccLoader.shell.wifiSignalGlyph(modelData.signalStrength)
                                                 color: modelData.connected ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: ccLoader.shell.fontMono
                                                 font.pixelSize: 14
                                             }
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: modelData.name
                                                 color: ccLoader.shell.colText
-                                                font.family: "Inter"
+                                                font.family: ccLoader.shell.fontSans
                                                 font.pixelSize: 12
                                                 font.bold: modelData.connected
                                                 elide: Text.ElideRight
@@ -1034,7 +1034,7 @@ LazyLoader {
                                             Text {
                                                 text: modelData.connected ? "Connected" : (modelData.known ? "Saved" : "")
                                                 color: modelData.connected ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
-                                                font.family: "Inter"
+                                                font.family: ccLoader.shell.fontSans
                                                 font.pixelSize: 11
                                             }
                                         }
@@ -1084,7 +1084,7 @@ LazyLoader {
                                         Layout.fillWidth: true
                                         text: "Bluetooth Devices"
                                         color: ccLoader.shell.colText
-                                        font.family: "Inter"
+                                        font.family: ccLoader.shell.fontSans
                                         font.pixelSize: 12
                                         font.bold: true
                                     }
@@ -1098,7 +1098,7 @@ LazyLoader {
                                             anchors.centerIn: parent
                                             text: "bluetuith"
                                             color: btuiArea.containsMouse ? ccLoader.shell.colOnPrimary : ccLoader.shell.colText
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 11
                                         }
                                         MouseArea {
@@ -1118,7 +1118,7 @@ LazyLoader {
                                     visible: ccWin.pairedBtDevices.length === 0
                                     text: "No paired Bluetooth devices"
                                     color: ccLoader.shell.colMuted
-                                    font.family: "Inter"
+                                    font.family: ccLoader.shell.fontSans
                                     font.pixelSize: 12
                                 }
 
@@ -1142,14 +1142,14 @@ LazyLoader {
                                             Text {
                                                 text: ""
                                                 color: modelData.connected ? ccLoader.shell.colSecondary : ccLoader.shell.colMuted
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: ccLoader.shell.fontMono
                                                 font.pixelSize: 14
                                             }
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: modelData.name || modelData.deviceName || modelData.address
                                                 color: ccLoader.shell.colText
-                                                font.family: "Inter"
+                                                font.family: ccLoader.shell.fontSans
                                                 font.pixelSize: 12
                                                 font.bold: modelData.connected
                                                 elide: Text.ElideRight
@@ -1164,7 +1164,7 @@ LazyLoader {
                                                     return "Connect"
                                                 }
                                                 color: modelData.connected ? ccLoader.shell.colSecondary : ccLoader.shell.colMuted
-                                                font.family: "Inter"
+                                                font.family: ccLoader.shell.fontSans
                                                 font.pixelSize: 11
                                             }
                                         }
@@ -1207,7 +1207,7 @@ LazyLoader {
                                 Text {
                                     text: "Output Devices"
                                     color: ccLoader.shell.colPrimary
-                                    font.family: "Inter"
+                                    font.family: ccLoader.shell.fontSans
                                     font.pixelSize: 12
                                     font.bold: true
                                 }
@@ -1232,14 +1232,14 @@ LazyLoader {
                                             Text {
                                                 text: isDef ? "󰄬" : "󰓃"
                                                 color: isDef ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: ccLoader.shell.fontMono
                                                 font.pixelSize: 14
                                             }
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: modelData.description || modelData.nickname || modelData.name
                                                 color: ccLoader.shell.colText
-                                                font.family: "Inter"
+                                                font.family: ccLoader.shell.fontSans
                                                 font.pixelSize: 12
                                                 font.bold: isDef
                                                 elide: Text.ElideRight
@@ -1261,7 +1261,7 @@ LazyLoader {
                                     Layout.topMargin: 4
                                     text: "Input Devices"
                                     color: ccLoader.shell.colSecondary
-                                    font.family: "Inter"
+                                    font.family: ccLoader.shell.fontSans
                                     font.pixelSize: 12
                                     font.bold: true
                                 }
@@ -1286,14 +1286,14 @@ LazyLoader {
                                             Text {
                                                 text: isDef ? "󰄬" : ""
                                                 color: isDef ? ccLoader.shell.colSecondary : ccLoader.shell.colMuted
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: ccLoader.shell.fontMono
                                                 font.pixelSize: 14
                                             }
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: modelData.description || modelData.nickname || modelData.name
                                                 color: ccLoader.shell.colText
-                                                font.family: "Inter"
+                                                font.family: ccLoader.shell.fontSans
                                                 font.pixelSize: 12
                                                 font.bold: isDef
                                                 elide: Text.ElideRight
@@ -1315,7 +1315,7 @@ LazyLoader {
                                     Layout.topMargin: 4
                                     text: "Audio Profile"
                                     color: ccLoader.shell.colPrimary
-                                    font.family: "Inter"
+                                    font.family: ccLoader.shell.fontSans
                                     font.pixelSize: 12
                                     font.bold: true
                                 }
@@ -1340,14 +1340,14 @@ LazyLoader {
                                             Text {
                                                 text: isAct ? "󰄬" : (modelData.name.indexOf("hdmi") !== -1 ? "󰍹" : "󰓃")
                                                 color: isAct ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: ccLoader.shell.fontMono
                                                 font.pixelSize: 14
                                             }
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: modelData.description || modelData.name
                                                 color: ccLoader.shell.colText
-                                                font.family: "Inter"
+                                                font.family: ccLoader.shell.fontSans
                                                 font.pixelSize: 12
                                                 font.bold: isAct
                                                 elide: Text.ElideRight
@@ -1397,7 +1397,7 @@ LazyLoader {
                                             anchors.centerIn: parent
                                             text: ccLoader.shell.speakerIcon
                                             color: ccLoader.shell.speakerMuted ? ccLoader.shell.colMuted : ccLoader.shell.colPrimary
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 19
                                         }
                                         MouseArea {
@@ -1457,7 +1457,7 @@ LazyLoader {
                                         horizontalAlignment: Text.AlignRight
                                         text: ccLoader.shell.speakerMuted ? "Mute" : (Math.round(ccLoader.shell.speakerVolume * 100) + "%")
                                         color: ccLoader.shell.colMuted
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: ccLoader.shell.fontMono
                                         font.pixelSize: 14
                                     }
                                 }
@@ -1476,7 +1476,7 @@ LazyLoader {
                                             anchors.centerIn: parent
                                             text: ccLoader.shell.micMuted ? "" : ""
                                             color: ccLoader.shell.micMuted ? ccLoader.shell.colMuted : ccLoader.shell.colSecondary
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 19
                                         }
                                         MouseArea {
@@ -1536,7 +1536,7 @@ LazyLoader {
                                         horizontalAlignment: Text.AlignRight
                                         text: ccLoader.shell.micMuted ? "Mute" : (Math.round(ccLoader.shell.micVolume * 100) + "%")
                                         color: ccLoader.shell.colMuted
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: ccLoader.shell.fontMono
                                         font.pixelSize: 14
                                     }
                                 }
@@ -1554,7 +1554,7 @@ LazyLoader {
                                             anchors.centerIn: parent
                                             text: "󰃠"
                                             color: ccLoader.shell.colTertiary
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 19
                                         }
                                     }
@@ -1618,7 +1618,7 @@ LazyLoader {
                                         horizontalAlignment: Text.AlignRight
                                         text: ccLoader.shell.brightnessPct + "%"
                                         color: ccLoader.shell.colMuted
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: ccLoader.shell.fontMono
                                         font.pixelSize: 14
                                     }
                                 }
@@ -1636,7 +1636,7 @@ LazyLoader {
                                             anchors.centerIn: parent
                                             text: "󰖔"
                                             color: ccLoader.shell.colTertiary
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 19
                                         }
                                     }
@@ -1689,7 +1689,7 @@ LazyLoader {
                                         horizontalAlignment: Text.AlignRight
                                         text: ccLoader.shell.nightLightTemp + "K"
                                         color: ccLoader.shell.colMuted
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: ccLoader.shell.fontMono
                                         font.pixelSize: 13
                                     }
                                 }
@@ -1723,14 +1723,14 @@ LazyLoader {
                                         Text {
                                             text: "󰻠 CPU"
                                             color: ccLoader.shell.colMuted
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 12
                                         }
                                         Item { Layout.fillWidth: true }
                                         Text {
                                             text: ccWin.cpuPct + "%"
                                             color: ccWin.cpuPct >= 85 ? ccLoader.shell.colError : ccLoader.shell.colText
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 12
                                             font.bold: true
                                         }
@@ -1760,14 +1760,14 @@ LazyLoader {
                                         Text {
                                             text: "󰍛 RAM"
                                             color: ccLoader.shell.colMuted
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 12
                                         }
                                         Item { Layout.fillWidth: true }
                                         Text {
                                             text: ccWin.ramLabel || (ccWin.ramPct + "%")
                                             color: ccWin.ramPct >= 85 ? ccLoader.shell.colError : ccLoader.shell.colText
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 12
                                             font.bold: true
                                         }
@@ -1797,14 +1797,14 @@ LazyLoader {
                                         Text {
                                             text: "󰔏"
                                             color: ccWin.cpuTempC >= 80 ? ccLoader.shell.colError : ccLoader.shell.colTertiary
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 12
                                         }
                                         Item { Layout.fillWidth: true }
                                         Text {
                                             text: ccWin.cpuTempC > 0 ? (ccWin.cpuTempC + "°C") : "—"
                                             color: ccWin.cpuTempC >= 80 ? ccLoader.shell.colError : ccLoader.shell.colText
-                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.family: ccLoader.shell.fontMono
                                             font.pixelSize: 12
                                             font.bold: true
                                         }
@@ -1850,7 +1850,7 @@ LazyLoader {
                                     Text {
                                         text: ccLoader.shell.batterySummary
                                         color: ccLoader.shell.colPrimary
-                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.family: ccLoader.shell.fontMono
                                         font.pixelSize: 15
                                         font.bold: true
                                     }
@@ -1858,7 +1858,7 @@ LazyLoader {
                                     Text {
                                         text: ccLoader.shell.batteryDetailText
                                         color: ccLoader.shell.colMuted
-                                        font.family: "Inter"
+                                        font.family: ccLoader.shell.fontSans
                                         font.pixelSize: 13
                                     }
                                 }
@@ -1888,7 +1888,7 @@ LazyLoader {
                                                 anchors.centerIn: parent
                                                 text: modelData.icon + " " + modelData.label
                                                 color: isSel ? ccLoader.shell.colOnPrimary : ccLoader.shell.colText
-                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.family: ccLoader.shell.fontMono
                                                 font.pixelSize: 14
                                                 font.bold: isSel
                                             }
@@ -1917,7 +1917,7 @@ LazyLoader {
                                     Layout.fillWidth: true
                                     text: "Notifications (" + ccLoader.shell.notificationHistory.length + ")"
                                     color: ccLoader.shell.colText
-                                    font.family: "Inter"
+                                    font.family: ccLoader.shell.fontSans
                                     font.pixelSize: 15
                                     font.bold: true
                                 }
@@ -1932,7 +1932,7 @@ LazyLoader {
                                         anchors.centerIn: parent
                                         text: "Clear all"
                                         color: clrArea.containsMouse ? ccLoader.shell.colOnPrimary : ccLoader.shell.colText
-                                        font.family: "Inter"
+                                        font.family: ccLoader.shell.fontSans
                                         font.pixelSize: 13
                                     }
                                     MouseArea {
@@ -1956,7 +1956,7 @@ LazyLoader {
                                     anchors.centerIn: parent
                                     text: ccLoader.shell.dndEnabled ? "Do Not Disturb is enabled" : "No recent notifications"
                                     color: ccLoader.shell.colMuted
-                                    font.family: "Inter"
+                                    font.family: ccLoader.shell.fontSans
                                     font.pixelSize: 14
                                 }
                             }
@@ -2003,7 +2003,7 @@ LazyLoader {
                                                     Layout.fillWidth: true
                                                     text: modelData.summary || "Notification"
                                                     color: ccLoader.shell.colText
-                                                    font.family: "Inter"
+                                                    font.family: ccLoader.shell.fontSans
                                                     font.pixelSize: 15
                                                     font.bold: true
                                                     elide: Text.ElideRight
@@ -2012,7 +2012,7 @@ LazyLoader {
                                                 Text {
                                                     text: modelData.time || ""
                                                     color: ccLoader.shell.colMuted
-                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.family: ccLoader.shell.fontMono
                                                     font.pixelSize: 12
                                                 }
                                             }
@@ -2022,7 +2022,7 @@ LazyLoader {
                                                 Layout.fillWidth: true
                                                 text: modelData.body || ""
                                                 color: ccLoader.shell.colMuted
-                                                font.family: "Inter"
+                                                font.family: ccLoader.shell.fontSans
                                                 font.pixelSize: 14
                                                 wrapMode: Text.Wrap
                                                 maximumLineCount: 3

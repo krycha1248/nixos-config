@@ -42,6 +42,18 @@ ShellRoot {
     property var notificationHistory: []
     property int unreadNotifications: 0
 
+    // ---------- Shared Typography & Geometry Tokens ----------
+    readonly property string fontSans: "Inter"
+    readonly property string fontMono: "JetBrainsMono Nerd Font"
+    readonly property string fontClock: "CodeNewRoman Nerd Font Mono"
+    readonly property string fontEmoji: "Noto Color Emoji"
+
+    readonly property int radiusModal: 16
+    readonly property int radiusPanel: 14
+    readonly property int radiusCard: 12
+    readonly property int radiusItem: 8
+    readonly property int radiusPill: 7
+
     // ---------- Desktop clock colors ----------
     property color clockColor: topBright
         ? (palette.on_surface_light || "#1a1c19")

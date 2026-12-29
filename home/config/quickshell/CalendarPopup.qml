@@ -83,12 +83,12 @@ LazyLoader {
         Rectangle {
             anchors.fill: parent
             anchors.margins: 1
-            radius: 14
+            radius: calLoader.shell.radiusPanel
             color: calLoader.shell.colGlass
 
             HyprBorder {
                 shell: calLoader.shell
-                radius: 14
+                radius: calLoader.shell.radiusPanel
             }
 
             focus: true
@@ -120,7 +120,7 @@ LazyLoader {
                         Layout.fillWidth: true
                         text: Qt.formatDate(new Date(calWin.viewYear, calWin.viewMonth, 1), "MMMM yyyy")
                         color: calLoader.shell.colPrimary
-                        font.family: "Inter"
+                        font.family: calLoader.shell.fontSans
                         font.pixelSize: 18
                         font.bold: true
                         font.capitalization: Font.Capitalize
@@ -156,7 +156,7 @@ LazyLoader {
                             anchors.centerIn: parent
                             text: "Today"
                             color: todayBtnArea.containsMouse ? calLoader.shell.colOnPrimary : calLoader.shell.colText
-                            font.family: "Inter"
+                            font.family: calLoader.shell.fontSans
                             font.pixelSize: 13
                             font.bold: true
                         }
@@ -205,7 +205,7 @@ LazyLoader {
                             horizontalAlignment: Text.AlignHCenter
                             text: modelData
                             color: calLoader.shell.colSecondary
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: calLoader.shell.fontMono
                             font.pixelSize: 14
                             font.bold: true
                         }
@@ -230,7 +230,7 @@ LazyLoader {
                                     : modelData.inMonth
                                         ? calLoader.shell.colText
                                         : Qt.rgba(calLoader.shell.colMuted.r, calLoader.shell.colMuted.g, calLoader.shell.colMuted.b, 0.45)
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: calLoader.shell.fontMono
                                 font.pixelSize: 15
                                 font.bold: modelData.isToday
                             }

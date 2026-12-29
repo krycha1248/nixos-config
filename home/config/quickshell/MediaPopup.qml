@@ -78,12 +78,12 @@ LazyLoader {
         Rectangle {
             anchors.fill: parent
             anchors.margins: 1
-            radius: 14
+            radius: mediaLoader.shell.radiusPanel
             color: mediaLoader.shell.colGlass
 
             HyprBorder {
                 shell: mediaLoader.shell
-                radius: 14
+                radius: mediaLoader.shell.radiusPanel
             }
 
             focus: true
@@ -124,7 +124,7 @@ LazyLoader {
                                 anchors.centerIn: parent
                                 text: mediaLoader.shell.playerGlyph(modelData) + " " + (modelData.identity || "Player")
                                 color: isSel ? mediaLoader.shell.colOnPrimary : mediaLoader.shell.colText
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: mediaLoader.shell.fontMono
                                 font.pixelSize: 13
                                 font.bold: isSel
                             }
@@ -169,7 +169,7 @@ LazyLoader {
                             visible: bigCover.status !== Image.Ready
                             text: "󰎈"
                             color: mediaLoader.shell.colPrimary
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: mediaLoader.shell.fontMono
                             font.pixelSize: 38
                         }
                     }
@@ -182,7 +182,7 @@ LazyLoader {
                             Layout.fillWidth: true
                             text: mediaWin.player ? (mediaWin.player.trackTitle || "Nothing playing") : ""
                             color: mediaLoader.shell.colText
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: mediaLoader.shell.fontSans
                             font.pixelSize: 17
                             font.bold: true
                             elide: Text.ElideRight
@@ -194,7 +194,7 @@ LazyLoader {
                             Layout.fillWidth: true
                             text: mediaWin.player ? (mediaWin.player.trackArtist || "") : ""
                             color: mediaLoader.shell.colMuted
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: mediaLoader.shell.fontSans
                             font.pixelSize: 15
                             elide: Text.ElideRight
                             textFormat: Text.PlainText
@@ -205,7 +205,7 @@ LazyLoader {
                             Layout.fillWidth: true
                             text: mediaWin.player ? (mediaWin.player.trackAlbum || mediaWin.player.identity || "") : ""
                             color: Qt.rgba(mediaLoader.shell.colMuted.r, mediaLoader.shell.colMuted.g, mediaLoader.shell.colMuted.b, 0.78)
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: mediaLoader.shell.fontSans
                             font.pixelSize: 13
                             elide: Text.ElideRight
                             textFormat: Text.PlainText
@@ -267,14 +267,14 @@ LazyLoader {
                         Text {
                             text: mediaWin.fmtTime(mediaWin.displayPos)
                             color: mediaLoader.shell.colMuted
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: mediaLoader.shell.fontMono
                             font.pixelSize: 13
                         }
                         Item { Layout.fillWidth: true }
                         Text {
                             text: mediaWin.fmtTime(mediaWin.player ? mediaWin.player.length : 0)
                             color: mediaLoader.shell.colMuted
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: mediaLoader.shell.fontMono
                             font.pixelSize: 13
                         }
                     }
@@ -298,7 +298,7 @@ LazyLoader {
                             anchors.centerIn: parent
                             text: "󰒟"
                             color: (mediaWin.player && mediaWin.player.shuffle) ? mediaLoader.shell.colPrimary : mediaLoader.shell.colMuted
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: mediaLoader.shell.fontMono
                             font.pixelSize: 18
                         }
 
@@ -320,7 +320,7 @@ LazyLoader {
                             anchors.centerIn: parent
                             text: "󰒮"
                             color: mediaLoader.shell.colText
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: mediaLoader.shell.fontMono
                             font.pixelSize: 22
                         }
                         MouseArea {
@@ -341,7 +341,7 @@ LazyLoader {
                             anchors.centerIn: parent
                             text: (mediaWin.player && mediaWin.player.isPlaying) ? "󰏤" : "󰐊"
                             color: mediaLoader.shell.colOnPrimary
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: mediaLoader.shell.fontMono
                             font.pixelSize: 24
                         }
                         MouseArea {
@@ -360,7 +360,7 @@ LazyLoader {
                             anchors.centerIn: parent
                             text: "󰒭"
                             color: mediaLoader.shell.colText
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: mediaLoader.shell.fontMono
                             font.pixelSize: 22
                         }
                         MouseArea {
@@ -387,7 +387,7 @@ LazyLoader {
                             color: (mediaWin.player && mediaWin.player.loopState !== MprisLoopState.None)
                                 ? mediaLoader.shell.colPrimary
                                 : mediaLoader.shell.colMuted
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: mediaLoader.shell.fontMono
                             font.pixelSize: 18
                         }
 
