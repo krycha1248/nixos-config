@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }:
+{ config, pkgs, ... }:
 
 let
   # Skip storing sensitive clipboard entries (e.g. passwords copied from Bitwarden)

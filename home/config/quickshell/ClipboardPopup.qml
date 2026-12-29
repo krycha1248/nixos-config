@@ -185,36 +185,10 @@ LazyLoader {
                 radius: clipLoader.shell.radiusModal
             }
 
-            Timer {
-                id: openSettle
-                interval: 80
-                running: true
-            }
-
-            HoverHandler {
-                onPointChanged: {
-                    const p = point.position
-                    if (clipList.lastMouseX < 0) {
-                        clipList.lastMouseX = p.x
-                        clipList.lastMouseY = p.y
-                        if (openSettle.running) {
-                            clipList.parkedIndex = clipList.indexUnder(p.x, p.y)
-                            return
-                        }
-                    } else {
-                        if (Math.abs(p.x - clipList.lastMouseX) < 2 && Math.abs(p.y - clipList.lastMouseY) < 2)
-                            return
-                        clipList.lastMouseX = p.x
-                        clipList.lastMouseY = p.y
-                    }
-                    const idx = clipList.indexUnder(p.x, p.y)
-                    if (idx < 0)
-                        return
-                    if (clipList.keyboardMode) {
-                        if (idx === clipList.parkedIndex)
-                            return
-                        clipList.keyboardMode = false
-                    }
+            PointerHoverGuard {
+                id: clipHover
+                indexAtPoint: (x, y) => clipList.indexUnder(x, y)
+                onHoveredIndex: idx => {
                     if (clipList.currentIndex !== idx)
                         clipList.currentIndex = idx
                 }
@@ -366,10 +340,6 @@ LazyLoader {
                         clip: true
                         spacing: 1
                         currentIndex: 0
-                        property real lastMouseX: -1
-                        property real lastMouseY: -1
-                        property int parkedIndex: -1
-                        property bool keyboardMode: true
                         boundsBehavior: Flickable.StopAtBounds
                         model: clipWin.filteredItems
 
@@ -383,14 +353,10 @@ LazyLoader {
                         }
 
                         function lockKeyboard() {
-                            keyboardMode = true
-                            parkedIndex = indexUnder(lastMouseX, lastMouseY)
+                            clipHover.lockKeyboard()
                         }
 
-                        onContentYChanged: {
-                            if (keyboardMode && lastMouseX >= 0)
-                                parkedIndex = indexUnder(lastMouseX, lastMouseY)
-                        }
+                        onContentYChanged: clipHover.updateParked()
 
                         ScrollBar.vertical: ScrollBar {
                             policy: ScrollBar.AsNeeded

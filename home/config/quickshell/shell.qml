@@ -51,8 +51,6 @@ ShellRoot {
     readonly property int radiusModal: 16
     readonly property int radiusPanel: 14
     readonly property int radiusCard: 12
-    readonly property int radiusItem: 8
-    readonly property int radiusPill: 7
 
     // ---------- Desktop clock colors ----------
     property color clockColor: topBright
@@ -70,13 +68,11 @@ ShellRoot {
     // ---------- Surface / UI Material You colors ----------
     property color colSurface: palette.surface || "#181825"
     property color colSurfaceLowest: palette.surface_container_lowest || palette.surface || "#0d0e13"
-    property color colContainer: palette.surface_container || "#1e1e2e"
     property color colContainerHigh: palette.surface_container_high || "#313244"
     property color colGlass: Qt.rgba(colSurfaceLowest.r, colSurfaceLowest.g, colSurfaceLowest.b, 0.72)
     property color colGlassSubtle: Qt.rgba(colContainerHigh.r, colContainerHigh.g, colContainerHigh.b, 0.26)
     property color colPrimary: palette.primary || "#89b4fa"
     property color colOnPrimary: palette.on_primary || "#11111b"
-    property color colPrimaryContainer: palette.primary_container || "#384379"
     property color colSecondary: palette.secondary || "#b4befe"
     property color colTertiary: palette.tertiary || "#f5c2e7"
     property color colText: palette.on_surface || "#cdd6f4"

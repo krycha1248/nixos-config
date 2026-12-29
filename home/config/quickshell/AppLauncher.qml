@@ -303,38 +303,10 @@ LazyLoader {
                 radius: launcherLoader.shell.radiusModal
             }
 
-            Timer {
-                id: appOpenSettle
-                interval: 80
-                running: true
-            }
-
-            // Window-level HoverHandler never fires from ListView scrolling
-            HoverHandler {
+            PointerHoverGuard {
                 id: launcherHover
-                onPointChanged: {
-                    const p = point.position
-                    if (appList.lastMouseX < 0) {
-                        appList.lastMouseX = p.x
-                        appList.lastMouseY = p.y
-                        if (appOpenSettle.running) {
-                            appList.parkedIndex = appList.indexUnder(p.x, p.y)
-                            return
-                        }
-                    } else {
-                        if (Math.abs(p.x - appList.lastMouseX) < 2 && Math.abs(p.y - appList.lastMouseY) < 2)
-                            return
-                        appList.lastMouseX = p.x
-                        appList.lastMouseY = p.y
-                    }
-                    const idx = appList.indexUnder(p.x, p.y)
-                    if (idx < 0)
-                        return
-                    if (appList.keyboardMode) {
-                        if (idx === appList.parkedIndex)
-                            return
-                        appList.keyboardMode = false
-                    }
+                indexAtPoint: (x, y) => appList.indexUnder(x, y)
+                onHoveredIndex: idx => {
                     if (appList.currentIndex !== idx)
                         appList.currentIndex = idx
                 }
@@ -518,10 +490,6 @@ LazyLoader {
                         clip: true
                         spacing: 1
                         currentIndex: 0
-                        property real lastMouseX: -1
-                        property real lastMouseY: -1
-                        property int parkedIndex: -1
-                        property bool keyboardMode: true
                         boundsBehavior: Flickable.StopAtBounds
                         model: launcherWin.filteredApps
 
@@ -535,14 +503,10 @@ LazyLoader {
                         }
 
                         function lockKeyboard() {
-                            keyboardMode = true
-                            parkedIndex = indexUnder(lastMouseX, lastMouseY)
+                            launcherHover.lockKeyboard()
                         }
 
-                        onContentYChanged: {
-                            if (keyboardMode && lastMouseX >= 0)
-                                parkedIndex = indexUnder(lastMouseX, lastMouseY)
-                        }
+                        onContentYChanged: launcherHover.updateParked()
 
                         ScrollBar.vertical: ScrollBar {
                             policy: ScrollBar.AsNeeded

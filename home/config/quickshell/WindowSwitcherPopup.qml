@@ -120,36 +120,10 @@ LazyLoader {
                 radius: winLoader.shell.radiusModal
             }
 
-            Timer {
-                id: openSettle
-                interval: 80
-                running: true
-            }
-
-            HoverHandler {
-                onPointChanged: {
-                    const p = point.position
-                    if (winList.lastMouseX < 0) {
-                        winList.lastMouseX = p.x
-                        winList.lastMouseY = p.y
-                        if (openSettle.running) {
-                            winList.parkedIndex = winList.indexUnder(p.x, p.y)
-                            return
-                        }
-                    } else {
-                        if (Math.abs(p.x - winList.lastMouseX) < 2 && Math.abs(p.y - winList.lastMouseY) < 2)
-                            return
-                        winList.lastMouseX = p.x
-                        winList.lastMouseY = p.y
-                    }
-                    const idx = winList.indexUnder(p.x, p.y)
-                    if (idx < 0)
-                        return
-                    if (winList.keyboardMode) {
-                        if (idx === winList.parkedIndex)
-                            return
-                        winList.keyboardMode = false
-                    }
+            PointerHoverGuard {
+                id: winHover
+                indexAtPoint: (x, y) => winList.indexUnder(x, y)
+                onHoveredIndex: idx => {
                     if (winList.currentIndex !== idx)
                         winList.currentIndex = idx
                 }
@@ -273,10 +247,6 @@ LazyLoader {
                         clip: true
                         spacing: 2
                         currentIndex: 0
-                        property real lastMouseX: -1
-                        property real lastMouseY: -1
-                        property int parkedIndex: -1
-                        property bool keyboardMode: true
                         boundsBehavior: Flickable.StopAtBounds
                         model: winPopup.filteredWindows
 
@@ -290,14 +260,10 @@ LazyLoader {
                         }
 
                         function lockKeyboard() {
-                            keyboardMode = true
-                            parkedIndex = indexUnder(lastMouseX, lastMouseY)
+                            winHover.lockKeyboard()
                         }
 
-                        onContentYChanged: {
-                            if (keyboardMode && lastMouseX >= 0)
-                                parkedIndex = indexUnder(lastMouseX, lastMouseY)
-                        }
+                        onContentYChanged: winHover.updateParked()
 
                         ScrollBar.vertical: ScrollBar {
                             policy: ScrollBar.AsNeeded

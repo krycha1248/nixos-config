@@ -253,36 +253,10 @@ LazyLoader {
                 radius: emojiLoader.shell.radiusModal
             }
 
-            Timer {
-                id: emojiOpenSettle
-                interval: 80
-                running: true
-            }
-
-            HoverHandler {
-                onPointChanged: {
-                    const p = point.position
-                    if (emojiGrid.lastMouseX < 0) {
-                        emojiGrid.lastMouseX = p.x
-                        emojiGrid.lastMouseY = p.y
-                        if (emojiOpenSettle.running) {
-                            emojiGrid.parkedIndex = emojiGrid.indexUnder(p.x, p.y)
-                            return
-                        }
-                    } else {
-                        if (Math.abs(p.x - emojiGrid.lastMouseX) < 2 && Math.abs(p.y - emojiGrid.lastMouseY) < 2)
-                            return
-                        emojiGrid.lastMouseX = p.x
-                        emojiGrid.lastMouseY = p.y
-                    }
-                    const idx = emojiGrid.indexUnder(p.x, p.y)
-                    if (idx < 0)
-                        return
-                    if (emojiGrid.keyboardMode) {
-                        if (idx === emojiGrid.parkedIndex)
-                            return
-                        emojiGrid.keyboardMode = false
-                    }
+            PointerHoverGuard {
+                id: emojiHover
+                indexAtPoint: (x, y) => emojiGrid.indexUnder(x, y)
+                onHoveredIndex: idx => {
                     if (emojiGrid.currentIndex !== idx)
                         emojiGrid.currentIndex = idx
                 }
@@ -411,10 +385,6 @@ LazyLoader {
                         cellWidth: Math.floor(width / 8)
                         cellHeight: 54
                         currentIndex: 0
-                        property real lastMouseX: -1
-                        property real lastMouseY: -1
-                        property int parkedIndex: -1
-                        property bool keyboardMode: true
                         boundsBehavior: Flickable.StopAtBounds
                         model: emojiWin.filteredEmojis
 
@@ -428,14 +398,10 @@ LazyLoader {
                         }
 
                         function lockKeyboard() {
-                            keyboardMode = true
-                            parkedIndex = indexUnder(lastMouseX, lastMouseY)
+                            emojiHover.lockKeyboard()
                         }
 
-                        onContentYChanged: {
-                            if (keyboardMode && lastMouseX >= 0)
-                                parkedIndex = indexUnder(lastMouseX, lastMouseY)
-                        }
+                        onContentYChanged: emojiHover.updateParked()
 
                         ScrollBar.vertical: ScrollBar {
                             policy: ScrollBar.AsNeeded

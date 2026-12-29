@@ -23,16 +23,6 @@ LazyLoader {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
         property int selectedIndex: 0
-        property real lastMouseX: -1
-        property real lastMouseY: -1
-        property int parkedIndex: -1
-        property bool keyboardMode: true
-
-        Timer {
-            id: pwrOpenSettle
-            interval: 80
-            running: true
-        }
 
         function indexUnder(rootX, rootY) {
             if (rootX < 0 || rootY < 0)
@@ -46,8 +36,7 @@ LazyLoader {
         }
 
         function lockKeyboard() {
-            keyboardMode = true
-            parkedIndex = indexUnder(lastMouseX, lastMouseY)
+            pwrHover.lockKeyboard()
         }
 
         readonly property var actions: [
@@ -91,30 +80,10 @@ LazyLoader {
                 radius: powerLoader.shell.radiusPanel
             }
 
-            HoverHandler {
-                onPointChanged: {
-                    const p = point.position
-                    if (powerWin.lastMouseX < 0) {
-                        powerWin.lastMouseX = p.x
-                        powerWin.lastMouseY = p.y
-                        if (pwrOpenSettle.running) {
-                            powerWin.parkedIndex = powerWin.indexUnder(p.x, p.y)
-                            return
-                        }
-                    } else {
-                        if (Math.abs(p.x - powerWin.lastMouseX) < 2 && Math.abs(p.y - powerWin.lastMouseY) < 2)
-                            return
-                        powerWin.lastMouseX = p.x
-                        powerWin.lastMouseY = p.y
-                    }
-                    const idx = powerWin.indexUnder(p.x, p.y)
-                    if (idx < 0)
-                        return
-                    if (powerWin.keyboardMode) {
-                        if (idx === powerWin.parkedIndex)
-                            return
-                        powerWin.keyboardMode = false
-                    }
+            PointerHoverGuard {
+                id: pwrHover
+                indexAtPoint: (x, y) => powerWin.indexUnder(x, y)
+                onHoveredIndex: idx => {
                     powerWin.selectedIndex = idx
                 }
             }

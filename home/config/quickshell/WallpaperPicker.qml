@@ -38,38 +38,10 @@ LazyLoader {
                 radius: pickerLoader.shell.radiusModal
             }
 
-            Timer {
-                id: wpOpenSettle
-                interval: 80
-                running: true
-            }
-
-            // Window-level HoverHandler never fires from GridView scrolling
-            HoverHandler {
+            PointerHoverGuard {
                 id: wpHover
-                onPointChanged: {
-                    const p = point.position
-                    if (grid.lastMouseX < 0) {
-                        grid.lastMouseX = p.x
-                        grid.lastMouseY = p.y
-                        if (wpOpenSettle.running) {
-                            grid.parkedIndex = grid.indexUnder(p.x, p.y)
-                            return
-                        }
-                    } else {
-                        if (Math.abs(p.x - grid.lastMouseX) < 2 && Math.abs(p.y - grid.lastMouseY) < 2)
-                            return
-                        grid.lastMouseX = p.x
-                        grid.lastMouseY = p.y
-                    }
-                    const idx = grid.indexUnder(p.x, p.y)
-                    if (idx < 0)
-                        return
-                    if (grid.keyboardMode) {
-                        if (idx === grid.parkedIndex)
-                            return
-                        grid.keyboardMode = false
-                    }
+                indexAtPoint: (x, y) => grid.indexUnder(x, y)
+                onHoveredIndex: idx => {
                     grid.userNavigated = true
                     if (grid.currentIndex !== idx)
                         grid.currentIndex = idx
@@ -95,10 +67,6 @@ LazyLoader {
                 boundsBehavior: Flickable.StopAtBounds
 
                 property int columns: Math.max(1, Math.floor(width / 290))
-                property real lastMouseX: -1
-                property real lastMouseY: -1
-                property int parkedIndex: -1
-                property bool keyboardMode: true
                 property bool userNavigated: false
                 cellWidth: Math.floor(width / columns)
                 cellHeight: Math.round(cellWidth * 0.60)
@@ -116,14 +84,10 @@ LazyLoader {
 
                 function lockKeyboard() {
                     userNavigated = true
-                    keyboardMode = true
-                    parkedIndex = indexUnder(lastMouseX, lastMouseY)
+                    wpHover.lockKeyboard()
                 }
 
-                onContentYChanged: {
-                    if (keyboardMode && lastMouseX >= 0)
-                        parkedIndex = indexUnder(lastMouseX, lastMouseY)
-                }
+                onContentYChanged: wpHover.updateParked()
 
                 function selectActive() {
                     if (userNavigated)
