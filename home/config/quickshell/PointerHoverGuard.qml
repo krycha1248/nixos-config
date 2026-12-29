@@ -8,6 +8,7 @@ HoverHandler {
     // Function (rootX, rootY) => int index under pointer in card coordinates, or -1
     required property var indexAtPoint
 
+    readonly property double openedAtMs: Date.now()
     property real lastMouseX: -1
     property real lastMouseY: -1
     property int parkedIndex: -1
@@ -27,18 +28,12 @@ HoverHandler {
             parkedIndex = indexAtPoint(lastMouseX, lastMouseY)
     }
 
-    Timer {
-        id: settleTimer
-        interval: 80
-        running: true
-    }
-
     onPointChanged: {
         const p = point.position
         if (lastMouseX < 0) {
             lastMouseX = p.x
             lastMouseY = p.y
-            if (settleTimer.running) {
+            if ((Date.now() - openedAtMs) < 80) {
                 parkedIndex = indexAtPoint(p.x, p.y)
                 return
             }
