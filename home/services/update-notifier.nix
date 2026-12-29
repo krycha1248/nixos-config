@@ -48,16 +48,22 @@ let
       printf '%s\n' "$key" > "$STATE_FILE"
     }
 
-    # 1. Check if origin/main already has commits from another host.
+    # 1. Check if the tracked remote branch (e.g. origin/master or origin/main)
+    #    already has commits from another host.
     if "$GIT" -C "$FLAKE_DIR" remote get-url origin >/dev/null 2>&1; then
-      if "$GIT" -C "$FLAKE_DIR" fetch --quiet origin main 2>/dev/null; then
-        AHEAD=$("$GIT" -C "$FLAKE_DIR" rev-list --count HEAD..origin/main 2>/dev/null || echo 0)
+      REMOTE_REF=$("$GIT" -C "$FLAKE_DIR" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || true)
+      if [ -z "$REMOTE_REF" ]; then
+        REMOTE_REF=$("$GIT" -C "$FLAKE_DIR" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)
+      fi
+      REMOTE_BRANCH="''${REMOTE_REF#origin/}"
+      if [ -n "$REMOTE_BRANCH" ] && "$GIT" -C "$FLAKE_DIR" fetch --quiet origin "$REMOTE_BRANCH" 2>/dev/null; then
+        AHEAD=$("$GIT" -C "$FLAKE_DIR" rev-list --count "HEAD..origin/$REMOTE_BRANCH" 2>/dev/null || echo 0)
         if [ "$AHEAD" -gt 0 ]; then
-          REMOTE_REV=$("$GIT" -C "$FLAKE_DIR" rev-parse --short origin/main)
-          SUBJECT=$("$GIT" -C "$FLAKE_DIR" log -1 --pretty=%s origin/main)
+          REMOTE_REV=$("$GIT" -C "$FLAKE_DIR" rev-parse --short "origin/$REMOTE_BRANCH")
+          SUBJECT=$("$GIT" -C "$FLAKE_DIR" log -1 --pretty=%s "origin/$REMOTE_BRANCH")
           notify_once \
             "remote:$REMOTE_REV" \
-            "NixOS updates on origin/main" \
+            "NixOS updates on origin/$REMOTE_BRANCH" \
             "$AHEAD commit(s) ahead ($REMOTE_REV): $SUBJECT"
           exit 0
         fi
@@ -69,10 +75,12 @@ let
     WORKTREE="$TMP_DIR/worktree"
     cleanup() {
       "$GIT" -C "$FLAKE_DIR" worktree remove --force "$WORKTREE" >/dev/null 2>&1 || true
+      "$GIT" -C "$FLAKE_DIR" worktree prune >/dev/null 2>&1 || true
       ${pkgs.coreutils}/bin/rm -rf "$TMP_DIR"
     }
     trap cleanup EXIT
 
+    "$GIT" -C "$FLAKE_DIR" worktree prune >/dev/null 2>&1 || true
     "$GIT" -C "$FLAKE_DIR" worktree add --detach --quiet "$WORKTREE" HEAD
     ${pkgs.coreutils}/bin/cp "$WORKTREE/flake.lock" "$TMP_DIR/old.lock"
 

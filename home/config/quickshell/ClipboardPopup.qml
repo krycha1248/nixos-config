@@ -77,21 +77,27 @@ LazyLoader {
                 clipWin.rawItems = listProc.buffer
                 clipWin.loading = false
 
+                const allImgIds = []
                 const imgIds = []
-                for (let i = 0; i < clipWin.rawItems.length && imgIds.length < 24; i++) {
-                    if (clipWin.rawItems[i].isImage)
-                        imgIds.push(clipWin.rawItems[i].id)
+                for (let i = 0; i < clipWin.rawItems.length; i++) {
+                    if (clipWin.rawItems[i].isImage) {
+                        allImgIds.push(clipWin.rawItems[i].id)
+                        if (imgIds.length < 24)
+                            imgIds.push(clipWin.rawItems[i].id)
+                    }
                 }
-                if (imgIds.length > 0) {
-                    thumbProc.command = [
-                        "sh",
-                        "-c",
-                        "dir=\"$1\"; shift; mkdir -p \"$dir\"; for id in \"$@\"; do f=\"$dir/$id\"; if [ ! -s \"$f\" ]; then cliphist decode \"$id\" > \"$f.tmp\" 2>/dev/null && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -s \"$f\" ] && echo \"$id\"; done",
-                        "--",
-                        clipWin.thumbDir
-                    ].concat(imgIds)
-                    thumbProc.running = true
-                }
+                thumbProc.command = [
+                    "sh",
+                    "-c",
+                    "dir=\"$1\"; keep=\"$2\"; shift 2; mkdir -p \"$dir\"; " +
+                    "for f in \"$dir\"/*; do [ -e \"$f\" ] || continue; id=$(basename \"$f\"); " +
+                    "case \" $keep \" in *\" $id \"*) ;; *) rm -f \"$f\" ;; esac; done; " +
+                    "for id in \"$@\"; do f=\"$dir/$id\"; if [ ! -s \"$f\" ]; then cliphist decode \"$id\" > \"$f.tmp\" 2>/dev/null && mv \"$f.tmp\" \"$f\" || rm -f \"$f.tmp\"; fi; [ -s \"$f\" ] && echo \"$id\"; done",
+                    "--",
+                    clipWin.thumbDir,
+                    allImgIds.join(" ")
+                ].concat(imgIds)
+                thumbProc.running = true
             }
         }
 

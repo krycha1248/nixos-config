@@ -36,9 +36,9 @@ let
 
   qsLock = pkgs.writeShellScriptBin "qs-lock" ''
     set -euo pipefail
-    if ${pkgs.procps}/bin/pgrep -u "$USER" -f "quickshell-lock" >/dev/null 2>&1; then
-      exit 0
-    fi
+    LOCK_FILE="''${XDG_RUNTIME_DIR:-/tmp}/quickshell-lock.lock"
+    exec 9>"$LOCK_FILE"
+    ${pkgs.util-linux}/bin/flock -n 9 || exit 0
     exec ${pkgs.quickshell}/bin/qs -p "$HOME/.config/quickshell-lock"
   '';
 
@@ -398,19 +398,19 @@ in
   home.activation.reloadHyprland =
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       HYPR_SIG="''${HYPRLAND_INSTANCE_SIGNATURE:-}"
-      if [ -z "$HYPR_SIG" ]; then
+      if [ -n "$HYPR_SIG" ]; then
+        HYPRLAND_INSTANCE_SIGNATURE="$HYPR_SIG" ${pkgs.hyprland}/bin/hyprctl reload >/dev/null 2>&1 || true
+      else
         HYPR_DIR="/run/user/$(${pkgs.coreutils}/bin/id -u)/hypr"
         if [ -d "$HYPR_DIR" ]; then
-          for d in "$HYPR_DIR"/*; do
-            if [ -S "$d/.socket.sock" ]; then
-              HYPR_SIG="$(${pkgs.coreutils}/bin/basename "$d")"
+          for sock in $(${pkgs.coreutils}/bin/ls -1t "$HYPR_DIR"/*/.socket.sock 2>/dev/null || true); do
+            [ -S "$sock" ] || continue
+            sig="$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/dirname "$sock")")"
+            if HYPRLAND_INSTANCE_SIGNATURE="$sig" ${pkgs.hyprland}/bin/hyprctl reload >/dev/null 2>&1; then
               break
             fi
           done
         fi
-      fi
-      if [ -n "$HYPR_SIG" ]; then
-        HYPRLAND_INSTANCE_SIGNATURE="$HYPR_SIG" ${pkgs.hyprland}/bin/hyprctl reload >/dev/null 2>&1 || true
       fi
     '';
 }

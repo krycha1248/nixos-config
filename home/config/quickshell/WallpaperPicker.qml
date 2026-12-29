@@ -26,6 +26,13 @@ LazyLoader {
         implicitWidth: Math.min(962, screen ? screen.width - 64 : 962)
         implicitHeight: Math.min(582, screen ? screen.height - 96 : 582)
 
+        function fileUrl(path) {
+            return "file://" + String(path || "")
+                .replace(/%/g, "%25")
+                .replace(/#/g, "%23")
+                .replace(/\?/g, "%3F")
+        }
+
         Rectangle {
             id: wpCard
             anchors.fill: parent
@@ -160,7 +167,7 @@ LazyLoader {
 
                             Image {
                                 anchors.fill: parent
-                                source: "file://" + wpCell.modelData.path
+                                source: pickerWin.fileUrl(wpCell.modelData.path)
                                 sourceSize.width: 500
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true

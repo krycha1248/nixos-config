@@ -326,6 +326,22 @@ Scope {
         }
     }
 
+    Connections {
+        target: notifRoot.shell
+        function onActivePopupChanged() {
+            if (notifRoot.shell.activePopup === "control-center") {
+                // Non-critical notifications are already recorded in Control Center history;
+                // expire active toasts so they do not re-appear when Control Center closes.
+                const list = notifServer.trackedNotifications.values.slice()
+                for (let i = 0; i < list.length; i++) {
+                    const n = list[i]
+                    if (n && n.urgency !== NotificationUrgency.Critical)
+                        n.expire()
+                }
+            }
+        }
+    }
+
     NotificationServer {
         id: notifServer
 

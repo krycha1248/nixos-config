@@ -56,7 +56,8 @@ LazyLoader {
             }
             if (!/^[0-9a-zA-Z_+\-*/%^().,\s]+$/.test(expr))
                 return ""
-            const tokens = expr.match(/[a-zA-Z_]+/g) || []
+            const withoutSci = expr.replace(/(?:\d+(?:\.\d*)?|\.\d+)[eE][+-]?\d+/g, "0")
+            const tokens = withoutSci.match(/[a-zA-Z_]+/g) || []
             const allowed = {
                 sqrt: "Math.sqrt",
                 sin: "Math.sin",
@@ -79,7 +80,10 @@ LazyLoader {
             try {
                 const jsExpr = expr
                     .replace(/\^/g, "**")
-                    .replace(/[a-zA-Z_]+/g, m => allowed[m.toLowerCase()])
+                    .replace(/(?:\d+(?:\.\d*)?|\.\d+)[eE][+-]?\d+|[a-zA-Z_]+/g, m => {
+                        const lower = m.toLowerCase()
+                        return (lower in allowed) ? allowed[lower] : m
+                    })
                 const val = Function('"use strict"; return (' + jsExpr + ')')()
                 if (typeof val !== "number" || !isFinite(val))
                     return ""

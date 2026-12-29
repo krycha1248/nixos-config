@@ -653,7 +653,9 @@ ShellRoot {
         if (nightLightEnabled)
             Quickshell.execDetached(["hyprctl", "hyprsunset", "temperature", String(nightLightTemp)])
         else
-            Quickshell.execDetached(["hyprctl", "hyprsunset", "identity"])
+            // hyprsunset keeps the last temperature value in identity mode, so set 6500K
+            // before switching to identity so syncNightLight() sees Night Light as off.
+            Quickshell.execDetached(["sh", "-c", "hyprctl hyprsunset temperature 6500 >/dev/null 2>&1; hyprctl hyprsunset identity >/dev/null 2>&1"])
     }
 
     function setNightLightTemp(kelvin) {
@@ -898,12 +900,13 @@ ShellRoot {
         onTriggered: shell.now = new Date()
     }
 
-    // ---------- Transparent click-outside backdrop when any popup/modal/drawer is open ----------
-    LazyLoader {
-        active: shell.activePopup !== ""
+    // ---------- Transparent click-outside backdrop across all monitors when any popup/modal/drawer is open ----------
+    Variants {
+        model: shell.activePopup !== "" ? Quickshell.screens : []
 
         PanelWindow {
-            screen: shell.activePopupScreen || shell.focusedScreen()
+            required property var modelData
+            screen: modelData
 
             anchors {
                 top: true

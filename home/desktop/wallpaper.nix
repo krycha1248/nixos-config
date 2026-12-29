@@ -106,21 +106,23 @@ let
         # shellcheck disable=SC1091
         source "$CACHE_DIR/folder-colors.env"
         local ICON_DIR="$HOME/.local/share/icons/Papirus-Matugen"
+        local TMP_ICON_DIR="''${ICON_DIR}.tmp.$$"
+        local OLD_ICON_DIR="''${ICON_DIR}.old.$$"
         local INHERIT_THEME="Papirus-Dark"
         local FOLDER_BODY="$FOLDER_BODY_DARK"
         local FOLDER_BACK="$FOLDER_BACK_DARK"
         local FOLDER_GLYPH="$FOLDER_GLYPH_DARK"
 
-        ${pkgs.coreutils}/bin/rm -rf "$ICON_DIR"
-        ${pkgs.coreutils}/bin/mkdir -p "$ICON_DIR"
-        ${pkgs.coreutils}/bin/cp -dR --no-preserve=mode,ownership "${papirusFoldersBase}/." "$ICON_DIR/"
-        ${pkgs.findutils}/bin/find "$ICON_DIR" -type f -name '*.svg' -exec \
+        ${pkgs.coreutils}/bin/rm -rf "$TMP_ICON_DIR"
+        ${pkgs.coreutils}/bin/mkdir -p "$TMP_ICON_DIR"
+        ${pkgs.coreutils}/bin/cp -dR --no-preserve=mode,ownership "${papirusFoldersBase}/." "$TMP_ICON_DIR/"
+        ${pkgs.findutils}/bin/find "$TMP_ICON_DIR" -type f -name '*.svg' -exec \
           ${pkgs.gnused}/bin/sed -i \
             -e "s/#5294e2/$FOLDER_BODY/g" \
             -e "s/#4877b1/$FOLDER_BACK/g" \
             -e "s/#1d344f/$FOLDER_GLYPH/g" {} +
 
-        ${pkgs.coreutils}/bin/cat > "$ICON_DIR/index.theme" <<EOF
+        ${pkgs.coreutils}/bin/cat > "$TMP_ICON_DIR/index.theme" <<EOF
 [Icon Theme]
 Name=Papirus-Matugen
 Comment=Papirus with dynamic Material You folder colors
@@ -162,7 +164,14 @@ MinSize=48
 MaxSize=256
 Type=Scalable
 EOF
-        ${pkgs.gtk3}/bin/gtk-update-icon-cache -q -f -t "$ICON_DIR" 2>/dev/null || true
+        ${pkgs.gtk3}/bin/gtk-update-icon-cache -q -f -t "$TMP_ICON_DIR" 2>/dev/null || true
+
+        ${pkgs.coreutils}/bin/mkdir -p "$HOME/.local/share/icons"
+        if [ -e "$ICON_DIR" ]; then
+          ${pkgs.coreutils}/bin/mv "$ICON_DIR" "$OLD_ICON_DIR"
+        fi
+        ${pkgs.coreutils}/bin/mv "$TMP_ICON_DIR" "$ICON_DIR"
+        ${pkgs.coreutils}/bin/rm -rf "$OLD_ICON_DIR"
       fi
 
       if [ "$LIVE" = "1" ]; then
