@@ -130,7 +130,10 @@ in
   systemd.user.services.nixos-update-notifier = {
     Unit = {
       Description = "Check NixOS flake for available updates";
-      After = [ "network-online.target" ];
+      After = [
+        "graphical-session.target"
+        "quickshell.service"
+      ];
     };
 
     Service = {
@@ -145,17 +148,18 @@ in
   systemd.user.timers.nixos-update-notifier = {
     Unit = {
       Description = "Periodically check NixOS flake for updates";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
     };
 
     Timer = {
-      OnBootSec = "10m";
+      OnActiveSec = "10m";
       OnUnitActiveSec = "6h";
       RandomizedDelaySec = "10m";
-      Persistent = true;
     };
 
     Install = {
-      WantedBy = [ "timers.target" ];
+      WantedBy = [ "graphical-session.target" ];
     };
   };
 }

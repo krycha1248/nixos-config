@@ -215,7 +215,10 @@ in
     Unit = {
       Description = "Automount removable drives";
       PartOf = [ "graphical-session.target" ];
-      After = [ "graphical-session.target" ];
+      After = [
+        "graphical-session.target"
+        "quickshell.service"
+      ];
     };
 
     Service = {
