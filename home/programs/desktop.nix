@@ -15,6 +15,7 @@
     wayland-utils
     wl-clipboard
     udiskie
+    jq
 
     # Hyprland
     hypridle

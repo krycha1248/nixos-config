@@ -128,4 +128,14 @@
     enable = true;
     platformTheme.name = "gtk3";
   };
+
+  # ------------------------------------------------------------
+  # Dconf (keep dark mode & dynamic Papirus-Matugen icons declarative)
+  # ------------------------------------------------------------
+
+  dconf.settings."org/gnome/desktop/interface" = {
+    color-scheme = "prefer-dark";
+    gtk-theme = "adw-gtk3-dark";
+    icon-theme = "Papirus-Matugen";
+  };
 }

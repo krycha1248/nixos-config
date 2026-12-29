@@ -8,7 +8,6 @@
     fd
     htop
     btop
-    jq
     yq-go
     tealdeer
     dust
