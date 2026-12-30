@@ -177,6 +177,7 @@ ShellRoot {
     FileView {
         id: themeFile
         path: root.homeDir + "/.cache/matugen/quickshell.json"
+        printErrors: false
         onLoaded: {
             try {
                 const parsed = JSON.parse(themeFile.text())

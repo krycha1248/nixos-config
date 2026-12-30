@@ -82,6 +82,7 @@ Rectangle {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     function updateFromX(mx) {
+                        if (width <= 0) return
                         const v = Math.max(0, Math.min(1, mx / width))
                         root.shell.setSpeakerVolume(v)
                     }
@@ -161,6 +162,7 @@ Rectangle {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     function updateFromX(mx) {
+                        if (width <= 0) return
                         const v = Math.max(0, Math.min(1, mx / width))
                         root.shell.setMicVolume(v)
                     }
@@ -232,6 +234,7 @@ Rectangle {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     function updateFromX(mx) {
+                        if (width <= 0) return
                         const pct = Math.max(5, Math.round(Math.max(0, Math.min(1, mx / width)) * 100))
                         root.ccWin.setBrightness(pct)
                     }
@@ -314,6 +317,7 @@ Rectangle {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     function updateFromX(mx) {
+                        if (width <= 0) return
                         const ratio = Math.max(0, Math.min(1, mx / width))
                         root.shell.setNightLightTemp(2500 + ratio * 3400)
                     }

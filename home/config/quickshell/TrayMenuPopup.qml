@@ -17,6 +17,11 @@ LazyLoader {
             ? menuStack[menuStack.length - 1].handle
             : trayMenuLoader.shell.activeTrayMenu
 
+        onCurrentMenuChanged: {
+            if (menuFlick)
+                menuFlick.contentY = 0
+        }
+
         function cleanLabel(s) {
             return String(s || "")
                 .replace(/&&/g, "\u0001")
@@ -80,6 +85,7 @@ LazyLoader {
             }
 
             Flickable {
+                id: menuFlick
                 anchors.fill: parent
                 anchors.margins: 6
                 contentWidth: width

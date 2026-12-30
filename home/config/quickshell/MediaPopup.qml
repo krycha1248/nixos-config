@@ -260,7 +260,7 @@ LazyLoader {
                             enabled: !!(mediaWin.player && mediaWin.player.canSeek && mediaWin.player.positionSupported)
                             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                             function seekToX(mx) {
-                                if (!mediaWin.player || !mediaWin.player.length)
+                                if (width <= 0 || !mediaWin.player || !mediaWin.player.length)
                                     return
                                 const frac = Math.max(0, Math.min(1, mx / width))
                                 const target = frac * mediaWin.player.length
