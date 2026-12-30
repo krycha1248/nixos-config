@@ -825,15 +825,6 @@ ShellRoot {
             shell.togglePopup("shortcuts", shell.focusedScreen())
         }
 
-        function setRecording(active: bool): void {
-            shell.isRecording = active
-            shell.checkRecording()
-        }
-
-        function checkRecording(): void {
-            shell.checkRecording()
-        }
-
         function togglePowerMenu(): void {
             shell.togglePopup("power", shell.focusedScreen())
         }
