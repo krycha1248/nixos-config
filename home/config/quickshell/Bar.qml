@@ -183,9 +183,7 @@ Variants {
                                         }
 
                                         MouseArea {
-                                            id: winArea
                                             anchors.fill: parent
-                                            hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: barVariants.shell.focusWindowOnWorkspace(wsPill.modelData, winIconWrap.modelData)
                                         }
