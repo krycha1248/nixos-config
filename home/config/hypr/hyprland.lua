@@ -520,22 +520,31 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- ---------- Brightness ----------
 
+-- Increase brightness
 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("osd-control brightness-up"),   { locked = true, repeating = true })
+-- Decrease brightness
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("osd-control brightness-down"), { locked = true, repeating = true })
 
 
 -- ---------- Audio ----------
 
+-- Volume up
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("osd-control volume-up"),   { locked = true, repeating = true })
+-- Volume down
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("osd-control volume-down"), { locked = true, repeating = true })
+-- Mute audio
 hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("osd-control volume-mute"), { locked = true })
+-- Mute microphone
 hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("osd-control mic-mute"),    { locked = true })
 
 
 -- ---------- Media ----------
 
+-- Play / pause media
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+-- Next track
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"),       { locked = true })
+-- Previous track
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
 

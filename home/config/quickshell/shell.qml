@@ -29,6 +29,8 @@ ShellRoot {
     property int nightLightTemp: 5000
     property bool caffeineEnabled: false
     property bool isRecording: false
+    property string recordingPhase: "inactive" // "inactive" | "recording" | "finalizing"
+    property int recordingElapsed: 0
     property int brightnessPct: 50
     property bool hasBacklight: false
     property var launcherCounts: ({})
@@ -674,10 +676,18 @@ ShellRoot {
         caffeineEnabled = !caffeineEnabled
     }
 
+    function checkRecording() {
+        if (!recSocket.connected) {
+            recSocket.gotReply = false
+            recSocket.connected = true
+        }
+    }
+
     function toggleRecording(mode) {
         closePopups()
         const m = mode === "screen" ? "fullscreen" : (mode || "region")
         Quickshell.execDetached(["hyprctl", "eval", "hl.plugin.hyprcapture.record_toggle('" + m + "')"])
+        recQuickCheckTimer.restart()
     }
 
     Process {
@@ -694,23 +704,50 @@ ShellRoot {
         ]
     }
 
-    Process {
-        id: recCheckProc
-        running: true
-        command: ["hyprcapture-rec-state"]
-        onExited: (code, status) => {
-            shell.isRecording = (code === 0)
+    // Native Unix domain socket client for HyprCapture's recording.sock (zero subprocess forks).
+    Socket {
+        id: recSocket
+        property bool gotReply: false
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hyprcapture/recording.sock"
+        connected: false
+
+        parser: SplitParser {
+            onRead: line => {
+                recSocket.gotReply = true
+                recSocket.connected = false
+                try {
+                    const st = JSON.parse(line)
+                    shell.isRecording = !!st.active
+                    shell.recordingPhase = String(st.phase || "inactive")
+                    shell.recordingElapsed = Math.max(0, Math.floor(Number(st.elapsed || 0)))
+                } catch (e) {}
+            }
+        }
+
+        onError: {
+            recSocket.connected = false
+            if (!recSocket.gotReply) {
+                shell.isRecording = false
+                shell.recordingPhase = "inactive"
+                shell.recordingElapsed = 0
+            }
         }
     }
 
     Timer {
-        interval: shell.isRecording ? 1000 : 5000
+        id: recQuickCheckTimer
+        interval: 350
+        repeat: false
+        onTriggered: shell.checkRecording()
+    }
+
+    Timer {
+        id: recPollTimer
+        interval: (shell.isRecording || shell.recordingPhase === "finalizing") ? 1000 : 3000
         running: true
         repeat: true
-        onTriggered: {
-            if (!recCheckProc.running)
-                recCheckProc.running = true
-        }
+        triggeredOnStart: true
+        onTriggered: shell.checkRecording()
     }
 
     Process {
@@ -788,6 +825,11 @@ ShellRoot {
 
         function setRecording(active: bool): void {
             shell.isRecording = active
+            shell.checkRecording()
+        }
+
+        function checkRecording(): void {
+            shell.checkRecording()
         }
 
         function togglePowerMenu(): void {

@@ -97,7 +97,7 @@
 
         COMPLETION_WAITING_DOTS="true"
 
-        export SPROMPT="Correct $fg[red]%R$reset_color to $fg[green]%r$reset_color? [Yes, No, Abort, Edit] "
+        export SPROMPT='Correct %F{red}%R%f to %F{green}%r%f? [Yes, No, Abort, Edit] '
       '')
 
       (lib.mkOrder 1000 ''

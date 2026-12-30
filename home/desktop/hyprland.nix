@@ -74,14 +74,6 @@ let
     ${pkgs.libnotify}/bin/notify-send -t 3000 -i edit-copy-symbolic "OCR copied to clipboard" "$PREVIEW"
   '';
 
-  hyprcaptureRecState = pkgs.writeShellScriptBin "hyprcapture-rec-state" ''
-    set -euo pipefail
-    SOCK="''${XDG_RUNTIME_DIR:-/tmp}/hyprcapture/recording.sock"
-    [ -S "$SOCK" ] || exit 1
-    STATE=$(${pkgs.socat}/bin/socat -T 0.2 - "UNIX-CONNECT:$SOCK" 2>/dev/null || true)
-    printf '%s' "$STATE" | ${pkgs.gnugrep}/bin/grep -q '"active":true'
-  '';
-
   osdControl = pkgs.writeShellScriptBin "osd-control" ''
     set -euo pipefail
 
@@ -336,7 +328,6 @@ in
 {
   home.packages = [
     hyprCapture
-    hyprcaptureRecState
     qsLock
     osdControl
     ocrScreenshot

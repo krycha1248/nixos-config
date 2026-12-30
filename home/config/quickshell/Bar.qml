@@ -272,11 +272,12 @@ Variants {
                 // Screen Recording indicator pill (click to stop)
                 Rectangle {
                     id: recPill
-                    visible: barVariants.shell.isRecording
+                    readonly property bool finalizing: !barVariants.shell.isRecording && barVariants.shell.recordingPhase === "finalizing"
+                    visible: barVariants.shell.isRecording || finalizing
                     height: 28
                     implicitWidth: recRow.implicitWidth + 14
                     radius: 7
-                    color: recArea.containsMouse
+                    color: recArea.containsMouse && barVariants.shell.isRecording
                         ? Qt.rgba(barVariants.shell.barError.r, barVariants.shell.barError.g, barVariants.shell.barError.b, 0.34)
                         : Qt.rgba(barVariants.shell.barError.r, barVariants.shell.barError.g, barVariants.shell.barError.b, 0.20)
 
@@ -302,7 +303,17 @@ Variants {
                         }
 
                         Text {
-                            text: "REC"
+                            text: {
+                                if (recPill.finalizing)
+                                    return "SAVING"
+                                const s = barVariants.shell.recordingElapsed
+                                if (s > 0) {
+                                    const m = Math.floor(s / 60)
+                                    const r = s % 60
+                                    return "REC " + m + ":" + (r < 10 ? "0" : "") + r
+                                }
+                                return "REC"
+                            }
                             color: barVariants.shell.barError
                             style: Text.Raised
                             styleColor: barVariants.shell.barShadow
@@ -316,8 +327,11 @@ Variants {
                         id: recArea
                         anchors.fill: parent
                         hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: barVariants.shell.toggleRecording("region")
+                        cursorShape: barVariants.shell.isRecording ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: {
+                            if (barVariants.shell.isRecording)
+                                barVariants.shell.toggleRecording("region")
+                        }
                     }
                 }
 
