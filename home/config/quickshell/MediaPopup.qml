@@ -13,13 +13,17 @@ LazyLoader {
     PanelWindow {
         id: mediaWin
 
-        property int selectedIndex: -1
+        property string selectedDbusName: ""
         readonly property var allPlayers: mediaLoader.shell.realMediaPlayers
         readonly property var player: {
             if (allPlayers.length === 0)
                 return null
-            if (selectedIndex >= 0 && selectedIndex < allPlayers.length)
-                return allPlayers[selectedIndex]
+            if (selectedDbusName.length > 0) {
+                for (let i = 0; i < allPlayers.length; i++) {
+                    if (allPlayers[i] && allPlayers[i].dbusName === selectedDbusName)
+                        return allPlayers[i]
+                }
+            }
             return mediaLoader.shell.activeMediaPlayer || allPlayers[0]
         }
 
@@ -138,7 +142,7 @@ LazyLoader {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    mediaWin.selectedIndex = index
+                                    mediaWin.selectedDbusName = modelData.dbusName || ""
                                     if (mediaWin.player)
                                         mediaWin.displayPos = mediaWin.player.position || 0
                                 }

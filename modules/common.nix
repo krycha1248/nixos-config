@@ -53,7 +53,7 @@
   fileSystems."/boot".options = lib.mkForce [ "fmask=0077" "dmask=0077" ];
 
   services.udev.extraRules = ''
-    # Wszystkie urządzenia Keychron (Keychron Launcher / WebHID)
+    # All Keychron devices (Keychron Launcher / WebHID)
     KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3434", MODE="0660", GROUP="users", TAG+="uaccess"
   '';
 

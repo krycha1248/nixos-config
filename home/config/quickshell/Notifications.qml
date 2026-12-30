@@ -853,7 +853,7 @@ Scope {
                     notifRoot.notifLayoutVersion,
                     notifRoot.osdVisible,
                     notifRoot.osdHeight,
-                    notifRoot.mediaToastVisible,
+                    notifRoot.mediaToastVisible && notifRoot.shell.activePopup !== "media",
                     notifServer.trackedNotifications.values.length
                 )
                 right: 16

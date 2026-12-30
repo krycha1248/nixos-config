@@ -121,6 +121,16 @@ pkgs.writeShellScriptBin "osd-control" ''
     [ -n "$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m 2>/dev/null || true)" ]
   }
 
+  write_desktop_pct() {
+    local pct="$1"
+    local state_dir="''${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness"
+    local pct_file="$state_dir/desktop.pct"
+    local tmp_file="$pct_file.$$"
+    ${pkgs.coreutils}/bin/mkdir -p "$state_dir"
+    printf '%s' "$pct" > "$tmp_file"
+    ${pkgs.coreutils}/bin/mv -f "$tmp_file" "$pct_file"
+  }
+
   step_external_only_brightness() {
     local delta="$1"
     local state_dir="''${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness"
@@ -132,7 +142,7 @@ pkgs.writeShellScriptBin "osd-control" ''
     local next=$(( cur + delta ))
     [ "$next" -lt 5 ] && next=5
     [ "$next" -gt 100 ] && next=100
-    printf '%s' "$next" > "$pct_file"
+    write_desktop_pct "$next"
     printf '%s' "$next"
   }
 
@@ -146,8 +156,7 @@ pkgs.writeShellScriptBin "osd-control" ''
       if has_backlight; then
         ${pkgs.brightnessctl}/bin/brightnessctl -c backlight set "''${PCT}%" >/dev/null 2>&1 || true
       else
-        ${pkgs.coreutils}/bin/mkdir -p "''${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness"
-        printf '%s' "$PCT" > "''${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness/desktop.pct"
+        write_desktop_pct "$PCT"
       fi
       sync_external_brightness "$PCT"
       ;;

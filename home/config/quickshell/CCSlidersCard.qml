@@ -232,7 +232,7 @@ Rectangle {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     function updateFromX(mx) {
-                        const pct = 5 + Math.round(Math.max(0, Math.min(1, mx / width)) * 95)
+                        const pct = Math.max(5, Math.round(Math.max(0, Math.min(1, mx / width)) * 100))
                         root.ccWin.setBrightness(pct)
                     }
                     onPressed: mouse => {

@@ -175,6 +175,7 @@ LazyLoader {
             let pendingComment = ""
             let loopVar = ""
             let loopRange = ""
+            let loopDepth = 0
             let inGesture = false
             let gestureBuf = ""
             let inBind = false
@@ -330,13 +331,22 @@ LazyLoader {
                 if (forM) {
                     loopVar = forM[1]
                     loopRange = forM[2] + ".." + forM[3]
+                    loopDepth = 1
                     pendingComment = ""
                     continue
                 }
-                if (loopVar && trimmed === "end") {
-                    loopVar = ""
-                    loopRange = ""
-                    continue
+                if (loopVar) {
+                    const codeOnly = trimmed.replace(/--.*$/, "")
+                    const opens = (codeOnly.match(/\b(then|do|function)\b/g) || []).length
+                    const closes = (codeOnly.match(/\bend\b/g) || []).length
+                    loopDepth += opens - closes
+                    if (loopDepth <= 0) {
+                        loopVar = ""
+                        loopRange = ""
+                        loopDepth = 0
+                        if (trimmed === "end")
+                            continue
+                    }
                 }
 
                 // Multi-line hl.gesture({ ... })

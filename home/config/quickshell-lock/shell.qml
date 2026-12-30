@@ -315,7 +315,7 @@ ShellRoot {
         command: [
             "/bin/sh",
             "-c",
-            "command -v fprintd-verify >/dev/null 2>&1 && exec fprintd-verify \"$1\" || exit 127",
+            "PATH=\"/run/current-system/sw/bin:/etc/profiles/per-user/$USER/bin:$PATH\"; command -v fprintd-verify >/dev/null 2>&1 && exec fprintd-verify \"$1\" || exit 127",
             "sh",
             root.currentUser
         ]

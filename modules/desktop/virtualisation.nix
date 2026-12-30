@@ -18,6 +18,7 @@
     };
   };
 
+  # Treat libvirtd idle timeout exit (code 1) as success so systemd does not mark it failed.
   systemd.services.libvirtd.serviceConfig.SuccessExitStatus = [ 1 ];
 
   systemd.user.services.docker.unitConfig.ConditionUser = lib.mkForce "krystian";
