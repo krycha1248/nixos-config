@@ -44,7 +44,7 @@ Scope {
             if (icon.startsWith("file://") || icon.startsWith("image://") || icon.startsWith("http://") || icon.startsWith("https://"))
                 return icon
             if (icon.startsWith("/"))
-                return "file://" + icon
+                return "file://" + icon.replace(/%/g, "%25").replace(/#/g, "%23").replace(/\?/g, "%3F")
             const resolved = Quickshell.iconPath(icon, true)
             if (resolved && resolved.length > 0)
                 return resolved
