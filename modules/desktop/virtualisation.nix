@@ -22,7 +22,7 @@
 
   systemd.user.services.docker.unitConfig.ConditionUser = lib.mkForce "krystian";
 
-  # Weekly cleanup of unused images, containers, networks, and build cache (>7d)
+  # Weekly cleanup of dangling images, stopped containers, unused networks, and build cache (>7d)
   # for rootless Docker (virtualisation.docker.autoPrune only targets root Docker).
   systemd.user.services.docker-prune = {
     description = "Prune unused rootless Docker resources";

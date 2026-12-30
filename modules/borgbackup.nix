@@ -121,7 +121,7 @@ in
                 else
                   ${notifyAll} normal 0 \
                     "Backup skipped" \
-                    "${borgHost} unreachable — will catch up automatically when back home"
+                    "${borgHost} unreachable — will retry on next scheduled run"
                 fi
               '';
             in
@@ -158,7 +158,7 @@ in
             preStart = lib.mkBefore ''
               echo "Waiting for network (${borgHost})..."
               tries=60
-              until ${pkgs.iputils}/bin/ping -c1 -W2 ${borgHost} >/dev/null; do
+              until ${pkgs.iputils}/bin/ping -c1 -W2 ${borgHost} >/dev/null 2>&1; do
                 tries=$((tries - 1))
                 if [ "$tries" -le 0 ]; then
                   echo "Network unreachable: ${borgHost}" >&2

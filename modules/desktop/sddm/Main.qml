@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Window
-import QtQuick.Controls
 
 Item {
     id: root
@@ -488,7 +487,7 @@ Item {
             passwordInput.text = "";
             enterAnim.restart();
             shakeAnim.restart();
-            passwordInput.forceActiveFocus();
+            Qt.callLater(function() { passwordInput.forceActiveFocus(); });
         }
         function onLoginSucceeded() {
             root.isChecking = false;

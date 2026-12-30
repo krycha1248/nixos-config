@@ -7,7 +7,7 @@
     cifs-utils
     curl
     nettools
-    bind
+    bind.dnsutils
     wget
     usbutils
     unzip
