@@ -89,6 +89,7 @@ LazyLoader {
             const count = filteredWindows.length
             if (count <= 0)
                 return
+            winList.userNavigated = true
             winList.lockKeyboard()
             let next = winList.currentIndex + delta
             if (next < 0)
@@ -124,6 +125,7 @@ LazyLoader {
                 id: winHover
                 indexAtPoint: (x, y) => winList.indexUnder(x, y)
                 onHoveredIndex: idx => {
+                    winList.userNavigated = true
                     if (winList.currentIndex !== idx)
                         winList.currentIndex = idx
                 }
@@ -182,6 +184,7 @@ LazyLoader {
 
                                 onTextChanged: {
                                     winPopup.query = text
+                                    winList.userNavigated = true
                                     winList.lockKeyboard()
                                     winList.currentIndex = 0
                                     winList.positionViewAtBeginning()
@@ -242,6 +245,7 @@ LazyLoader {
 
                     ListView {
                         id: winList
+                        property bool userNavigated: false
                         visible: winPopup.filteredWindows.length > 0
                         anchors.fill: parent
                         clip: true
@@ -249,6 +253,11 @@ LazyLoader {
                         currentIndex: 0
                         boundsBehavior: Flickable.StopAtBounds
                         model: winPopup.filteredWindows
+
+                        onModelChanged: {
+                            if (!userNavigated && winPopup.query.length === 0 && winPopup.filteredWindows.length >= 2)
+                                currentIndex = 1
+                        }
 
                         function indexUnder(rootX, rootY) {
                             if (rootX < 0 || rootY < 0)

@@ -659,7 +659,7 @@ ShellRoot {
     }
 
     function setNightLightTemp(kelvin) {
-        const clamped = Math.max(2500, Math.min(6000, Math.round(kelvin / 100) * 100))
+        const clamped = Math.max(2500, Math.min(5900, Math.round(kelvin / 100) * 100))
         nightLightTemp = clamped
         nightLightEnabled = true
         Quickshell.execDetached(["hyprctl", "hyprsunset", "temperature", String(clamped)])

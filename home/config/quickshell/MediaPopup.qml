@@ -25,6 +25,10 @@ LazyLoader {
 
         property real displayPos: player ? (player.position || 0) : 0
 
+        onPlayerChanged: {
+            displayPos = player ? (player.position || 0) : 0
+        }
+
         function fmtTime(sec) {
             const s = Math.max(0, Math.floor(sec || 0))
             const m = Math.floor(s / 60)

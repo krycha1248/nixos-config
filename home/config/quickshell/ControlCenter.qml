@@ -1689,7 +1689,7 @@ LazyLoader {
                                                 anchors.left: parent.left
                                                 anchors.top: parent.top
                                                 anchors.bottom: parent.bottom
-                                                width: parent.width * Math.max(0, Math.min(1, (ccLoader.shell.nightLightTemp - 2500) / 3500.0))
+                                                width: parent.width * Math.max(0, Math.min(1, (ccLoader.shell.nightLightTemp - 2500) / 3400.0))
                                                 radius: 5
                                                 color: ccLoader.shell.colTertiary
                                             }
@@ -1709,7 +1709,7 @@ LazyLoader {
                                             cursorShape: Qt.PointingHandCursor
                                             function updateFromX(mx) {
                                                 const ratio = Math.max(0, Math.min(1, mx / width))
-                                                ccLoader.shell.setNightLightTemp(2500 + ratio * 3500)
+                                                ccLoader.shell.setNightLightTemp(2500 + ratio * 3400)
                                             }
                                             onPressed: mouse => updateFromX(mouse.x)
                                             onPositionChanged: mouse => { if (pressed) updateFromX(mouse.x) }

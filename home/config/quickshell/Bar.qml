@@ -160,10 +160,6 @@ Variants {
                                     delegate: Rectangle {
                                         id: winIconWrap
                                         required property var modelData
-                                        readonly property bool isWinActive: {
-                                            const active = Hyprland.activeToplevel
-                                            return !!(modelData.activated || (active && active.address === modelData.address))
-                                        }
                                         readonly property string appIconSource: {
                                             const top = modelData
                                             const appId = (top.wayland && top.wayland.appId)
@@ -360,7 +356,7 @@ Variants {
                     readonly property var player: barVariants.shell.activeMediaPlayer
                     visible: player !== null && (player.trackTitle || "").trim().length > 0
                     height: 28
-                    implicitWidth: Math.min(280, mprisText.implicitWidth + 14)
+                    implicitWidth: Math.min(280, mprisText.implicitWidth + 16)
                     radius: 7
                     color: (barVariants.shell.activePopup === "media" && barVariants.shell.activePopupScreen === barWin.modelData)
                         ? Qt.rgba(barVariants.shell.barPrimary.r, barVariants.shell.barPrimary.g, barVariants.shell.barPrimary.b, 0.24)
