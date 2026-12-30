@@ -350,7 +350,10 @@ ShellRoot {
                     lower.indexOf("no devices") !== -1 ||
                     lower.indexOf("list_devices") !== -1 ||
                     lower.indexOf("no such file") !== -1 ||
-                    lower.indexOf("not enrolled") !== -1
+                    lower.indexOf("not enrolled") !== -1 ||
+                    lower.indexOf("notauthorized") !== -1 ||
+                    lower.indexOf("not authorized") !== -1 ||
+                    lower.indexOf("permission denied") !== -1
                 ) {
                     root.fprintSupported = false
                 } else if (lower.indexOf("overheating") !== -1) {

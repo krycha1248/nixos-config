@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   home.file.".p10k.zsh".source = ../config/zsh/p10k.zsh;
@@ -50,44 +50,41 @@
       ];
     };
 
-    shellAliases = lib.mkMerge [
-      {
-        # ------------------------------------------------------------
-        # Files
-        # ------------------------------------------------------------
+    shellAliases = {
+      # ------------------------------------------------------------
+      # Files
+      # ------------------------------------------------------------
 
-        l = "eza -la";
-      }
-      (lib.mkIf (config.home.username == "krystian") {
-        # ------------------------------------------------------------
-        # NixOS (nh)
-        # ------------------------------------------------------------
+      l = "eza -la";
 
-        ns = "nh os switch ~/nixos";
-        nt = "nh os test ~/nixos";
-        nb = "nh os boot ~/nixos";
+      # ------------------------------------------------------------
+      # NixOS (nh)
+      # ------------------------------------------------------------
 
-        # ------------------------------------------------------------
-        # Flake
-        # ------------------------------------------------------------
+      ns = "nh os switch ~/nixos";
+      nt = "nh os test ~/nixos";
+      nb = "nh os boot ~/nixos";
 
-        nfu = "nix flake update --flake ~/nixos";
-        nfc = "nix flake check --flake ~/nixos";
+      # ------------------------------------------------------------
+      # Flake
+      # ------------------------------------------------------------
 
-        # ------------------------------------------------------------
-        # Update + rebuild
-        # ------------------------------------------------------------
+      nfu = "nix flake update --flake ~/nixos";
+      nfc = "nix flake check --flake ~/nixos";
 
-        nsu = "nh os switch --update ~/nixos";
-        nbu = "nh os boot --update ~/nixos";
+      # ------------------------------------------------------------
+      # Update + rebuild
+      # ------------------------------------------------------------
 
-        # ------------------------------------------------------------
-        # Garbage collection
-        # ------------------------------------------------------------
+      nsu = "nh os switch --update ~/nixos";
+      nbu = "nh os boot --update ~/nixos";
 
-        ngc = "nh clean all --keep 5";
-      })
-    ];
+      # ------------------------------------------------------------
+      # Garbage collection
+      # ------------------------------------------------------------
+
+      ngc = "nh clean all --keep 5";
+    };
 
     initContent = lib.mkMerge [
       (lib.mkOrder 500 ''
@@ -103,14 +100,12 @@
       (lib.mkOrder 1000 ''
         [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
-        ${lib.optionalString (config.home.username == "krystian") ''
-          _nixos_cowsay_once() {
-            add-zsh-hook -d precmd _nixos_cowsay_once
-            cowsay "Deploying directly to production builds character."
-            echo
-          }
-          add-zsh-hook precmd _nixos_cowsay_once
-        ''}
+        _nixos_cowsay_once() {
+          add-zsh-hook -d precmd _nixos_cowsay_once
+          cowsay "Deploying directly to production builds character."
+          echo
+        }
+        add-zsh-hook precmd _nixos_cowsay_once
       '')
     ];
   };

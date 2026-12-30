@@ -6,7 +6,6 @@
     killall
     cifs-utils
     curl
-    nettools
     bind.dnsutils
     wget
     usbutils

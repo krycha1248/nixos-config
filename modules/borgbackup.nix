@@ -119,7 +119,7 @@ in
                     "Backup failed" \
                     "Unit: $1 — see journalctl -u $1"
                 else
-                  ${notifyAll} normal 0 \
+                  ${notifyAll} normal 10000 \
                     "Backup skipped" \
                     "${borgHost} unreachable — will retry on next scheduled run"
                 fi

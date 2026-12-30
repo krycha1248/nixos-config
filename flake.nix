@@ -53,14 +53,13 @@
       mkHost =
         name: hostPath:
         nixpkgs.lib.nixosSystem {
-          inherit system;
-
           specialArgs = {
             host = name;
             inherit unstable;
           };
 
           modules = [
+            { nixpkgs.hostPlatform = nixpkgs.lib.mkDefault system; }
             hostPath
             ./modules/common.nix
 

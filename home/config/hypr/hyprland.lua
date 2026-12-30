@@ -456,13 +456,17 @@ hl.bind(mainMod .. " + period", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell 
 
 -- Shortcuts cheat sheet popup
 hl.bind(mainMod .. " + slash",         hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleShortcuts"))
+
+-- Shortcuts cheat sheet popup
 hl.bind(mainMod .. " + SHIFT + slash", hl.dsp.exec_cmd("qs ipc -p ~/.config/quickshell call shell toggleShortcuts"))
 
 -- Color picker (copies hex to clipboard)
 hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
 
--- Scratchpad (special workspace)
+-- Toggle scratchpad
 hl.bind(mainMod .. " + grave",         hl.dsp.workspace.toggle_special("magic"))
+
+-- Move window to scratchpad
 hl.bind(mainMod .. " + SHIFT + grave", hl.dsp.window.move({ workspace = "special:magic" }))
 
 -- Previous workspace

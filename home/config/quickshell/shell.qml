@@ -497,8 +497,8 @@ ShellRoot {
         if (!item)
             return null
         const rawId = String(item.id || "").toLowerCase()
-            .replace(/_status_icon_\d+$/, "")
             .replace(/^chrome_status_icon_\d+$/, "")
+            .replace(/_status_icon_\d+$/, "")
             .trim()
         const rawTitle = String(item.title || "").toLowerCase().trim()
         const needles = [rawId, rawTitle].filter(s => s.length >= 3)
@@ -544,8 +544,8 @@ ShellRoot {
             if (!item || item.onlyMenu)
                 continue
             const itemId = String(item.id || "").toLowerCase()
-                .replace(/_status_icon_\d+$/, "")
                 .replace(/^chrome_status_icon_\d+$/, "")
+                .replace(/_status_icon_\d+$/, "")
                 .trim()
             const itemTitle = String(item.title || "").toLowerCase().trim()
             for (let j = 0; j < needles.length; j++) {

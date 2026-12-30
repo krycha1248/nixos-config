@@ -80,6 +80,9 @@ let
       FULL_LUMA=$(${pkgs.imagemagick}/bin/magick "$WALLPAPER" -resize 128x128 -colorspace Gray -format "%[fx:int(mean*100)]" info: 2>/dev/null || echo 20)
       CLOCK_LUMA=$(${pkgs.imagemagick}/bin/magick "$WALLPAPER" -gravity North -crop 50%x25%+0+10% +repage -resize 128x64 -colorspace Gray -format "%[fx:int(mean*100)]" info: 2>/dev/null || echo 20)
       TOP_STRIP_MAX=$(${pkgs.imagemagick}/bin/magick "$WALLPAPER" -gravity North -crop 100%x6%+0+0 +repage -resize 4x1\! -colorspace Gray -format "%[fx:int(maxima*100)]" info: 2>/dev/null || echo 20)
+      [[ "$FULL_LUMA" =~ ^[0-9]+$ ]] || FULL_LUMA=20
+      [[ "$CLOCK_LUMA" =~ ^[0-9]+$ ]] || CLOCK_LUMA=20
+      [[ "$TOP_STRIP_MAX" =~ ^[0-9]+$ ]] || TOP_STRIP_MAX=20
 
       if [ "$FULL_LUMA" -ge 55 ]; then
         WALL_LIGHT=true

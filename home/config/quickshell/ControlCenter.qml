@@ -547,7 +547,12 @@ LazyLoader {
                                         MouseArea {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
+                                            onClicked: {
+                                                if (ccLoader.shell.wiredConnected)
+                                                    ccLoader.shell.ccSection = (ccLoader.shell.ccSection === "network" ? "" : "network")
+                                                else
+                                                    Networking.wifiEnabled = !Networking.wifiEnabled
+                                            }
                                         }
                                     }
 

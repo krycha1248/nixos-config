@@ -35,11 +35,7 @@ let
       -quality 90 $out
   '';
 
-  sddmTheme = pkgs.runCommand "sddm-minimal-theme" { } ''
-    themeDir="$out/share/sddm/themes/minimal"
-    mkdir -p "$themeDir"
-
-    cat > "$themeDir/metadata.desktop" <<'EOF'
+  sddmMetadata = pkgs.writeText "sddm-minimal-metadata.desktop" ''
     [SddmGreeterTheme]
     Name=Minimal
     Description=Minimal neutral frosted-glass SDDM theme
@@ -50,13 +46,18 @@ let
     Theme-Id=minimal
     Theme-API=2.0
     QtVersion=6
-    EOF
+  '';
 
-    cat > "$themeDir/theme.conf" <<EOF
+  sddmThemeConf = pkgs.writeText "sddm-minimal-theme.conf" ''
     [General]
     Background=${sddmWallpaper}
-    EOF
+  '';
 
+  sddmTheme = pkgs.runCommand "sddm-minimal-theme" { } ''
+    themeDir="$out/share/sddm/themes/minimal"
+    mkdir -p "$themeDir"
+    cp ${sddmMetadata} "$themeDir/metadata.desktop"
+    cp ${sddmThemeConf} "$themeDir/theme.conf"
     cp ${./sddm/Main.qml} "$themeDir/Main.qml"
   '';
 in
