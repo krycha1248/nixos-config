@@ -582,6 +582,7 @@ ShellRoot {
 
     function closePopups() {
         activePopup = ""
+        activePopupScreen = null
         ccSection = ""
         activeTrayMenu = null
     }

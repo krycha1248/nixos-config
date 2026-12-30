@@ -71,7 +71,7 @@ let
 
     printf '%s' "$TEXT" | ${pkgs.wl-clipboard}/bin/wl-copy
     PREVIEW=$(printf '%s' "$TEXT" | ${pkgs.coreutils}/bin/tr '\n' ' ' | ${pkgs.coreutils}/bin/cut -c1-120)
-    ${pkgs.libnotify}/bin/notify-send -t 3000 -i edit-copy-symbolic "OCR copied to clipboard" "$PREVIEW"
+    ${pkgs.libnotify}/bin/notify-send -t 3000 -i edit-copy-symbolic -- "OCR copied to clipboard" "$PREVIEW"
   '';
 
   osdControl = pkgs.callPackage ./scripts/osd-control.nix { };
