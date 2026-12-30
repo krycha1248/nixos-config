@@ -6,17 +6,7 @@
   # ------------------------------------------------------------
 
   imports = [
-    ./desktop/hyprland.nix
-    ./desktop/audio.nix
-    ./desktop/graphics.nix
-    ./desktop/gaming.nix
-    ./desktop/hardware.nix
-    ./desktop/bluetooth.nix
-    ./desktop/printing.nix
-    ./desktop/thunar.nix
-    ./desktop/mime.nix
-    ./desktop/obs.nix
-    ./desktop/virtualisation.nix
+    ./desktop
     ./system-packages.nix
     ./boot.nix
     ./networking.nix
