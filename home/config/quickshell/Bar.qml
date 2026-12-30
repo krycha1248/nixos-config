@@ -121,8 +121,8 @@ Variants {
                         delegate: Rectangle {
                             id: wsPill
                             required property var modelData
-                            readonly property bool isActive: modelData.focused || modelData.active
-                            readonly property var wins: modelData.toplevels ? modelData.toplevels.values : []
+                            readonly property bool isActive: !!(modelData && (modelData.focused || modelData.active))
+                            readonly property var wins: (modelData && modelData.toplevels) ? modelData.toplevels.values : []
 
                             height: 28
                             width: Math.max(30, wsContent.implicitWidth + 8)
@@ -158,6 +158,8 @@ Variants {
                                         required property var modelData
                                         readonly property string appIconSource: {
                                             const top = modelData
+                                            if (!top)
+                                                return ""
                                             const appId = (top.wayland && top.wayland.appId)
                                                 ? top.wayland.appId
                                                 : (top.lastIpcObject ? (top.lastIpcObject["class"] || top.lastIpcObject.initialClass || "") : "")
@@ -369,7 +371,7 @@ Variants {
                     readonly property var player: barVariants.shell.activeMediaPlayer
                     visible: player !== null && (player.trackTitle || "").trim().length > 0
                     height: 28
-                    implicitWidth: Math.min(280, mprisText.implicitWidth + 16)
+                    implicitWidth: Math.min(280, Math.max(80, Math.floor(barWin.width * 0.22)), mprisText.implicitWidth + 16)
                     radius: 7
                     color: (barVariants.shell.activePopup === "media" && barVariants.shell.activePopupScreen === barWin.modelData)
                         ? Qt.rgba(barVariants.shell.barPrimary.r, barVariants.shell.barPrimary.g, barVariants.shell.barPrimary.b, 0.24)
@@ -428,7 +430,8 @@ Variants {
                             if (!p)
                                 return
                             if (mouse.button === Qt.MiddleButton) {
-                                p.togglePlaying()
+                                if (p.canTogglePlaying)
+                                    p.togglePlaying()
                             } else if (mouse.button === Qt.RightButton) {
                                 if (p.canGoNext)
                                     p.next()
@@ -668,7 +671,7 @@ Variants {
                                 anchors.centerIn: parent
                                 width: 17
                                 height: 17
-                                source: trayWrap.modelData.icon || ""
+                                source: (trayWrap.modelData && trayWrap.modelData.icon) ? trayWrap.modelData.icon : ""
                                 sourceSize.width: 24
                                 sourceSize.height: 24
                                 fillMode: Image.PreserveAspectFit

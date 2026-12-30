@@ -44,11 +44,13 @@
   # Hyprland to abort on DMA-BUF import when opening the window from the tray.
   home.activation.refreshBitwardenAutostart =
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      bw_desktop="$HOME/.config/autostart/bitwarden.desktop"
-      if [ -f "$bw_desktop" ] && [ ! -L "$bw_desktop" ]; then
-        ${pkgs.gnused}/bin/sed -i \
-          's|^Exec=.*|Exec=/run/current-system/sw/bin/bitwarden --autostart|' \
-          "$bw_desktop"
+      if [ ! -v DRY_RUN ]; then
+        bw_desktop="$HOME/.config/autostart/bitwarden.desktop"
+        if [ -f "$bw_desktop" ] && [ ! -L "$bw_desktop" ]; then
+          ${pkgs.gnused}/bin/sed -i \
+            's|^Exec=.*|Exec=/run/current-system/sw/bin/bitwarden --autostart|' \
+            "$bw_desktop"
+        fi
       fi
     '';
 

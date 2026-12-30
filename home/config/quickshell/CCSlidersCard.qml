@@ -4,7 +4,7 @@ import QtQuick.Layouts
 Rectangle {
     id: root
     required property var shell
-    required property var ccWin
+    required property var controller
 
     Layout.fillWidth: true
     implicitHeight: slidersCol.implicitHeight + 28
@@ -224,9 +224,9 @@ Rectangle {
                 WheelHandler {
                     onWheel: event => {
                         if (event.angleDelta.y > 0)
-                            root.ccWin.setBrightness(root.shell.brightnessPct + 5)
+                            root.controller.setBrightness(root.shell.brightnessPct + 5)
                         else if (event.angleDelta.y < 0)
-                            root.ccWin.setBrightness(root.shell.brightnessPct - 5)
+                            root.controller.setBrightness(root.shell.brightnessPct - 5)
                     }
                 }
 
@@ -236,20 +236,20 @@ Rectangle {
                     function updateFromX(mx) {
                         if (width <= 0) return
                         const pct = Math.max(5, Math.round(Math.max(0, Math.min(1, mx / width)) * 100))
-                        root.ccWin.setBrightness(pct)
+                        root.controller.setBrightness(pct)
                     }
                     onPressed: mouse => {
-                        root.ccWin.brightnessDragging = true
+                        root.controller.brightnessDragging = true
                         updateFromX(mouse.x)
                     }
                     onPositionChanged: mouse => { if (pressed) updateFromX(mouse.x) }
                     onReleased: {
-                        root.ccWin.brightnessDragging = false
-                        root.ccWin.flushPendingBrightness()
+                        root.controller.brightnessDragging = false
+                        root.controller.flushPendingBrightness()
                     }
                     onCanceled: {
-                        root.ccWin.brightnessDragging = false
-                        root.ccWin.flushPendingBrightness()
+                        root.controller.brightnessDragging = false
+                        root.controller.flushPendingBrightness()
                     }
                 }
             }

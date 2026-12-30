@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Bluetooth
 
 Rectangle {
     id: root
@@ -60,7 +61,23 @@ Rectangle {
         }
 
         Text {
-            visible: root.devices.length === 0
+            visible: !Bluetooth.defaultAdapter
+            text: "No Bluetooth adapter"
+            color: root.shell.colMuted
+            font.family: root.shell.fontSans
+            font.pixelSize: 12
+        }
+
+        Text {
+            visible: !!(Bluetooth.defaultAdapter && !Bluetooth.defaultAdapter.enabled)
+            text: "Bluetooth is turned off"
+            color: root.shell.colMuted
+            font.family: root.shell.fontSans
+            font.pixelSize: 12
+        }
+
+        Text {
+            visible: !!(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled && root.devices.length === 0)
             text: "No paired Bluetooth devices"
             color: root.shell.colMuted
             font.family: root.shell.fontSans
@@ -68,7 +85,7 @@ Rectangle {
         }
 
         Repeater {
-            model: root.devices
+            model: (Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled) ? root.devices : []
             delegate: Rectangle {
                 required property var modelData
                 Layout.fillWidth: true

@@ -16,6 +16,7 @@ Scope {
     property bool mediaToastVisible: false
     property bool mediaToastHovered: false
     property var mediaToastPlayer: null
+    property var mediaToastScreen: null
     property string mediaToastTitle: ""
     property string mediaToastSubtitle: ""
     property string mediaToastArt: ""
@@ -23,6 +24,7 @@ Scope {
     // Persistent in-place OSD card (volume / brightness / mic / power profile)
     property bool osdVisible: false
     property bool osdHovered: false
+    property var osdScreen: null
     property string osdTitle: ""
     property string osdBody: ""
     property string osdIcon: ""
@@ -30,8 +32,9 @@ Scope {
     property real osdProgress: -1
     property int osdHeight: 84
 
-    // Per-notification height cache for independent PanelWindow stacking
+    // Per-notification height & screen cache for independent PanelWindow stacking
     property var notifHeights: ({})
+    property var notifScreens: ({})
     property int notifLayoutVersion: 0
 
     function resolveNotificationIcon(notif) {
@@ -172,11 +175,11 @@ Scope {
         notifRoot.notifLayoutVersion += 1
     }
 
-    function notifTopMargin(notifId, _ver, osdVis, osdH, mediaVis, _count) {
+    function notifTopMargin(notifId, targetScreen, _ver, osdVis, osdH, osdScr, mediaVis, mediaScr, _count) {
         let y = 10
-        if (osdVis)
+        if (osdVis && (!targetScreen || !osdScr || osdScr === targetScreen))
             y += osdH + 10
-        if (mediaVis)
+        if (mediaVis && (!targetScreen || !mediaScr || mediaScr === targetScreen))
             y += 92 + 10
         const list = notifServer.trackedNotifications.values
         for (let i = 0; i < list.length; i++) {
@@ -185,6 +188,9 @@ Scope {
                 continue
             if (n.id === notifId)
                 break
+            const nScr = notifRoot.notifScreens[n.id]
+            if (targetScreen && nScr && nScr !== targetScreen)
+                continue
             y += (notifRoot.notifHeights[n.id] || 96) + 10
         }
         return y
@@ -246,6 +252,7 @@ Scope {
 
         const artist = (player.trackArtist || "").trim()
         notifRoot.mediaToastPlayer = player
+        notifRoot.mediaToastScreen = notifRoot.shell.focusedScreen()
         notifRoot.mediaToastTitle = title
         notifRoot.mediaToastSubtitle = artist || player.identity || "Media"
         notifRoot.mediaToastArt = player.trackArtUrl || ""
@@ -272,6 +279,8 @@ Scope {
             if (shell.activePopup === "control-center")
                 return
 
+            if (!notifRoot.osdVisible)
+                notifRoot.osdScreen = notifRoot.shell.focusedScreen()
             notifRoot.osdTitle = notif.summary || notif.appName || ""
             notifRoot.osdBody = (notif.body || "").trim()
             notifRoot.osdIcon = notifRoot.resolveOsdIcon(notif)
@@ -301,6 +310,13 @@ Scope {
                 return
         }
 
+        const id = notif.id
+        notifRoot.notifScreens[id] = notifRoot.shell.focusedScreen()
+        notif.closed.connect(() => {
+            delete notifRoot.notifHeights[id]
+            delete notifRoot.notifScreens[id]
+            notifRoot.notifLayoutVersion += 1
+        })
         notif.tracked = true
 
         const active = notifServer.trackedNotifications.values.slice()
@@ -325,6 +341,7 @@ Scope {
         if (!mediaToastVisible) {
             mediaToastHovered = false
             mediaToastArt = ""
+            mediaToastPlayer = null
         }
     }
 
@@ -440,6 +457,13 @@ Scope {
             }
 
             Component.onCompleted: checkNotify()
+            Component.onDestruction: {
+                if (notifRoot.mediaToastPlayer === modelData) {
+                    mediaToastTimer.stop()
+                    notifRoot.mediaToastVisible = false
+                    notifRoot.mediaToastPlayer = null
+                }
+            }
 
             property Connections mprisConn: Connections {
                 target: modelData
@@ -462,7 +486,7 @@ Scope {
         PanelWindow {
             id: osdWindow
 
-            screen: notifRoot.shell.focusedScreen()
+            screen: notifRoot.osdScreen || notifRoot.shell.focusedScreen()
 
             anchors {
                 top: true
@@ -616,7 +640,7 @@ Scope {
         PanelWindow {
             id: mediaWindow
 
-            screen: notifRoot.shell.focusedScreen()
+            screen: notifRoot.mediaToastScreen || notifRoot.shell.focusedScreen()
 
             anchors {
                 top: true
@@ -624,7 +648,7 @@ Scope {
             }
 
             margins {
-                top: 10 + (notifRoot.osdVisible ? notifRoot.osdHeight + 10 : 0)
+                top: 10 + ((notifRoot.osdVisible && (!notifRoot.osdScreen || notifRoot.osdScreen === mediaWindow.screen)) ? notifRoot.osdHeight + 10 : 0)
                 right: 16
             }
 
@@ -732,7 +756,7 @@ Scope {
                         visible: notifRoot.mediaToastPlayer !== null
 
                         Rectangle {
-                            visible: notifRoot.mediaToastPlayer && notifRoot.mediaToastPlayer.canGoPrevious
+                            visible: !!(notifRoot.mediaToastPlayer && notifRoot.mediaToastPlayer.canGoPrevious)
                             Layout.preferredWidth: 30
                             Layout.preferredHeight: 30
                             radius: 7
@@ -762,7 +786,7 @@ Scope {
                         }
 
                         Rectangle {
-                            visible: notifRoot.mediaToastPlayer && notifRoot.mediaToastPlayer.canTogglePlaying
+                            visible: !!(notifRoot.mediaToastPlayer && notifRoot.mediaToastPlayer.canTogglePlaying)
                             Layout.preferredWidth: 30
                             Layout.preferredHeight: 30
                             radius: 7
@@ -792,7 +816,7 @@ Scope {
                         }
 
                         Rectangle {
-                            visible: notifRoot.mediaToastPlayer && notifRoot.mediaToastPlayer.canGoNext
+                            visible: !!(notifRoot.mediaToastPlayer && notifRoot.mediaToastPlayer.canGoNext)
                             Layout.preferredWidth: 30
                             Layout.preferredHeight: 30
                             radius: 7
@@ -837,16 +861,20 @@ Scope {
             readonly property string iconSource: notifRoot.resolveNotificationIcon(modelData)
             readonly property real progressVal: notifRoot.notificationProgress(modelData)
             readonly property int timeoutMs: notifRoot.notificationTimeoutMs(modelData)
-            readonly property bool isCritical: modelData.urgency === NotificationUrgency.Critical
-            readonly property bool isLow: modelData.urgency === NotificationUrgency.Low
+            readonly property int notifId: modelData ? modelData.id : -1
+            property int cachedNotifId: -1
+            readonly property bool isCritical: !!(modelData && modelData.urgency === NotificationUrgency.Critical)
+            readonly property bool isLow: !!(modelData && modelData.urgency === NotificationUrgency.Low)
             readonly property string cleanAppName: {
+                if (!modelData)
+                    return ""
                 const name = (modelData.appName || "").trim()
                 if (!name || name === "notify-send" || name.toLowerCase() === (modelData.summary || "").trim().toLowerCase())
                     return ""
                 return name
             }
 
-            screen: notifRoot.shell.focusedScreen()
+            screen: (notifId >= 0 && notifRoot.notifScreens[notifId]) ? notifRoot.notifScreens[notifId] : notifRoot.shell.focusedScreen()
 
             anchors {
                 top: true
@@ -855,11 +883,14 @@ Scope {
 
             margins {
                 top: notifRoot.notifTopMargin(
-                    modelData.id,
+                    notifId,
+                    notifWindow.screen,
                     notifRoot.notifLayoutVersion,
                     notifRoot.osdVisible,
                     notifRoot.osdHeight,
+                    notifRoot.osdScreen,
                     notifRoot.mediaToastVisible && notifRoot.shell.activePopup !== "media",
+                    notifRoot.mediaToastScreen,
                     notifServer.trackedNotifications.values.length
                 )
                 right: 16
@@ -867,11 +898,22 @@ Scope {
 
             implicitWidth: 430
             implicitHeight: cardContent.implicitHeight + 32
-            onImplicitHeightChanged: notifRoot.setNotifHeight(modelData.id, implicitHeight)
-            Component.onCompleted: notifRoot.setNotifHeight(modelData.id, implicitHeight)
+            onImplicitHeightChanged: if (notifId >= 0) notifRoot.setNotifHeight(notifId, implicitHeight)
+            Component.onCompleted: {
+                if (notifId >= 0) {
+                    cachedNotifId = notifId
+                    if (!notifRoot.notifScreens[notifId] && notifWindow.screen)
+                        notifRoot.notifScreens[notifId] = notifWindow.screen
+                    notifRoot.setNotifHeight(notifId, implicitHeight)
+                }
+            }
             Component.onDestruction: {
-                if (modelData)
-                    delete notifRoot.notifHeights[modelData.id]
+                const cleanupId = cachedNotifId >= 0 ? cachedNotifId : notifId
+                if (cleanupId >= 0) {
+                    delete notifRoot.notifHeights[cleanupId]
+                    if (notifRoot.shell.activePopup !== "control-center")
+                        delete notifRoot.notifScreens[cleanupId]
+                }
                 notifRoot.notifLayoutVersion += 1
             }
 
@@ -997,7 +1039,7 @@ Scope {
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: notifWindow.modelData.summary || notifWindow.modelData.appName || "Notification"
+                                    text: notifWindow.modelData ? (notifWindow.modelData.summary || notifWindow.modelData.appName || "Notification") : ""
                                     color: notifWindow.isCritical ? notifRoot.shell.colError : notifRoot.shell.colText
                                     font.family: notifRoot.shell.fontSans
                                     font.pixelSize: 16
@@ -1017,9 +1059,9 @@ Scope {
                             }
 
                             Text {
-                                readonly property bool hasDefaultAction: (notifWindow.modelData.actions || []).some(a => a && a.identifier === "default")
+                                readonly property bool hasDefaultAction: (notifWindow.modelData && notifWindow.modelData.actions ? notifWindow.modelData.actions : []).some(a => a && a.identifier === "default")
                                 readonly property string cleanBody: {
-                                    let b = String(notifWindow.modelData.body || "").trim()
+                                    let b = String(notifWindow.modelData ? (notifWindow.modelData.body || "") : "").trim()
                                     if (hasDefaultAction)
                                         b = b.replace(/(?:^|\n)\s*click to focus\.?\s*$/i, "").trim()
                                     return b
@@ -1058,12 +1100,12 @@ Scope {
                     }
 
                     Flow {
-                        visible: notifWindow.modelData.actions && notifWindow.modelData.actions.length > 0
+                        visible: !!(notifWindow.modelData && notifWindow.modelData.actions && notifWindow.modelData.actions.length > 0)
                         Layout.fillWidth: true
                         spacing: 8
 
                         Repeater {
-                            model: notifWindow.modelData.actions
+                            model: (notifWindow.modelData && notifWindow.modelData.actions) ? notifWindow.modelData.actions : []
 
                             delegate: Rectangle {
                                 required property var modelData

@@ -78,7 +78,10 @@ LazyLoader {
                     return ""
             }
             try {
+                const atom = "(?:(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?|[a-zA-Z_]+\\([^()]*\\)|\\([^()]*\\)|[a-zA-Z_]+)"
+                const unaryPowRe = new RegExp("(^|[(+\\-*/%^,])\\s*([+-])\\s*(" + atom + "(?:\\s*\\^\\s*(?:[+-]\\s*)?" + atom + ")+)", "g")
                 const jsExpr = expr
+                    .replace(unaryPowRe, "$1$2($3)")
                     .replace(/\^/g, "**")
                     .replace(/(?:\d+(?:\.\d*)?|\.\d+)[eE][+-]?\d+|[a-zA-Z_]+/g, m => {
                         const lower = m.toLowerCase()
@@ -454,7 +457,9 @@ LazyLoader {
                         }
 
                         Text {
-                            text: "Enter to copy"
+                            text: (launcherWin.filteredApps.length === 0 || launcherWin.query.trim().startsWith("="))
+                                ? "Enter to copy"
+                                : "Click to copy"
                             color: launcherLoader.shell.colMuted
                             font.family: launcherLoader.shell.fontSans
                             font.pixelSize: 12

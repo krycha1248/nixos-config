@@ -43,7 +43,7 @@ let
         -a "NixOS Updates" \
         -i software-update-available-symbolic \
         -u normal \
-        "$title" "$body"
+        -- "$title" "$body"
 
       printf '%s\n' "$key" > "$STATE_FILE"
     }
@@ -55,7 +55,10 @@ let
       if [ -z "$REMOTE_REF" ]; then
         REMOTE_REF=$("$GIT" -C "$FLAKE_DIR" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)
       fi
-      REMOTE_BRANCH="''${REMOTE_REF#origin/}"
+      REMOTE_BRANCH=""
+      case "$REMOTE_REF" in
+        origin/*) REMOTE_BRANCH="''${REMOTE_REF#origin/}" ;;
+      esac
       if [ -n "$REMOTE_BRANCH" ] && "$GIT" -C "$FLAKE_DIR" fetch --quiet origin "$REMOTE_BRANCH" 2>/dev/null; then
         AHEAD=$("$GIT" -C "$FLAKE_DIR" rev-list --count "HEAD..origin/$REMOTE_BRANCH" 2>/dev/null || echo 0)
         if [ "$AHEAD" -gt 0 ]; then
@@ -108,7 +111,7 @@ let
       "$JQ" -rn --slurpfile old "$TMP_DIR/old.lock" --slurpfile new "$WORKTREE/flake.lock" '
         def input_hash($doc; $name):
           ($doc.nodes.root.inputs[$name] | if type == "array" then .[-1] else . end) as $node |
-          ($doc.nodes[$node].locked.narHash // $doc.nodes[$node].locked.rev // "");
+          if $node == null then "" else ($doc.nodes[$node].locked.narHash // $doc.nodes[$node].locked.rev // "") end;
 
         [
           ($new[0].nodes.root.inputs | keys[]) as $k |
@@ -138,6 +141,7 @@ in
   systemd.user.services.nixos-update-notifier = {
     Unit = {
       Description = "Check NixOS flake for available updates";
+      PartOf = [ "graphical-session.target" ];
       After = [
         "graphical-session.target"
         "quickshell.service"

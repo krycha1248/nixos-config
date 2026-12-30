@@ -54,7 +54,7 @@
 
   services.udev.extraRules = ''
     # All Keychron devices (Keychron Launcher / WebHID)
-    KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3434", MODE="0660", GROUP="users", TAG+="uaccess"
+    KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3434", TAG+="uaccess"
   '';
 
   system.stateVersion = "26.05";

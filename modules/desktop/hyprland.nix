@@ -147,7 +147,6 @@ in
   ];
 
   environment.systemPackages = [
-    sddmTheme
     pkgs.catppuccin-cursors.mochaDark
   ];
 

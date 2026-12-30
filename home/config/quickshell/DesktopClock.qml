@@ -23,6 +23,7 @@ Variants {
 
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
+        mask: Region {}
         WlrLayershell.namespace: "quickshell-clock"
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -44,7 +45,7 @@ Variants {
 
             font {
                 family: clockVariants.shell.fontClock
-                pixelSize: root.height * 0.11
+                pixelSize: Math.max(1, Math.round(Math.min(root.height * 0.11, root.width * 0.14)))
                 weight: Font.Normal
             }
 
@@ -65,7 +66,7 @@ Variants {
 
                 font {
                     family: clockVariants.shell.fontSans
-                    pixelSize: root.height * 0.027
+                    pixelSize: Math.max(1, Math.round(Math.min(root.height * 0.027, root.width * 0.04)))
                     weight: Font.Normal
                 }
             }

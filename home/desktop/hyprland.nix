@@ -36,7 +36,7 @@ let
 
   qsLock = pkgs.writeShellScriptBin "qs-lock" ''
     set -euo pipefail
-    LOCK_FILE="''${XDG_RUNTIME_DIR:-/tmp}/quickshell-lock.lock"
+    LOCK_FILE="''${XDG_RUNTIME_DIR:-/tmp}/quickshell-lock-$(${pkgs.coreutils}/bin/id -u).lock"
     exec 9>"$LOCK_FILE"
     ${pkgs.util-linux}/bin/flock -n 9 || exit 0
     exec ${pkgs.quickshell}/bin/qs -p "$HOME/.config/quickshell-lock"
@@ -70,7 +70,7 @@ let
     fi
 
     printf '%s' "$TEXT" | ${pkgs.wl-clipboard}/bin/wl-copy
-    PREVIEW=$(printf '%s' "$TEXT" | ${pkgs.coreutils}/bin/tr '\n' ' ' | ${pkgs.coreutils}/bin/cut -c1-120)
+    PREVIEW=$(printf '%s' "$TEXT" | ${pkgs.coreutils}/bin/tr '\n' ' ' | ${pkgs.gawk}/bin/awk '{ print substr($0, 1, 120) }')
     ${pkgs.libnotify}/bin/notify-send -t 3000 -i edit-copy-symbolic -- "OCR copied to clipboard" "$PREVIEW"
   '';
 
@@ -139,19 +139,21 @@ in
 
   home.activation.reloadHyprland =
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      HYPR_SIG="''${HYPRLAND_INSTANCE_SIGNATURE:-}"
-      if [ -n "$HYPR_SIG" ]; then
-        HYPRLAND_INSTANCE_SIGNATURE="$HYPR_SIG" ${pkgs.hyprland}/bin/hyprctl reload >/dev/null 2>&1 || true
-      else
-        HYPR_DIR="/run/user/$(${pkgs.coreutils}/bin/id -u)/hypr"
-        if [ -d "$HYPR_DIR" ]; then
-          for sock in $(${pkgs.coreutils}/bin/ls -1t "$HYPR_DIR"/*/.socket.sock 2>/dev/null || true); do
-            [ -S "$sock" ] || continue
-            sig="$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/dirname "$sock")")"
-            if HYPRLAND_INSTANCE_SIGNATURE="$sig" ${pkgs.hyprland}/bin/hyprctl reload >/dev/null 2>&1; then
-              break
-            fi
-          done
+      if [ ! -v DRY_RUN ]; then
+        HYPR_SIG="''${HYPRLAND_INSTANCE_SIGNATURE:-}"
+        if [ -n "$HYPR_SIG" ]; then
+          HYPRLAND_INSTANCE_SIGNATURE="$HYPR_SIG" ${pkgs.hyprland}/bin/hyprctl reload >/dev/null 2>&1 || true
+        else
+          HYPR_DIR="/run/user/$(${pkgs.coreutils}/bin/id -u)/hypr"
+          if [ -d "$HYPR_DIR" ]; then
+            while IFS= read -r sock; do
+              [ -S "$sock" ] || continue
+              sig="$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/dirname "$sock")")"
+              if HYPRLAND_INSTANCE_SIGNATURE="$sig" ${pkgs.hyprland}/bin/hyprctl reload >/dev/null 2>&1; then
+                break
+              fi
+            done < <(${pkgs.coreutils}/bin/ls -1t "$HYPR_DIR"/*/.socket.sock 2>/dev/null || true)
+          fi
         fi
       fi
     '';

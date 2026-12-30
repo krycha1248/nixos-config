@@ -4,7 +4,7 @@ pkgs.writeShellScriptBin "osd-control" ''
   set -euo pipefail
 
   list_external_ddc_buses() {
-    local conn name status ddc_target bus edid_sig
+    local conn name status ddc_path ddc_target bus edid_sig
     for conn in /sys/class/drm/card*-*; do
       [ -d "$conn" ] || continue
       name=$(${pkgs.coreutils}/bin/basename "$conn")
@@ -17,9 +17,12 @@ pkgs.writeShellScriptBin "osd-control" ''
 
       bus=""
       if [ -e "$conn/ddc" ]; then
-        ddc_target=$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/readlink -f "$conn/ddc")")
-        if [ "''${ddc_target#i2c-}" != "$ddc_target" ]; then
-          bus="''${ddc_target#i2c-}"
+        ddc_path=$(${pkgs.coreutils}/bin/readlink -f "$conn/ddc" 2>/dev/null || true)
+        if [ -n "$ddc_path" ]; then
+          ddc_target=$(${pkgs.coreutils}/bin/basename "$ddc_path")
+          if [ "''${ddc_target#i2c-}" != "$ddc_target" ]; then
+            bus="''${ddc_target#i2c-}"
+          fi
         fi
       fi
       if [ -z "$bus" ]; then
@@ -45,7 +48,7 @@ pkgs.writeShellScriptBin "osd-control" ''
 
   sync_external_brightness() {
     local pct="$1"
-    local state_dir="''${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness"
+    local state_dir="''${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness-$(${pkgs.coreutils}/bin/id -u)"
     local bus edid_sig
     while read -r bus edid_sig; do
       [ -n "$bus" ] || continue
@@ -57,6 +60,7 @@ pkgs.writeShellScriptBin "osd-control" ''
       local max_file="$state_dir/''${key}.max"
       local unsup_file="$state_dir/''${key}.unsupported"
       local worker_lock="$state_dir/bus-''${bus}.worker.lock"
+      local state_lock="$state_dir/bus-''${bus}.state.lock"
 
       # Skip displays that recently failed DDC/CI probe (e.g. HDMI projector) for 60s.
       # Keyed by bus + EDID checksum so swapping monitors on the same port probes immediately.
@@ -70,9 +74,21 @@ pkgs.writeShellScriptBin "osd-control" ''
         ${pkgs.coreutils}/bin/rm -f "$unsup_file"
       fi
 
-      # Atomic target write so concurrent calls never leave a partial/empty target file.
+      # Serialize target write + worker-running check with worker exit to prevent dropping
+      # the final brightness update while the previous worker is releasing its lock.
+      local need_worker=0
+      exec 8>"$state_lock"
+      ${pkgs.util-linux}/bin/flock 8
       printf '%s' "$pct" > "$tmp_file"
       ${pkgs.coreutils}/bin/mv -f "$tmp_file" "$target_file"
+      exec 9>"$worker_lock"
+      if ${pkgs.util-linux}/bin/flock -n 9; then
+        need_worker=1
+      fi
+      exec 9>&-
+      exec 8>&-
+
+      [ "$need_worker" -eq 1 ] || continue
 
       (
         exec 9>"$worker_lock"
@@ -97,15 +113,22 @@ pkgs.writeShellScriptBin "osd-control" ''
           if [ "$target" = "$applied" ]; then
             # Brief settle check before releasing the lock to catch a trailing write.
             ${pkgs.coreutils}/bin/sleep 0.03
+            exec 8>"$state_lock"
+            ${pkgs.util-linux}/bin/flock 8
             target=$(${pkgs.coreutils}/bin/cat "$target_file" 2>/dev/null || true)
-            [ -z "$target" ] || [ "$target" = "$applied" ] && break
+            if [ -z "$target" ] || [ "$target" = "$applied" ]; then
+              exec 9>&-
+              exec 8>&-
+              break
+            fi
+            exec 8>&-
           fi
           ${pkgs.coreutils}/bin/sleep 0.05
           target=$(${pkgs.coreutils}/bin/cat "$target_file" 2>/dev/null || true)
           [[ "$target" =~ ^[0-9]+$ ]] || break
           max_v=$(${pkgs.coreutils}/bin/cat "$max_file" 2>/dev/null || echo 100)
           [[ "$max_v" =~ ^[1-9][0-9]*$ ]] || max_v=100
-          raw=$(( (target * max_v + 50) / 100 ))
+          raw=$(( (10#$target * 10#$max_v + 50) / 100 ))
           if ${pkgs.coreutils}/bin/timeout 3 ${pkgs.ddcutil}/bin/ddcutil --bus "$bus" --noverify --sleep-multiplier 0.1 setvcp 10 "$raw" >/dev/null 2>&1; then
             applied="$target"
           else
@@ -123,7 +146,7 @@ pkgs.writeShellScriptBin "osd-control" ''
 
   write_desktop_pct() {
     local pct="$1"
-    local state_dir="''${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness"
+    local state_dir="''${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness-$(${pkgs.coreutils}/bin/id -u)"
     local pct_file="$state_dir/desktop.pct"
     local tmp_file="$pct_file.$$"
     ${pkgs.coreutils}/bin/mkdir -p "$state_dir"
@@ -133,13 +156,13 @@ pkgs.writeShellScriptBin "osd-control" ''
 
   step_external_only_brightness() {
     local delta="$1"
-    local state_dir="''${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness"
+    local state_dir="''${XDG_RUNTIME_DIR:-/tmp}/ddc-brightness-$(${pkgs.coreutils}/bin/id -u)"
     local pct_file="$state_dir/desktop.pct"
     ${pkgs.coreutils}/bin/mkdir -p "$state_dir"
     local cur
     cur=$(${pkgs.coreutils}/bin/cat "$pct_file" 2>/dev/null || echo 50)
     [[ "$cur" =~ ^[0-9]+$ ]] || cur=50
-    local next=$(( cur + delta ))
+    local next=$(( 10#$cur + delta ))
     [ "$next" -lt 5 ] && next=5
     [ "$next" -gt 100 ] && next=100
     write_desktop_pct "$next"
@@ -150,7 +173,7 @@ pkgs.writeShellScriptBin "osd-control" ''
     brightness-set)
       RAW_PCT="''${2:-}"
       [[ "$RAW_PCT" =~ ^[0-9]+$ ]] || exit 1
-      PCT="$RAW_PCT"
+      PCT=$(( 10#$RAW_PCT ))
       [ "$PCT" -lt 5 ] && PCT=5
       [ "$PCT" -gt 100 ] && PCT=100
       if has_backlight; then
@@ -256,6 +279,11 @@ pkgs.writeShellScriptBin "osd-control" ''
           -h string:x-canonical-private-synchronous:mic \
           "Microphone" "Active"
       fi
+      ;;
+
+    *)
+      echo "Usage: osd-control {brightness-set <pct>|brightness-up|brightness-down|volume-up|volume-down|volume-mute|mic-mute}" >&2
+      exit 1
       ;;
   esac
 ''
