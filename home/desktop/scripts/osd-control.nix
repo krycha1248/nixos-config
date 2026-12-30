@@ -164,7 +164,7 @@ pkgs.writeShellScriptBin "osd-control" ''
     brightness-up)
       if has_backlight; then
         ${pkgs.brightnessctl}/bin/brightnessctl -c backlight set 5%+ >/dev/null
-        PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | ${pkgs.coreutils}/bin/cut -d, -f4 | ${pkgs.coreutils}/bin/tr -d '%')
+        PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | ${pkgs.coreutils}/bin/head -n 1 | ${pkgs.coreutils}/bin/cut -d, -f4 | ${pkgs.coreutils}/bin/tr -d '%')
       else
         PCT=$(step_external_only_brightness 5)
       fi
@@ -184,7 +184,7 @@ pkgs.writeShellScriptBin "osd-control" ''
         MIN=$(( MAX * 5 / 100 ))
         [ "$MIN" -lt 1 ] && MIN=1
         ${pkgs.brightnessctl}/bin/brightnessctl -c backlight --min-value="$MIN" set 5%- >/dev/null
-        PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | ${pkgs.coreutils}/bin/cut -d, -f4 | ${pkgs.coreutils}/bin/tr -d '%')
+        PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | ${pkgs.coreutils}/bin/head -n 1 | ${pkgs.coreutils}/bin/cut -d, -f4 | ${pkgs.coreutils}/bin/tr -d '%')
       else
         PCT=$(step_external_only_brightness -5)
       fi

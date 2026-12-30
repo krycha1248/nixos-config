@@ -672,7 +672,12 @@ ShellRoot {
                     }
 
                     Component.onCompleted: {
-                        enterAnim.start()
+                        if (root.dpmsOff) {
+                            enterWrap.opacity = 1.0
+                            enterWrap.scale = 1.0
+                        } else {
+                            enterAnim.start()
+                        }
                         passwordInput.forceActiveFocus()
                     }
                 }

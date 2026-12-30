@@ -39,18 +39,21 @@ LazyLoader {
         readonly property var sortedWifiNetworks: {
             if (!wifiDevice || !wifiDevice.networks)
                 return []
-            const seen = ({})
-            const out = []
+            const bestByName = ({})
             const list = wifiDevice.networks.values
             for (let i = 0; i < list.length; i++) {
                 const n = list[i]
                 if (!n || !n.name)
                     continue
-                if (seen[n.name])
-                    continue
-                seen[n.name] = true
-                out.push(n)
+                const prev = bestByName[n.name]
+                if (!prev
+                        || (n.connected && !prev.connected)
+                        || (n.connected === prev.connected && n.known && !prev.known)
+                        || (n.connected === prev.connected && n.known === prev.known && (n.signalStrength || 0) > (prev.signalStrength || 0))) {
+                    bestByName[n.name] = n
+                }
             }
+            const out = Object.keys(bestByName).map(k => bestByName[k])
             out.sort((a, b) => {
                 if (a.connected !== b.connected) return a.connected ? -1 : 1
                 if (a.known !== b.known) return a.known ? -1 : 1
@@ -149,7 +152,7 @@ LazyLoader {
             id: brightReadProc
             command: [
                 "sh", "-c",
-                "val=$(brightnessctl -c backlight -m 2>/dev/null | cut -d, -f4 | tr -d '%'); " +
+                "val=$(brightnessctl -c backlight -m 2>/dev/null | head -n 1 | cut -d, -f4 | tr -d '%'); " +
                 "if [ -n \"$val\" ]; then echo \"BL $val\"; exit 0; fi; " +
                 "has_ddc=0; for conn in /sys/class/drm/card*-*; do [ -d \"$conn\" ] || continue; " +
                 "name=$(basename \"$conn\"); name=\"${name#card*-}\"; " +

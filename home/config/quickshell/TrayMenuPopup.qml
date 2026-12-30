@@ -209,7 +209,7 @@ LazyLoader {
                                 // Label
                                 Text {
                                     Layout.fillWidth: true
-                                    text: (entryWrap.modelData.text || "").replace(/&([^&])/g, "$1")
+                                    text: (entryWrap.modelData.text || "").replace(/&(.)/g, "$1")
                                     color: entryWrap.modelData.enabled
                                         ? trayMenuLoader.shell.colText
                                         : Qt.rgba(trayMenuLoader.shell.colMuted.r, trayMenuLoader.shell.colMuted.g, trayMenuLoader.shell.colMuted.b, 0.50)
@@ -240,7 +240,7 @@ LazyLoader {
                                         return
                                     if (entry.hasChildren) {
                                         const next = trayMenuWin.menuStack.slice()
-                                        next.push({ handle: entry, title: (entry.text || "").replace(/&([^&])/g, "$1") })
+                                        next.push({ handle: entry, title: (entry.text || "").replace(/&(.)/g, "$1") })
                                         trayMenuWin.menuStack = next
                                     } else {
                                         entry.triggered()

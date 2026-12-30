@@ -253,7 +253,7 @@ EOF
       for dir in "$HOME/Pictures/Wallpapers" "$WALLPAPERS_DIR"; do
         [ -d "$dir" ] || continue
         ${pkgs.findutils}/bin/find -L "$dir" -maxdepth 2 -type f \
-          \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \)
+          \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null || true
       done | ${pkgs.coreutils}/bin/sort -u
     } | while IFS= read -r img; do
       stable=$(normalize_path "$img")
