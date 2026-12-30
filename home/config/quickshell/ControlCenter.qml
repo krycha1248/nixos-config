@@ -912,14 +912,17 @@ LazyLoader {
 
                             // Screen Record tile
                             Rectangle {
+                                id: recTile
+                                readonly property bool finalizing: !ccLoader.shell.isRecording && ccLoader.shell.recordingPhase === "finalizing"
+                                readonly property bool activeOrSaving: ccLoader.shell.isRecording || finalizing
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 58
                                 radius: ccLoader.shell.radiusCard
-                                color: ccLoader.shell.isRecording
+                                color: activeOrSaving
                                     ? Qt.rgba(ccLoader.shell.colError.r, ccLoader.shell.colError.g, ccLoader.shell.colError.b, 0.24)
                                     : recTileArea.containsMouse ? ccLoader.shell.colContainerHigh : ccLoader.shell.colGlassSubtle
                                 border.width: 1
-                                border.color: ccLoader.shell.isRecording ? ccLoader.shell.colError : ccLoader.shell.colOutline
+                                border.color: activeOrSaving ? ccLoader.shell.colError : ccLoader.shell.colOutline
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -928,7 +931,7 @@ LazyLoader {
 
                                     Text {
                                         text: "󰑊"
-                                        color: ccLoader.shell.isRecording ? ccLoader.shell.colError : ccLoader.shell.colMuted
+                                        color: recTile.activeOrSaving ? ccLoader.shell.colError : ccLoader.shell.colMuted
                                         font.family: ccLoader.shell.fontMono
                                         font.pixelSize: 20
                                     }
@@ -943,8 +946,10 @@ LazyLoader {
                                             font.bold: true
                                         }
                                         Text {
-                                            text: ccLoader.shell.isRecording ? "Click to stop" : "Select region"
-                                            color: ccLoader.shell.isRecording ? ccLoader.shell.colError : ccLoader.shell.colMuted
+                                            text: recTile.finalizing
+                                                ? "Saving..."
+                                                : (ccLoader.shell.isRecording ? "Click to stop" : "Select region")
+                                            color: recTile.activeOrSaving ? ccLoader.shell.colError : ccLoader.shell.colMuted
                                             font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 12
                                         }
@@ -955,8 +960,11 @@ LazyLoader {
                                     id: recTileArea
                                     anchors.fill: parent
                                     hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: ccLoader.shell.toggleRecording("region")
+                                    cursorShape: recTile.finalizing ? Qt.ArrowCursor : Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (!recTile.finalizing)
+                                            ccLoader.shell.toggleRecording("region")
+                                    }
                                 }
                             }
                         }

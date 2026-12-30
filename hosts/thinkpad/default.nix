@@ -42,6 +42,7 @@
     # Meteor Lake (Core Ultra 125U) is more efficient with short turbo bursts ("race-to-idle")
     # constrained by EPP = "power" rather than hard-disabling CPU boost.
     CPU_BOOST_ON_SAV = 1;
+    CPU_HWP_DYN_BOOST_ON_SAV = 1;
 
     # Prevent S5 poweroff-to-reboot loop on modern ThinkPad firmware without sacrificing
     # battery life across the entire PCIe/USB subsystem.
