@@ -196,9 +196,10 @@ Variants {
 
                 // Active window title on this monitor
                 Text {
-                    visible: barWin.monitorWindowTitle.length > 0
+                    readonly property real availableWidth: Math.min(400, (barWin.width - centerPill.width) / 2 - wsRow.width - 42)
+                    visible: barWin.monitorWindowTitle.length > 0 && availableWidth >= 40
                     Layout.leftMargin: 6
-                    Layout.maximumWidth: Math.max(80, Math.min(400, (barWin.width - centerPill.width) / 2 - wsRow.width - 42))
+                    Layout.maximumWidth: Math.max(0, availableWidth)
                     text: barWin.monitorWindowTitle
                     color: barVariants.shell.barFg
                     style: Text.Raised

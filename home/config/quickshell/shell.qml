@@ -848,6 +848,7 @@ ShellRoot {
 
         path: Quickshell.env("HOME") + "/.cache/matugen/quickshell.json"
         watchChanges: true
+        printErrors: false
 
         function loadPalette() {
             try {
@@ -866,6 +867,7 @@ ShellRoot {
 
         path: Quickshell.env("HOME") + "/.cache/matugen/quickshell-mode.json"
         watchChanges: true
+        printErrors: false
 
         function loadMode() {
             try {

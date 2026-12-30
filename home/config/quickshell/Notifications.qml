@@ -147,8 +147,7 @@ Scope {
         if (notif.expireTimeout === 0)
             return 0
         if (notif.expireTimeout > 0) {
-            const raw = Number(notif.expireTimeout)
-            return raw > 60 ? Math.round(raw) : Math.round(raw * 1000)
+            return Math.round(Number(notif.expireTimeout) * 1000)
         }
         return notif.urgency === NotificationUrgency.Low ? 4000 : 6000
     }

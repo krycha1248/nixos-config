@@ -246,7 +246,7 @@ LazyLoader {
             command: [
                 "sh",
                 "-c",
-                "awk 'NR==1{idle=$5+$6; tot=$2+$3+$4+$5+$6+$7+$8; printf \"CPU %.0f %.0f\\n\", tot, idle}' /proc/stat; " +
+                "awk 'NR==1{idle=$5+$6; tot=$2+$3+$4+$5+$6+$7+$8+$9; printf \"CPU %.0f %.0f\\n\", tot, idle}' /proc/stat; " +
                 "awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{printf \"MEM %d %d\\n\", t-a, t}' /proc/meminfo; " +
                 "t=0; for z in /sys/class/thermal/thermal_zone*; do [ -r \"$z/type\" ] && [ -r \"$z/temp\" ] || continue; ty=$(cat \"$z/type\" 2>/dev/null); v=$(cat \"$z/temp\" 2>/dev/null); case \"$ty\" in x86_pkg_temp|TCPU*|coretemp*) t=$v; break;; esac; [ \"$v\" -gt \"$t\" ] 2>/dev/null && t=$v; done; echo \"TEMP $t\""
             ]

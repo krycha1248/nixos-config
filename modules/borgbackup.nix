@@ -22,7 +22,7 @@ let
       uid=$(${pkgs.coreutils}/bin/basename "$ud")
       user=$(${pkgs.coreutils}/bin/id -nu "$uid")
       [ "$user" = "krystian" ] || continue
-      ${pkgs.util-linux}/bin/runuser -u "$user" -- env \
+      ${pkgs.util-linux}/bin/runuser -u "$user" -- ${pkgs.coreutils}/bin/env \
         DBUS_SESSION_BUS_ADDRESS="unix:path=$ud/bus" \
         ${pkgs.libnotify}/bin/notify-send \
         -u "$urgency" -a BorgBackup -t "$timeout" "$title" "$body"
@@ -87,7 +87,7 @@ in
 
     environment = {
       BORG_RSH =
-        "ssh -i ${borgKeyDir}/id_ed25519 -o UserKnownHostsFile=${borgKeyDir}/known_hosts -o IdentitiesOnly=yes";
+        "${pkgs.openssh}/bin/ssh -i ${borgKeyDir}/id_ed25519 -o UserKnownHostsFile=${borgKeyDir}/known_hosts -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=30 -o ServerAliveCountMax=3";
     };
 
     compression = "auto,zstd";
@@ -164,7 +164,7 @@ in
                   echo "Network unreachable: ${borgHost}" >&2
                   exit 1
                 fi
-                sleep 5
+                ${pkgs.coreutils}/bin/sleep 5
               done
             '';
           };
@@ -175,8 +175,8 @@ in
   environment.systemPackages = [
     (pkgs.writeShellScriptBin "borgctl" ''
       export BORG_REPO="''${BORG_REPO:-ssh://${borgUser}@${borgHost}:${borgPort}/srv/borg/${host}}"
-      export BORG_RSH="ssh -i ${borgKeyDir}/id_ed25519 -o UserKnownHostsFile=${borgKeyDir}/known_hosts -o IdentitiesOnly=yes"
-      export BORG_PASSCOMMAND="cat ${borgKeyDir}/passphrase"
+      export BORG_RSH="${pkgs.openssh}/bin/ssh -i ${borgKeyDir}/id_ed25519 -o UserKnownHostsFile=${borgKeyDir}/known_hosts -o IdentitiesOnly=yes"
+      export BORG_PASSCOMMAND="${pkgs.coreutils}/bin/cat ${borgKeyDir}/passphrase"
       exec ${pkgs.borgbackup}/bin/borg "$@"
     '')
   ];

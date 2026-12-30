@@ -102,7 +102,7 @@ pkgs.writeShellScriptBin "osd-control" ''
           fi
           ${pkgs.coreutils}/bin/sleep 0.05
           target=$(${pkgs.coreutils}/bin/cat "$target_file" 2>/dev/null || true)
-          [ -z "$target" ] && break
+          [[ "$target" =~ ^[0-9]+$ ]] || break
           max_v=$(${pkgs.coreutils}/bin/cat "$max_file" 2>/dev/null || echo 100)
           [[ "$max_v" =~ ^[1-9][0-9]*$ ]] || max_v=100
           raw=$(( (target * max_v + 50) / 100 ))
@@ -164,7 +164,7 @@ pkgs.writeShellScriptBin "osd-control" ''
     brightness-up)
       if has_backlight; then
         ${pkgs.brightnessctl}/bin/brightnessctl -c backlight set 5%+ >/dev/null
-        PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | ${pkgs.coreutils}/bin/head -n 1 | ${pkgs.coreutils}/bin/cut -d, -f4 | ${pkgs.coreutils}/bin/tr -d '%')
+        PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | ${pkgs.gawk}/bin/awk -F, 'NR==1 { gsub(/%/, "", $4); print $4 }')
       else
         PCT=$(step_external_only_brightness 5)
       fi
@@ -180,11 +180,11 @@ pkgs.writeShellScriptBin "osd-control" ''
     brightness-down)
       if has_backlight; then
         # Keep minimum 5% so holding BrightnessDown never turns the display too dark.
-        MAX=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight max | ${pkgs.coreutils}/bin/head -n 1)
+        MAX=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight max | ${pkgs.gawk}/bin/awk 'NR==1 { print }')
         MIN=$(( MAX * 5 / 100 ))
         [ "$MIN" -lt 1 ] && MIN=1
         ${pkgs.brightnessctl}/bin/brightnessctl -c backlight --min-value="$MIN" set 5%- >/dev/null
-        PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | ${pkgs.coreutils}/bin/head -n 1 | ${pkgs.coreutils}/bin/cut -d, -f4 | ${pkgs.coreutils}/bin/tr -d '%')
+        PCT=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m | ${pkgs.gawk}/bin/awk -F, 'NR==1 { gsub(/%/, "", $4); print $4 }')
       else
         PCT=$(step_external_only_brightness -5)
       fi

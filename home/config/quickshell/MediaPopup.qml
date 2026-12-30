@@ -322,10 +322,12 @@ LazyLoader {
                     }
 
                     Rectangle {
+                        readonly property bool canPrev: !!(mediaWin.player && mediaWin.player.canGoPrevious)
                         width: 42
                         height: 42
                         radius: 11
-                        color: mPrevArea.containsMouse ? mediaLoader.shell.colContainerHigh : "transparent"
+                        opacity: canPrev ? 1.0 : 0.35
+                        color: (canPrev && mPrevArea.containsMouse) ? mediaLoader.shell.colContainerHigh : "transparent"
                         Text {
                             anchors.centerIn: parent
                             text: "󰒮"
@@ -337,7 +339,8 @@ LazyLoader {
                             id: mPrevArea
                             anchors.fill: parent
                             hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
+                            enabled: parent.canPrev
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onClicked: if (mediaWin.player && mediaWin.player.canGoPrevious) mediaWin.player.previous()
                         }
                     }
@@ -362,10 +365,12 @@ LazyLoader {
                     }
 
                     Rectangle {
+                        readonly property bool canNext: !!(mediaWin.player && mediaWin.player.canGoNext)
                         width: 42
                         height: 42
                         radius: 11
-                        color: mNextArea.containsMouse ? mediaLoader.shell.colContainerHigh : "transparent"
+                        opacity: canNext ? 1.0 : 0.35
+                        color: (canNext && mNextArea.containsMouse) ? mediaLoader.shell.colContainerHigh : "transparent"
                         Text {
                             anchors.centerIn: parent
                             text: "󰒭"
@@ -377,7 +382,8 @@ LazyLoader {
                             id: mNextArea
                             anchors.fill: parent
                             hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
+                            enabled: parent.canNext
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onClicked: if (mediaWin.player && mediaWin.player.canGoNext) mediaWin.player.next()
                         }
                     }

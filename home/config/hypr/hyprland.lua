@@ -547,7 +547,9 @@ hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("osd-control mic-mute"),    { lo
 -- ---------- Media ----------
 
 -- Play / pause media
-hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+-- Pause media (dedicated pause key on some Bluetooth headsets/keyboards)
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 -- Next track
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"),       { locked = true })
 -- Previous track
