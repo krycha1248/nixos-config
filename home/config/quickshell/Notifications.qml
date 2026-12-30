@@ -706,6 +706,7 @@ Scope {
                             font.pixelSize: 16
                             font.bold: true
                             elide: Text.ElideRight
+                            textFormat: Text.PlainText
                         }
 
                         Text {
@@ -715,6 +716,7 @@ Scope {
                             font.family: notifRoot.shell.fontSans
                             font.pixelSize: 14
                             elide: Text.ElideRight
+                            textFormat: Text.PlainText
                         }
                     }
 
@@ -1089,11 +1091,11 @@ Scope {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
                                         modelData.invoke()
-                                        if (modelData.identifier === "default") {
+                                        if (modelData.identifier === "default")
                                             notifRoot.focusNotificationApp(notifWindow.modelData)
-                                            if (notifWindow.modelData)
-                                                notifWindow.modelData.dismiss()
-                                        }
+                                        const isResident = !!(notifWindow.modelData && notifWindow.modelData.hints && notifWindow.modelData.hints["resident"])
+                                        if (notifWindow.modelData && !isResident)
+                                            notifWindow.modelData.dismiss()
                                     }
                                 }
                             }

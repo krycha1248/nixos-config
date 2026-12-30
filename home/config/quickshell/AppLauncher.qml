@@ -485,6 +485,7 @@ LazyLoader {
                         color: launcherLoader.shell.colMuted
                         font.family: launcherLoader.shell.fontSans
                         font.pixelSize: 16
+                        textFormat: Text.PlainText
                     }
 
                     ListView {

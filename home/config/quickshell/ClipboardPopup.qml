@@ -139,6 +139,7 @@ LazyLoader {
         function deleteEntry(item) {
             if (!item)
                 return
+            const prevIdx = clipList.currentIndex
             Quickshell.execDetached(["sh", "-c", "printf '%s\\n' \"$1\" | cliphist delete; rm -f \"$2/$3\"", "--", item.raw, thumbDir, item.id])
             const next = []
             for (let i = 0; i < rawItems.length; i++) {
@@ -146,6 +147,12 @@ LazyLoader {
                     next.push(rawItems[i])
             }
             rawItems = next
+            const remaining = filteredItems.length
+            if (remaining > 0) {
+                const targetIdx = Math.max(0, Math.min(prevIdx, remaining - 1))
+                clipList.currentIndex = targetIdx
+                clipList.positionViewAtIndex(targetIdx, ListView.Contain)
+            }
         }
 
         function deleteCurrent() {

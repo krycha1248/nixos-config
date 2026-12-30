@@ -542,6 +542,7 @@ LazyLoader {
                                                     font.family: ccLoader.shell.fontSans
                                                     font.pixelSize: 13
                                                     elide: Text.ElideRight
+                                                    textFormat: Text.PlainText
                                                 }
                                             }
                                         }
@@ -629,6 +630,7 @@ LazyLoader {
                                                     font.family: ccLoader.shell.fontSans
                                                     font.pixelSize: 13
                                                     elide: Text.ElideRight
+                                                    textFormat: Text.PlainText
                                                 }
                                             }
                                         }
@@ -755,6 +757,7 @@ LazyLoader {
                                             font.family: ccLoader.shell.fontSans
                                             font.pixelSize: 12
                                             elide: Text.ElideRight
+                                            textFormat: Text.PlainText
                                         }
                                     }
                                 }
@@ -1062,6 +1065,7 @@ LazyLoader {
                                                 font.pixelSize: 12
                                                 font.bold: modelData.connected
                                                 elide: Text.ElideRight
+                                                textFormat: Text.PlainText
                                             }
                                             Text {
                                                 text: modelData.connected ? "Connected" : (modelData.known ? "Saved" : "")
@@ -1185,6 +1189,7 @@ LazyLoader {
                                                 font.pixelSize: 12
                                                 font.bold: modelData.connected
                                                 elide: Text.ElideRight
+                                                textFormat: Text.PlainText
                                             }
                                             Text {
                                                 text: {
@@ -1275,6 +1280,7 @@ LazyLoader {
                                                 font.pixelSize: 12
                                                 font.bold: isDef
                                                 elide: Text.ElideRight
+                                                textFormat: Text.PlainText
                                             }
                                         }
 
@@ -1329,6 +1335,7 @@ LazyLoader {
                                                 font.pixelSize: 12
                                                 font.bold: isDef
                                                 elide: Text.ElideRight
+                                                textFormat: Text.PlainText
                                             }
                                         }
 
@@ -1383,6 +1390,7 @@ LazyLoader {
                                                 font.pixelSize: 12
                                                 font.bold: isAct
                                                 elide: Text.ElideRight
+                                                textFormat: Text.PlainText
                                             }
                                         }
 
