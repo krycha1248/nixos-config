@@ -305,11 +305,14 @@ Scope {
         notif.tracked = true
 
         const active = notifServer.trackedNotifications.values.slice()
-        if (active.length > 5) {
-            for (let i = 0; i < active.length && notifServer.trackedNotifications.values.length > 5; i++) {
+        let excess = active.length - 5
+        if (excess > 0) {
+            for (let i = 0; i < active.length && excess > 0; i++) {
                 const candidate = active[i]
-                if (candidate && candidate.id !== notif.id && candidate.urgency !== NotificationUrgency.Critical)
+                if (candidate && candidate.id !== notif.id && candidate.urgency !== NotificationUrgency.Critical) {
                     candidate.expire()
+                    excess--
+                }
             }
         }
     }

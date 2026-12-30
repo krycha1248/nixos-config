@@ -127,7 +127,7 @@ LazyLoader {
 
         Timer {
             id: cardProfilesRefreshTimer
-            interval: 250
+            interval: 400
             repeat: false
             onTriggered: {
                 if (!cardProfilesProc.running)

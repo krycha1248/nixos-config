@@ -164,6 +164,8 @@ LazyLoader {
         }
 
         function clearAll() {
+            if (thumbProc.running)
+                thumbProc.running = false
             Quickshell.execDetached(["sh", "-c", "cliphist wipe; rm -rf \"$1\"", "--", thumbDir])
             rawItems = []
             readyThumbs = ({})

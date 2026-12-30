@@ -45,7 +45,7 @@ LazyLoader {
             running: !!(mediaWin.player && mediaWin.player.isPlaying)
             repeat: true
             onTriggered: {
-                if (mediaWin.player)
+                if (mediaWin.player && !seekArea.pressed)
                     mediaWin.displayPos = mediaWin.player.position || 0
             }
         }
@@ -53,7 +53,7 @@ LazyLoader {
         Connections {
             target: mediaWin.player
             function onPositionChanged() {
-                if (mediaWin.player)
+                if (mediaWin.player && !seekArea.pressed)
                     mediaWin.displayPos = mediaWin.player.position || 0
             }
             function onTrackTitleChanged() {
@@ -255,6 +255,7 @@ LazyLoader {
                         }
 
                         MouseArea {
+                            id: seekArea
                             anchors.fill: parent
                             enabled: !!(mediaWin.player && mediaWin.player.canSeek && mediaWin.player.positionSupported)
                             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
