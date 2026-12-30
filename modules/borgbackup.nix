@@ -64,7 +64,7 @@ in
       "re:^home/krystian/\\.arduino15/(packages|staging)(/|$)"
 
       # Electron / Chromium app caches (Chrome, VSCode, Cursor, Discord, Teams...)
-      "re:(^|/)(Cache|Code Cache|GPUCache|GPUCacheData|ShaderCache|GrShaderCache|DawnGraphiteCache|DawnWebGPUCache|Shared Dictionary)(/|$)"
+      "re:(^|/)(Cache|Code Cache|GPUCache|GPUCacheData|GPUPersistentCache|ShaderCache|GrShaderCache|DawnGraphiteCache|DawnWebGPUCache|Shared Dictionary)(/|$)"
       "re:(^|/)Service Worker/(CacheStorage|ScriptCache)(/|$)"
       "re:(^|/)\\.config/Code/(CachedExtensionVSIXs|CachedData)(/|$)"
       "re:(^|/)\\.config/Cursor/(CachedExtensionVSIXs|CachedData)(/|$)"

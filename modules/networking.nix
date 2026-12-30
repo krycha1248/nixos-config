@@ -21,6 +21,7 @@
     settings.Resolve = {
       # Avahi handles mDNS (.local) for printing/scanning; disable resolved's mDNS responder to avoid port 5353 conflicts.
       MulticastDNS = "false";
+      LLMNR = "false";
       DNSOverTLS = "opportunistic";
     };
   };

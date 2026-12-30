@@ -333,6 +333,10 @@ Scope {
         target: notifRoot.shell
         function onActivePopupChanged() {
             if (notifRoot.shell.activePopup === "control-center") {
+                osdTimer.stop()
+                notifRoot.osdVisible = false
+                mediaToastTimer.stop()
+                notifRoot.mediaToastVisible = false
                 // Non-critical notifications are already recorded in Control Center history;
                 // expire active toasts so they do not re-appear when Control Center closes.
                 const list = notifServer.trackedNotifications.values.slice()
