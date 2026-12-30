@@ -57,7 +57,7 @@ rm -rf /mnt/etc/nixos
 # Print UUIDs and update /mnt/home/krystian/nixos/hosts/$HOST/default.nix:
 echo "LUKS UUID (cryptroot):       $(blkid -s UUID -o value "$LUKS_PART")"
 echo "Windows ESP PARTUUID (guid): $(blkid -s PARTUUID -o value "$WIN_ESP")"
-nano "/mnt/home/krystian/nixos/hosts/$HOST/default.nix"
+vim "/mnt/home/krystian/nixos/hosts/$HOST/default.nix"
 
 # If you created new files (e.g. a new host), stage them for Nix Flakes:
 # nix-shell -p git --run "git -C /mnt/home/krystian/nixos add ."

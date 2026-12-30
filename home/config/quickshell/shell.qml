@@ -466,8 +466,6 @@ ShellRoot {
             closePopups()
             return
         }
-        activeTrayMenu = null
-        ccSection = ""
         activePopupScreen = screenObj || focusedScreen()
         activePopup = name
         if (name === "control-center")
@@ -479,7 +477,6 @@ ShellRoot {
             closePopups()
             return
         }
-        activeTrayMenu = null
         ccSection = section || ""
         activePopupScreen = screenObj || focusedScreen()
         activePopup = "control-center"
@@ -493,16 +490,10 @@ ShellRoot {
             closePopups()
             return
         }
-        ccSection = ""
         activeTrayMenu = item.menu
         trayMenuRightMargin = rightMargin !== undefined ? rightMargin : 16
         activePopupScreen = screenObj || focusedScreen()
         activePopup = "tray-menu"
-    }
-
-    onActiveTrayMenuChanged: {
-        if (activePopup === "tray-menu" && activeTrayMenu === null)
-            closePopups()
     }
 
     function findWindowForTrayItem(item) {
@@ -606,8 +597,6 @@ ShellRoot {
     }
 
     function removeHistoryAt(idx) {
-        if (idx < 0 || idx >= notificationHistory.length)
-            return
         const next = notificationHistory.slice()
         next.splice(idx, 1)
         notificationHistory = next
@@ -702,7 +691,7 @@ ShellRoot {
 
     function toggleRecording(mode) {
         closePopups()
-        const m = (mode === "screen" || mode === "fullscreen") ? "fullscreen" : "region"
+        const m = mode === "screen" ? "fullscreen" : (mode || "region")
         Quickshell.execDetached(["hyprctl", "eval", "hl.plugin.hyprcapture.record_toggle('" + m + "')"])
         recQuickCheckTimer.restart()
     }
@@ -816,7 +805,8 @@ ShellRoot {
             }
             themeFile.reload()
             listFile.reload()
-            shell.togglePopup("wallpaper", shell.focusedScreen())
+            shell.activePopupScreen = shell.focusedScreen()
+            shell.activePopup = "wallpaper"
         }
 
         function toggleLauncher(): void {
@@ -864,7 +854,7 @@ ShellRoot {
         function loadPalette() {
             try {
                 const parsed = JSON.parse(themeFile.text())
-                if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+                if (parsed)
                     shell.palette = parsed
             } catch (e) {}
         }
@@ -883,7 +873,7 @@ ShellRoot {
         function loadMode() {
             try {
                 const parsed = JSON.parse(modeFile.text())
-                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                if (parsed) {
                     if (typeof parsed.top_bright === "boolean")
                         shell.topBright = parsed.top_bright
                     if (typeof parsed.bar_mode === "string")
@@ -910,10 +900,6 @@ ShellRoot {
                 if (Array.isArray(parsed))
                     shell.wallpapers = parsed
             } catch (e) {}
-        }
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound)
-                shell.wallpapers = []
         }
     }
 

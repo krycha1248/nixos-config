@@ -208,10 +208,7 @@ local mf = io.open(matugen_file, "r")
 if mf then
     mf:close()
     local ok, loaded = pcall(dofile, matugen_file)
-    if ok and type(loaded) == "table"
-        and type(loaded.primary) == "string"
-        and type(loaded.tertiary) == "string"
-        and type(loaded.outline_variant) == "string" then
+    if ok and type(loaded) == "table" then
         theme = loaded
     end
 end

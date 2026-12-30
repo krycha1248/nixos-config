@@ -42,8 +42,7 @@ LazyLoader {
                 const ws = top.workspace
                 const wsId = ws ? ws.id : (ipc.workspace ? ipc.workspace.id : 0)
                 const wsName = ws ? String(ws.name || ws.id) : (ipc.workspace ? String(ipc.workspace.name || ipc.workspace.id) : "?")
-                const rawHist = (ipc.focusHistoryID !== undefined && ipc.focusHistoryID !== null) ? Number(ipc.focusHistoryID) : -1
-                const hist = rawHist >= 0 ? rawHist : 99999
+                const hist = (ipc.focusHistoryID !== undefined) ? Number(ipc.focusHistoryID) : 99999
 
                 if (q.length > 0) {
                     const hay = (title + " " + appId + " " + wsName + " ws" + wsId).toLowerCase()

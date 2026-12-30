@@ -41,8 +41,7 @@
   };
 
   boot.kernel.sysctl = {
-    # Balanced for zram (priority 5) backed by disk swap overflow (avoid aggressive NVMe swapping)
-    "vm.swappiness" = 100;
+    "vm.swappiness" = 180;
     "vm.page-cluster" = 0;
     "vm.dirty_background_bytes" = 64 * 1024 * 1024;
     "vm.dirty_bytes" = 256 * 1024 * 1024;

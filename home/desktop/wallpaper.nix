@@ -39,14 +39,6 @@ let
     WALLPAPERS_DIR="$HOME/.config/wallpapers"
     DEFAULT_WALL="$WALLPAPERS_DIR/wallpaper4.jpg"
 
-    CLEANUP_PATHS=()
-    cleanup() {
-      if [ "''${#CLEANUP_PATHS[@]}" -gt 0 ]; then
-        ${pkgs.coreutils}/bin/rm -rf "''${CLEANUP_PATHS[@]}" 2>/dev/null || true
-      fi
-    }
-    trap cleanup EXIT
-
     # Keep stable paths (~/.config/wallpapers/<name>) instead of ephemeral
     # /nix/store/<hash>-hm_wallpapers/<name> paths that turn into dangling symlinks after GC.
     normalize_path() {
@@ -75,7 +67,6 @@ let
 
       # Pre-blur lockscreen wallpaper for Quickshell lockscreen (atomic write)
       local LOCK_TMP="$CACHE_DIR/lock-wallpaper.tmp.$$.jpg"
-      CLEANUP_PATHS+=("$LOCK_TMP")
       if ${pkgs.imagemagick}/bin/magick "$WALLPAPER" \
         -resize 1920x1080^ -gravity center -extent 1920x1080 \
         -blur 0x12 -modulate 82,100,100 -brightness-contrast 0x-6 \
@@ -119,7 +110,6 @@ let
       fi
 
       local MODE_TMP="$CACHE_DIR/quickshell-mode.json.tmp.$$"
-      CLEANUP_PATHS+=("$MODE_TMP")
       printf '{"top_bright": %s, "bar_mode": "%s"}\n' "$TOP_BRIGHT" "$BAR_MODE" > "$MODE_TMP"
       ${pkgs.coreutils}/bin/mv -f "$MODE_TMP" "$CACHE_DIR/quickshell-mode.json"
 
@@ -130,7 +120,6 @@ let
         local ICON_DIR="$HOME/.local/share/icons/Papirus-Matugen"
         local TMP_ICON_DIR="''${ICON_DIR}.tmp.$$"
         local OLD_ICON_DIR="''${ICON_DIR}.old.$$"
-        CLEANUP_PATHS+=("$TMP_ICON_DIR" "$OLD_ICON_DIR")
         local INHERIT_THEME="Papirus-Dark"
         local FOLDER_BODY="$FOLDER_BODY_DARK"
         local FOLDER_BACK="$FOLDER_BACK_DARK"
@@ -210,7 +199,7 @@ EOF
         fi
 
         ${pkgs.quickshell}/bin/qs ipc -p "$HOME/.config/quickshell" call shell reloadTheme >/dev/null 2>&1 || true
-        ${pkgs.procps}/bin/pkill -USR1 -u "$(${pkgs.coreutils}/bin/id -u)" -x kitty 2>/dev/null || true
+        ${pkgs.procps}/bin/pkill -USR1 -u "$USER" -x kitty 2>/dev/null || true
       fi
     }
 
@@ -219,10 +208,6 @@ EOF
       if [ -L "$CURRENT_LINK" ]; then
         RAW_TARGET=$(${pkgs.coreutils}/bin/readlink "$CURRENT_LINK" 2>/dev/null || true)
         if [ -n "$RAW_TARGET" ]; then
-          case "$RAW_TARGET" in
-            /*) ;;
-            *) RAW_TARGET="$CACHE_DIR/$RAW_TARGET" ;;
-          esac
           MIGRATED=$(normalize_path "$RAW_TARGET")
           if [ -e "$MIGRATED" ] && [ "$MIGRATED" != "$RAW_TARGET" ]; then
             ${pkgs.coreutils}/bin/ln -sfn "$MIGRATED" "$CURRENT_LINK"
@@ -242,10 +227,6 @@ EOF
       fi
       if [ -e "$CURRENT_LINK" ]; then
         CUR_TARGET=$(${pkgs.coreutils}/bin/readlink "$CURRENT_LINK" 2>/dev/null || printf '%s' "$CURRENT_LINK")
-        case "$CUR_TARGET" in
-          /*) ;;
-          *) CUR_TARGET="$CACHE_DIR/$CUR_TARGET" ;;
-        esac
         apply_theme "$(normalize_path "$CUR_TARGET")" 0 || true
       fi
       exit 0
@@ -268,8 +249,6 @@ EOF
     fi
 
     ${pkgs.coreutils}/bin/mkdir -p "$CACHE_DIR"
-    WALLS_TMP="$CACHE_DIR/wallpapers.json.tmp.$$"
-    CLEANUP_PATHS+=("$WALLS_TMP")
     {
       for dir in "$HOME/Pictures/Wallpapers" "$WALLPAPERS_DIR"; do
         [ -d "$dir" ] || continue
@@ -287,8 +266,8 @@ EOF
       split("\n")
       | map(select(length > 0) | split("\t") | {path: .[0], name: .[1], current: (.[2] == "true")})
       | unique_by(.path)
-    ' > "$WALLS_TMP"
-    ${pkgs.coreutils}/bin/mv -f "$WALLS_TMP" "$CACHE_DIR/wallpapers.json"
+    ' > "$CACHE_DIR/wallpapers.json.tmp.$$"
+    ${pkgs.coreutils}/bin/mv -f "$CACHE_DIR/wallpapers.json.tmp.$$" "$CACHE_DIR/wallpapers.json"
 
     exec ${pkgs.quickshell}/bin/qs ipc -p "$HOME/.config/quickshell" call shell togglePicker
   '';
@@ -305,8 +284,6 @@ in
 
   home.activation.initMatugen =
     lib.hm.dag.entryBetween [ "reloadHyprland" ] [ "writeBoundary" ] ''
-      if [ ! -v DRY_RUN ]; then
-        ${setWallpaper}/bin/set-wallpaper --init || true
-      fi
+      ${setWallpaper}/bin/set-wallpaper --init || true
     '';
 }

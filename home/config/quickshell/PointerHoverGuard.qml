@@ -28,14 +28,6 @@ HoverHandler {
             parkedIndex = indexAtPoint(lastMouseX, lastMouseY)
     }
 
-    onHoveredChanged: {
-        if (!hovered) {
-            lastMouseX = -1
-            lastMouseY = -1
-            parkedIndex = -1
-        }
-    }
-
     onPointChanged: {
         const p = point.position
         if (lastMouseX < 0) {

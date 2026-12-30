@@ -109,9 +109,10 @@ LazyLoader {
 
         Process {
             id: cardProfilesProc
+            running: ccLoader.shell.ccSection === "audio"
             command: [
                 "sh", "-c",
-                "pw-dump | jq -c '[.[] | select(.type == \"PipeWire:Interface:Device\" and (.info.props.\"media.class\" == \"Audio/Device\") and ((.info.props.\"device.name\" // \"\") | startswith(\"alsa_card.\"))) | .id as $id | (.info.props.\"device.nick\" // .info.props.\"device.description\" // \"\") as $cardName | (.info.params.Profile[0].index // -1) as $active | (.info.params.EnumProfile // []) as $all | ($all | map(select(.available == \"yes\") | .name)) as $availNames | [$all[] | select(.available == \"yes\" and (.name | startswith(\"output:\"))) | .name as $n | select(($n | contains(\"+input:\")) or (($availNames | index($n + \"+input:analog-stereo\")) == null)) | {cardId: $id, cardName: $cardName, index, name: $n, description, active: (.index == $active)}] | select(length > 1) | .[]]'"
+                "pw-dump | jq -c '[.[] | select(.type == \"PipeWire:Interface:Device\" and (.info.props.\"media.class\" == \"Audio/Device\") and ((.info.props.\"device.name\" // \"\") | startswith(\"alsa_card.\"))) | .id as $id | (.info.params.Profile[0].index // -1) as $active | (.info.params.EnumProfile // []) as $all | ($all | map(select(.available == \"yes\") | .name)) as $availNames | $all[] | select(.available == \"yes\" and (.name | startswith(\"output:\"))) | .name as $n | select(($n | contains(\"+input:\")) or (($availNames | index($n + \"+input:analog-stereo\")) == null)) | {cardId: $id, index, name: $n, description, active: (.index == $active)}]'"
             ]
             stdout: SplitParser {
                 onRead: data => {
@@ -313,8 +314,6 @@ LazyLoader {
         Component.onCompleted: {
             brightReadProc.running = true
             sysStatsProc.running = true
-            if (ccLoader.shell.ccSection === "audio")
-                cardProfilesProc.running = true
             ccLoader.shell.syncNightLight()
             ccLoader.shell.unreadNotifications = 0
             if (wifiDevice && Networking.wifiEnabled)
@@ -552,7 +551,7 @@ LazyLoader {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
-                                                if (ccLoader.shell.wiredConnected || !ccWin.wifiDevice)
+                                                if (ccLoader.shell.wiredConnected)
                                                     ccLoader.shell.ccSection = (ccLoader.shell.ccSection === "network" ? "" : "network")
                                                 else
                                                     Networking.wifiEnabled = !Networking.wifiEnabled
@@ -981,7 +980,6 @@ LazyLoader {
                         CCNetworkSection {
                             shell: ccLoader.shell
                             networks: ccWin.sortedWifiNetworks
-                            hasWifi: ccWin.wifiDevice !== null
                         }
 
                         CCBluetoothSection {
@@ -999,7 +997,7 @@ LazyLoader {
 
                         CCSlidersCard {
                             shell: ccLoader.shell
-                            controller: ccWin
+                            ccWin: ccWin
                         }
 
                         CCStatsCard {

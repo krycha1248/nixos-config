@@ -59,13 +59,11 @@
 
   # Dell Latitude 5421 firmware exposes `cool quiet balanced performance` (no `low-power`).
   # Keep Broadcom ControlVault 3 fingerprint sensor out of TLP USB autosuspend (TLP
-  # otherwise overwrites the udev rule back to `auto` on boot/resume/power changes),
-  # and keep NVIDIA MX450 (01:00.0) out of TLP runtime PM so NVIDIA's finegrained D3cold rule stays active.
+  # otherwise overwrites the udev rule back to `auto` on boot/resume/power changes).
   services.tlp.settings = {
     PLATFORM_PROFILE_ON_SAV = "quiet";
     CPU_ENERGY_PERF_POLICY_ON_BAT = "balance_power";
     USB_DENYLIST = "0a5c:5843";
-    RUNTIME_PM_DENYLIST = "01:00.0";
   };
 
   # ------------------------------------------------------------

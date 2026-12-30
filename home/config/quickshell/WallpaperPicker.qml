@@ -98,7 +98,7 @@ LazyLoader {
                 function selectActive() {
                     if (userNavigated)
                         return
-                    const activeIdx = pickerLoader.shell.wallpapers.findIndex(w => !!(w && w.current))
+                    const activeIdx = pickerLoader.shell.wallpapers.findIndex(w => w.current)
                     if (activeIdx >= 0) {
                         currentIndex = activeIdx
                         positionViewAtIndex(activeIdx, GridView.Contain)
@@ -114,11 +114,11 @@ LazyLoader {
 
                 Keys.onEscapePressed: pickerLoader.shell.closePopups()
                 Keys.onReturnPressed: {
-                    if (currentIndex >= 0 && currentIndex < pickerLoader.shell.wallpapers.length && pickerLoader.shell.wallpapers[currentIndex])
+                    if (currentIndex >= 0 && currentIndex < pickerLoader.shell.wallpapers.length)
                         pickerLoader.shell.applyWallpaper(pickerLoader.shell.wallpapers[currentIndex].path)
                 }
                 Keys.onEnterPressed: {
-                    if (currentIndex >= 0 && currentIndex < pickerLoader.shell.wallpapers.length && pickerLoader.shell.wallpapers[currentIndex])
+                    if (currentIndex >= 0 && currentIndex < pickerLoader.shell.wallpapers.length)
                         pickerLoader.shell.applyWallpaper(pickerLoader.shell.wallpapers[currentIndex].path)
                 }
                 Keys.onLeftPressed: { lockKeyboard(); moveCurrentIndexLeft() }
@@ -166,7 +166,7 @@ LazyLoader {
 
                             Image {
                                 anchors.fill: parent
-                                source: wpCell.modelData ? pickerWin.fileUrl(wpCell.modelData.path) : ""
+                                source: pickerWin.fileUrl(wpCell.modelData.path)
                                 sourceSize.width: 500
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
@@ -180,7 +180,7 @@ LazyLoader {
 
                             // Subtle active wallpaper indicator dot
                             Rectangle {
-                                visible: !!(wpCell.modelData && wpCell.modelData.current)
+                                visible: !!wpCell.modelData.current
                                 anchors.top: parent.top
                                 anchors.right: parent.right
                                 anchors.margins: 7
@@ -197,10 +197,7 @@ LazyLoader {
                             anchors.fill: parent
                             hoverEnabled: false
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (wpCell.modelData && wpCell.modelData.path)
-                                    pickerLoader.shell.applyWallpaper(wpCell.modelData.path)
-                            }
+                            onClicked: pickerLoader.shell.applyWallpaper(wpCell.modelData.path)
                         }
                     }
                 }

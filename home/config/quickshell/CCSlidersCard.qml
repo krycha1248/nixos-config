@@ -4,7 +4,7 @@ import QtQuick.Layouts
 Rectangle {
     id: root
     required property var shell
-    required property var controller
+    required property var ccWin
 
     Layout.fillWidth: true
     implicitHeight: slidersCol.implicitHeight + 28
@@ -224,9 +224,9 @@ Rectangle {
                 WheelHandler {
                     onWheel: event => {
                         if (event.angleDelta.y > 0)
-                            root.controller.setBrightness(root.shell.brightnessPct + 5)
+                            root.ccWin.setBrightness(root.shell.brightnessPct + 5)
                         else if (event.angleDelta.y < 0)
-                            root.controller.setBrightness(root.shell.brightnessPct - 5)
+                            root.ccWin.setBrightness(root.shell.brightnessPct - 5)
                     }
                 }
 
@@ -236,20 +236,20 @@ Rectangle {
                     function updateFromX(mx) {
                         if (width <= 0) return
                         const pct = Math.max(5, Math.round(Math.max(0, Math.min(1, mx / width)) * 100))
-                        root.controller.setBrightness(pct)
+                        root.ccWin.setBrightness(pct)
                     }
                     onPressed: mouse => {
-                        root.controller.brightnessDragging = true
+                        root.ccWin.brightnessDragging = true
                         updateFromX(mouse.x)
                     }
                     onPositionChanged: mouse => { if (pressed) updateFromX(mouse.x) }
                     onReleased: {
-                        root.controller.brightnessDragging = false
-                        root.controller.flushPendingBrightness()
+                        root.ccWin.brightnessDragging = false
+                        root.ccWin.flushPendingBrightness()
                     }
                     onCanceled: {
-                        root.controller.brightnessDragging = false
-                        root.controller.flushPendingBrightness()
+                        root.ccWin.brightnessDragging = false
+                        root.ccWin.flushPendingBrightness()
                     }
                 }
             }

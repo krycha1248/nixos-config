@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Pam
 import Quickshell.Wayland
@@ -73,26 +72,11 @@ ShellRoot {
         startFprint()
     }
 
-    function setDpms(state) {
-        if (Hyprland.usingLua)
-            Hyprland.dispatch('hl.dsp.dpms({ action = "' + state + '" })')
-        else
-            Hyprland.dispatch("dpms " + state)
-    }
-
     function checkMediaAndBlank() {
         if (isUnlocking || isSuspending || dpmsOff)
             return
-        if (!mediaCheckProc.running) {
-            mediaCheckProc.cancelled = false
+        if (!mediaCheckProc.running)
             mediaCheckProc.running = true
-        }
-    }
-
-    function cancelMediaCheck() {
-        mediaCheckProc.cancelled = true
-        if (mediaCheckProc.running)
-            mediaCheckProc.running = false
     }
 
     function turnDpmsOff() {
@@ -105,17 +89,21 @@ ShellRoot {
 
     function turnDpmsOn() {
         dpmsOffDelayTimer.stop()
-        cancelMediaCheck()
+        if (mediaCheckProc.running)
+            mediaCheckProc.running = false
         dpmsOff = false
         now = new Date()
-        setDpms("on")
+        Quickshell.execDetached([
+            "/run/current-system/sw/bin/hyprctl",
+            "dispatch",
+            "hl.dsp.dpms({ action = \"on\" })"
+        ])
     }
 
     function onUserActivity() {
         wakeFprint()
         if (isUnlocking || isSuspending)
             return
-        cancelMediaCheck()
         if (dpmsOff)
             turnDpmsOn()
         dpmsTimer.restart()
@@ -135,15 +123,13 @@ ShellRoot {
         }
     }
 
-    function triggerFailure(msg, clearPassword) {
-        const shouldClear = clearPassword !== undefined ? clearPassword : true
+    function triggerFailure(msg) {
         const wasDpmsOff = dpmsOff
         if (!isUnlocking && !isSuspending && wasDpmsOff)
             turnDpmsOn()
         isFailed = true
         statusError = msg
-        if (shouldClear)
-            passwordText = ""
+        passwordText = ""
         if (!wasDpmsOff)
             shakeCounter += 1
         if (!isUnlocking && !isSuspending)
@@ -162,7 +148,8 @@ ShellRoot {
         pendingPassword = ""
         dpmsTimer.stop()
         dpmsOffDelayTimer.stop()
-        cancelMediaCheck()
+        if (mediaCheckProc.running)
+            mediaCheckProc.running = false
         stopFprint()
         if (sleepMonitor.running)
             sleepMonitor.running = false
@@ -173,7 +160,11 @@ ShellRoot {
             // Skip fade-out animation while outputs are powered off so Qt's render
             // thread never blocks waiting for wl_surface.frame before unlocking.
             sessionLock.locked = false
-            setDpms("on")
+            Quickshell.execDetached([
+                "/run/current-system/sw/bin/hyprctl",
+                "dispatch",
+                "hl.dsp.dpms({ action = \"on\" })"
+            ])
             quitTimer.interval = 150
             quitTimer.restart()
         } else {
@@ -186,16 +177,14 @@ ShellRoot {
     FileView {
         id: themeFile
         path: root.homeDir + "/.cache/matugen/quickshell.json"
-        watchChanges: true
         printErrors: false
         onLoaded: {
             try {
                 const parsed = JSON.parse(themeFile.text())
-                if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+                if (parsed)
                     root.palette = parsed
             } catch (e) {}
         }
-        onFileChanged: reload()
     }
 
     Timer {
@@ -255,7 +244,6 @@ ShellRoot {
     // before DPMS off so HDMI/DisplayPort monitor audio and video playback keep running.
     Process {
         id: mediaCheckProc
-        property bool cancelled: false
         command: [
             "/bin/sh",
             "-c",
@@ -263,8 +251,6 @@ ShellRoot {
         ]
 
         onExited: (exitCode, exitStatus) => {
-            if (mediaCheckProc.cancelled || exitStatus !== Process.NormalExit)
-                return
             if (root.isUnlocking || root.isSuspending || root.dpmsOff)
                 return
             if (exitCode === 0) {
@@ -281,8 +267,13 @@ ShellRoot {
         interval: 50
         repeat: false
         onTriggered: {
-            if (root.dpmsOff && !root.isUnlocking && !root.isSuspending)
-                root.setDpms("off")
+            if (root.dpmsOff && !root.isUnlocking && !root.isSuspending) {
+                Quickshell.execDetached([
+                    "/run/current-system/sw/bin/hyprctl",
+                    "dispatch",
+                    "hl.dsp.dpms({ action = \"off\" })"
+                ])
+            }
         }
     }
 
@@ -304,14 +295,8 @@ ShellRoot {
         onCompleted: (result) => {
             root.isChecking = false
             root.pendingPassword = ""
-            if (root.isUnlocking)
-                return
             if (result === PamResult.Success) {
                 root.unlockSuccess()
-            } else if (result === PamResult.MaxTries) {
-                root.triggerFailure("Too many attempts")
-            } else if (result === PamResult.Error) {
-                root.triggerFailure("Authentication error")
             } else {
                 root.triggerFailure("Wrong password")
             }
@@ -401,8 +386,7 @@ ShellRoot {
             }
 
             if (root.fprintRetryable) {
-                if (!root.isChecking)
-                    root.triggerFailure("Fingerprint not recognized", false)
+                root.triggerFailure("Fingerprint not recognized")
                 fprintRetryTimer.restart()
                 return
             }
@@ -428,19 +412,17 @@ ShellRoot {
                     root.isSuspending = true
                     dpmsTimer.stop()
                     dpmsOffDelayTimer.stop()
-                    root.cancelMediaCheck()
+                    if (mediaCheckProc.running)
+                        mediaCheckProc.running = false
                     root.dpmsOff = true
                     root.stopFprint()
                 } else if (line.indexOf("boolean false") !== -1) {
-                    root.turnDpmsOn()
+                    root.dpmsOff = false
+                    root.now = new Date()
                     root.fprintSleeping = true
                     sleepResumeTimer.restart()
                 }
             }
-        }
-
-        onExited: {
-            root.isSuspending = false
         }
     }
 
@@ -613,7 +595,7 @@ ShellRoot {
                             font.pixelSize: 16
                             cursorVisible: false
                             focus: true
-                            readOnly: root.isChecking || root.isUnlocking
+                            enabled: !root.isChecking && !root.isUnlocking
                             clip: true
 
                             Connections {
@@ -637,16 +619,9 @@ ShellRoot {
                                 root.onUserActivity()
                                 event.accepted = false
                             }
-                            Keys.onReturnPressed: {
-                                root.onUserActivity()
-                                root.submitPassword()
-                            }
-                            Keys.onEnterPressed: {
-                                root.onUserActivity()
-                                root.submitPassword()
-                            }
+                            Keys.onReturnPressed: root.submitPassword()
+                            Keys.onEnterPressed: root.submitPassword()
                             Keys.onEscapePressed: {
-                                root.onUserActivity()
                                 root.passwordText = ""
                                 root.isFailed = false
                                 root.statusError = ""
@@ -698,8 +673,6 @@ ShellRoot {
                     }
 
                     Component.onCompleted: {
-                        if (root.passwordText.length > 0)
-                            passwordInput.text = root.passwordText
                         if (root.dpmsOff) {
                             enterWrap.opacity = 1.0
                             enterWrap.scale = 1.0

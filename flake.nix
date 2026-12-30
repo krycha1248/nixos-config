@@ -33,6 +33,7 @@
 
   outputs =
     {
+      self,
       nixpkgs,
       nixpkgs-unstable,
       home-manager,
@@ -61,6 +62,8 @@
             { nixpkgs.hostPlatform = nixpkgs.lib.mkDefault system; }
             hostPath
             ./modules/common.nix
+
+            stylix.nixosModules.stylix
 
             home-manager.nixosModules.home-manager
 

@@ -35,7 +35,6 @@ Item {
         isChecking = true;
         isExiting = true;
         pendingAction = "login";
-        enterAnim.stop();
         exitAnim.start();
     }
 
@@ -48,7 +47,6 @@ Item {
         }
         isExiting = true;
         pendingAction = action;
-        enterAnim.stop();
         exitAnim.start();
     }
 
@@ -175,28 +173,10 @@ Item {
             root.pendingAction = "";
             if (act === "login")
                 sddm.login(root.currentUser, passwordInput.text, root.currentSessionIndex);
-            else if (act === "reboot") {
-                powerRecoveryTimer.restart();
+            else if (act === "reboot")
                 sddm.reboot();
-            } else if (act === "power") {
-                powerRecoveryTimer.restart();
+            else if (act === "power")
                 sddm.powerOff();
-            }
-        }
-    }
-
-    // Recover if reboot/powerOff fails or is inhibited by logind
-    Timer {
-        id: powerRecoveryTimer
-        interval: 5000
-        repeat: false
-        onTriggered: {
-            if (root.isExiting && !root.isChecking) {
-                root.isExiting = false;
-                exitAnim.stop();
-                enterAnim.restart();
-                Qt.callLater(function() { passwordInput.forceActiveFocus(); });
-            }
         }
     }
 
@@ -296,8 +276,6 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (root.isChecking || root.isExiting)
-                                return;
                             root.currentUser = name;
                             root.isFailed = false;
                             passwordInput.forceActiveFocus();
@@ -378,16 +356,16 @@ Item {
             }
         }
 
-        // Error / Caps Lock feedback underneath password pill
+        // Error feedback underneath password pill
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: passwordBox.bottom
             anchors.topMargin: 12
-            text: root.isFailed ? "Wrong password" : (keyboard.capsLock ? "Caps Lock is on" : "")
-            color: root.isFailed ? root.colError : root.colOnSurfaceVariant
+            text: "Wrong password"
+            color: root.colError
             font.family: "Inter"
             font.pixelSize: 13
-            opacity: (root.isFailed || keyboard.capsLock) ? 0.95 : 0.0
+            opacity: root.isFailed ? 0.95 : 0.0
             Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
             renderType: Text.NativeRendering
         }
@@ -488,36 +466,25 @@ Item {
     Connections {
         target: sddm
         function onLoginFailed() {
-            if (!root.isChecking)
-                return;
             root.isChecking = false;
             root.isExiting = false;
             root.isFailed = true;
             passwordInput.text = "";
-            exitAnim.stop();
             enterAnim.restart();
             shakeAnim.restart();
             Qt.callLater(function() { passwordInput.forceActiveFocus(); });
         }
         function onLoginSucceeded() {
-            powerRecoveryTimer.stop();
             root.isChecking = false;
             root.isFailed = false;
             if (!root.isExiting) {
                 root.isExiting = true;
-                enterAnim.stop();
                 exitAnim.start();
             }
         }
     }
 
     Component.onCompleted: {
-        if (sessionRepeater.count > 0 && (root.currentSessionIndex < 0 || root.currentSessionIndex >= sessionRepeater.count)) {
-            root.currentSessionIndex = 0;
-            var firstItem = sessionRepeater.itemAt(0);
-            if (firstItem)
-                root.currentSessionName = firstItem.sessionName;
-        }
         enterAnim.start();
         passwordInput.forceActiveFocus();
     }

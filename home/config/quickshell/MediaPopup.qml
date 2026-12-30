@@ -111,7 +111,7 @@ LazyLoader {
                 spacing: 16
 
                 // Player switcher pills (shown if 2+ players exist)
-                Flow {
+                RowLayout {
                     visible: mediaWin.allPlayers.length > 1
                     Layout.fillWidth: true
                     spacing: 8
@@ -123,20 +123,18 @@ LazyLoader {
                             required property int index
                             readonly property bool isSel: mediaWin.player === modelData
                             height: 30
-                            width: Math.min(mediaCol.width, pTabTxt.implicitWidth + 18)
+                            implicitWidth: pTabTxt.implicitWidth + 18
                             radius: 8
                             color: isSel ? mediaLoader.shell.colPrimary : mediaLoader.shell.colGlassSubtle
 
                             Text {
                                 id: pTabTxt
                                 anchors.centerIn: parent
-                                width: Math.min(implicitWidth, parent.width - 14)
                                 text: mediaLoader.shell.playerGlyph(modelData) + " " + (modelData.identity || "Player")
                                 color: isSel ? mediaLoader.shell.colOnPrimary : mediaLoader.shell.colText
                                 font.family: mediaLoader.shell.fontMono
                                 font.pixelSize: 13
                                 font.bold: isSel
-                                elide: Text.ElideRight
                                 textFormat: Text.PlainText
                             }
 
