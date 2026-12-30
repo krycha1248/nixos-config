@@ -304,7 +304,7 @@ Scope {
 
         notif.tracked = true
 
-        const active = notifServer.trackedNotifications.values
+        const active = notifServer.trackedNotifications.values.slice()
         if (active.length > 5) {
             for (let i = 0; i < active.length && notifServer.trackedNotifications.values.length > 5; i++) {
                 const candidate = active[i]

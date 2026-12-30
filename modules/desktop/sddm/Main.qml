@@ -174,8 +174,6 @@ Item {
             root.pendingAction = "";
             if (act === "login")
                 sddm.login(root.currentUser, passwordInput.text, root.currentSessionIndex);
-            else if (act === "suspend")
-                sddm.suspend();
             else if (act === "reboot")
                 sddm.reboot();
             else if (act === "power")

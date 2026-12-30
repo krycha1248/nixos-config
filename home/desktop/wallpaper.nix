@@ -61,6 +61,8 @@ let
       local LIVE="$2"
 
       ${pkgs.coreutils}/bin/mkdir -p "$CACHE_DIR"
+      exec 9>"$CACHE_DIR/apply.lock"
+      ${pkgs.util-linux}/bin/flock 9
       ${pkgs.coreutils}/bin/ln -sfn "$WALLPAPER" "$CURRENT_LINK"
 
       # Pre-blur lockscreen wallpaper for Quickshell lockscreen (atomic write)

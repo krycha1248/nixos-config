@@ -131,6 +131,7 @@ LazyLoader {
                                 font.family: mediaLoader.shell.fontMono
                                 font.pixelSize: 13
                                 font.bold: isSel
+                                textFormat: Text.PlainText
                             }
 
                             MouseArea {

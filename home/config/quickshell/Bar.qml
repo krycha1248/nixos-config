@@ -297,6 +297,10 @@ Variants {
                             SequentialAnimation on opacity {
                                 running: barVariants.shell.isRecording
                                 loops: Animation.Infinite
+                                onRunningChanged: {
+                                    if (!running)
+                                        recDot.opacity = 1.0
+                                }
                                 NumberAnimation { to: 0.25; duration: 600; easing.type: Easing.InOutSine }
                                 NumberAnimation { to: 1.0;  duration: 600; easing.type: Easing.InOutSine }
                             }
