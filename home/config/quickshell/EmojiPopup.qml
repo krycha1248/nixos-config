@@ -197,13 +197,17 @@ LazyLoader {
         ]
 
         readonly property var filteredEmojis: {
-            const q = query.trim().toLowerCase()
-            if (q.length === 0)
+            const raw = query.trim().toLowerCase()
+            if (raw.length === 0)
                 return emojiList
+            const q = raw
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/ł/g, "l")
             const out = []
             for (let i = 0; i < emojiList.length; i++) {
                 const it = emojiList[i]
-                if (it.n.indexOf(q) !== -1 || it.e === q)
+                if (it.n.indexOf(q) !== -1 || it.e === raw)
                     out.push(it)
             }
             return out

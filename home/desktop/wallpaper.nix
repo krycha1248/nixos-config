@@ -63,11 +63,16 @@ let
       ${pkgs.coreutils}/bin/mkdir -p "$CACHE_DIR"
       ${pkgs.coreutils}/bin/ln -sfn "$WALLPAPER" "$CURRENT_LINK"
 
-      # Pre-blur lockscreen wallpaper for Quickshell lockscreen
-      ${pkgs.imagemagick}/bin/magick "$WALLPAPER" \
+      # Pre-blur lockscreen wallpaper for Quickshell lockscreen (atomic write)
+      local LOCK_TMP="$CACHE_DIR/lock-wallpaper.tmp.$$.jpg"
+      if ${pkgs.imagemagick}/bin/magick "$WALLPAPER" \
         -resize 1920x1080^ -gravity center -extent 1920x1080 \
         -blur 0x12 -modulate 82,100,100 -brightness-contrast 0x-6 \
-        -quality 90 "$CACHE_DIR/lock-wallpaper.jpg" 2>/dev/null || true
+        -quality 90 "$LOCK_TMP" 2>/dev/null; then
+        ${pkgs.coreutils}/bin/mv -f "$LOCK_TMP" "$CACHE_DIR/lock-wallpaper.jpg"
+      else
+        ${pkgs.coreutils}/bin/rm -f "$LOCK_TMP"
+      fi
 
       local FULL_LUMA CLOCK_LUMA TOP_STRIP_MAX WALL_LIGHT TOP_BRIGHT
       FULL_LUMA=$(${pkgs.imagemagick}/bin/magick "$WALLPAPER" -resize 128x128 -colorspace Gray -format "%[fx:int(mean*100)]" info: 2>/dev/null || echo 20)
@@ -99,7 +104,9 @@ let
         TOP_BRIGHT=false
       fi
 
-      printf '{"top_bright": %s, "bar_mode": "%s"}\n' "$TOP_BRIGHT" "$BAR_MODE" > "$CACHE_DIR/quickshell-mode.json"
+      local MODE_TMP="$CACHE_DIR/quickshell-mode.json.tmp.$$"
+      printf '{"top_bright": %s, "bar_mode": "%s"}\n' "$TOP_BRIGHT" "$BAR_MODE" > "$MODE_TMP"
+      ${pkgs.coreutils}/bin/mv -f "$MODE_TMP" "$CACHE_DIR/quickshell-mode.json"
 
       # Update dynamic Papirus-Matugen folder icons (always dark variant)
       if [ -f "$CACHE_DIR/folder-colors.env" ]; then
@@ -254,7 +261,8 @@ EOF
       split("\n")
       | map(select(length > 0) | split("\t") | {path: .[0], name: .[1], current: (.[2] == "true")})
       | unique_by(.path)
-    ' > "$CACHE_DIR/wallpapers.json"
+    ' > "$CACHE_DIR/wallpapers.json.tmp.$$"
+    ${pkgs.coreutils}/bin/mv -f "$CACHE_DIR/wallpapers.json.tmp.$$" "$CACHE_DIR/wallpapers.json"
 
     exec ${pkgs.quickshell}/bin/qs ipc -p "$HOME/.config/quickshell" call shell togglePicker
   '';

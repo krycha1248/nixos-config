@@ -14,13 +14,17 @@ LazyLoader {
 
         property int viewYear: calLoader.shell.now.getFullYear()
         property int viewMonth: calLoader.shell.now.getMonth() // 0..11
+        readonly property string todayKey: Qt.formatDate(calLoader.shell.now, "yyyy-MM-dd")
 
         readonly property var monthCells: {
             const first = new Date(viewYear, viewMonth, 1)
             const startOffset = (first.getDay() + 6) % 7 // Monday = 0
             const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate()
             const prevDays = new Date(viewYear, viewMonth, 0).getDate()
-            const today = calLoader.shell.now
+            const tParts = todayKey.split("-")
+            const todayY = Number(tParts[0])
+            const todayM = Number(tParts[1]) - 1
+            const todayD = Number(tParts[2])
             const cells = []
             for (let i = 0; i < 42; i++) {
                 let day, inMonth = true, cellYear = viewYear, cellMonth = viewMonth
@@ -38,9 +42,9 @@ LazyLoader {
                     day = i - startOffset + 1
                 }
                 const isToday = inMonth
-                    && cellYear === today.getFullYear()
-                    && cellMonth === today.getMonth()
-                    && day === today.getDate()
+                    && cellYear === todayY
+                    && cellMonth === todayM
+                    && day === todayD
                 cells.push({ day: day, inMonth: inMonth, isToday: isToday })
             }
             return cells
