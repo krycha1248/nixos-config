@@ -17,6 +17,13 @@ LazyLoader {
             ? menuStack[menuStack.length - 1].handle
             : trayMenuLoader.shell.activeTrayMenu
 
+        function cleanLabel(s) {
+            return String(s || "")
+                .replace(/&&/g, "\u0001")
+                .replace(/&([^\s])/g, "$1")
+                .replace(/\u0001/g, "&")
+        }
+
         Connections {
             target: trayMenuLoader.shell
             function onActiveTrayMenuChanged() {
@@ -42,7 +49,7 @@ LazyLoader {
         }
 
         implicitWidth: 224
-        implicitHeight: Math.max(40, menuCol.implicitHeight + 16)
+        implicitHeight: Math.min(Math.max(40, menuCol.implicitHeight + 16), screen ? screen.height - 64 : 600)
         color: "transparent"
         exclusionMode: ExclusionMode.Normal
         exclusiveZone: 0
@@ -72,13 +79,18 @@ LazyLoader {
                 }
             }
 
-            ColumnLayout {
-                id: menuCol
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
+            Flickable {
+                anchors.fill: parent
                 anchors.margins: 6
-                spacing: 2
+                contentWidth: width
+                contentHeight: menuCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                ColumnLayout {
+                    id: menuCol
+                    width: parent.width
+                    spacing: 2
 
                 // Back button when inside a submenu
                 Rectangle {
@@ -209,7 +221,7 @@ LazyLoader {
                                 // Label
                                 Text {
                                     Layout.fillWidth: true
-                                    text: (entryWrap.modelData.text || "").replace(/&(.)/g, "$1")
+                                    text: trayMenuWin.cleanLabel(entryWrap.modelData.text)
                                     color: entryWrap.modelData.enabled
                                         ? trayMenuLoader.shell.colText
                                         : Qt.rgba(trayMenuLoader.shell.colMuted.r, trayMenuLoader.shell.colMuted.g, trayMenuLoader.shell.colMuted.b, 0.50)
@@ -240,7 +252,7 @@ LazyLoader {
                                         return
                                     if (entry.hasChildren) {
                                         const next = trayMenuWin.menuStack.slice()
-                                        next.push({ handle: entry, title: (entry.text || "").replace(/&(.)/g, "$1") })
+                                        next.push({ handle: entry, title: trayMenuWin.cleanLabel(entry.text) })
                                         trayMenuWin.menuStack = next
                                     } else {
                                         entry.triggered()
@@ -251,6 +263,7 @@ LazyLoader {
                         }
                     }
                 }
+            }
             }
         }
     }

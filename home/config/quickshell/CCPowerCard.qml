@@ -46,11 +46,16 @@ Rectangle {
             spacing: 8
 
             Repeater {
-                model: [
-                    { id: PowerProfile.PowerSaver, label: "Saver", icon: "󰌪" },
-                    { id: PowerProfile.Balanced, label: "Balanced", icon: "󰾅" },
-                    { id: PowerProfile.Performance, label: "Perf", icon: "󰓅" }
-                ]
+                model: PowerProfiles.hasPerformanceProfile
+                    ? [
+                        { id: PowerProfile.PowerSaver, label: "Saver", icon: "󰌪" },
+                        { id: PowerProfile.Balanced, label: "Balanced", icon: "󰾅" },
+                        { id: PowerProfile.Performance, label: "Perf", icon: "󰓅" }
+                    ]
+                    : [
+                        { id: PowerProfile.PowerSaver, label: "Saver", icon: "󰌪" },
+                        { id: PowerProfile.Balanced, label: "Balanced", icon: "󰾅" }
+                    ]
                 delegate: Rectangle {
                     required property var modelData
                     readonly property bool isSel: PowerProfiles.profile === modelData.id

@@ -369,9 +369,12 @@ ShellRoot {
     function cyclePowerProfile() {
         const cur = PowerProfiles.profile
         let next = PowerProfile.Balanced
-        if (cur === PowerProfile.PowerSaver) next = PowerProfile.Balanced
-        else if (cur === PowerProfile.Balanced) next = PowerProfile.Performance
-        else next = PowerProfile.PowerSaver
+        if (cur === PowerProfile.PowerSaver)
+            next = PowerProfile.Balanced
+        else if (cur === PowerProfile.Balanced && PowerProfiles.hasPerformanceProfile)
+            next = PowerProfile.Performance
+        else
+            next = PowerProfile.PowerSaver
         PowerProfiles.profile = next
     }
 
@@ -427,7 +430,7 @@ ShellRoot {
     }
 
     function focusWindowOnWorkspace(ws, toplevel) {
-        if (ws)
+        if (ws && ws.id > 0)
             focusWorkspace(ws)
         if (!toplevel || !toplevel.address)
             return
@@ -886,6 +889,7 @@ ShellRoot {
         id: listFile
 
         path: Quickshell.env("HOME") + "/.cache/matugen/wallpapers.json"
+        printErrors: false
 
         onLoaded: {
             try {

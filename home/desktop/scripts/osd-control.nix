@@ -180,7 +180,7 @@ pkgs.writeShellScriptBin "osd-control" ''
     brightness-down)
       if has_backlight; then
         # Keep minimum 5% so holding BrightnessDown never turns the display too dark.
-        MAX=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight max)
+        MAX=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight max | ${pkgs.coreutils}/bin/head -n 1)
         MIN=$(( MAX * 5 / 100 ))
         [ "$MIN" -lt 1 ] && MIN=1
         ${pkgs.brightnessctl}/bin/brightnessctl -c backlight --min-value="$MIN" set 5%- >/dev/null

@@ -864,7 +864,8 @@ Scope {
             onImplicitHeightChanged: notifRoot.setNotifHeight(modelData.id, implicitHeight)
             Component.onCompleted: notifRoot.setNotifHeight(modelData.id, implicitHeight)
             Component.onDestruction: {
-                delete notifRoot.notifHeights[modelData.id]
+                if (modelData)
+                    delete notifRoot.notifHeights[modelData.id]
                 notifRoot.notifLayoutVersion += 1
             }
 

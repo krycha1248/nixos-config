@@ -5,23 +5,25 @@
 -- ---------- Monitors (base fallback) ----------
 -- Used until hyprmoncfg applies a saved layout (loaded at the end of this file).
 
-local function has_internal_panel()
+local function find_internal_panel()
     for i = 0, 3 do
-        local f = io.open("/sys/class/drm/card" .. i .. "-eDP-1/status", "r")
-        if f then
-            f:close()
-            return true
+        for _, conn in ipairs({ "eDP-1", "eDP-2", "LVDS-1" }) do
+            local f = io.open("/sys/class/drm/card" .. i .. "-" .. conn .. "/status", "r")
+            if f then
+                f:close()
+                return conn
+            end
         end
     end
-    return false
+    return nil
 end
 
-local laptop_panel = has_internal_panel()
+local laptop_panel = find_internal_panel()
 
--- eDP-1 — main display (laptops only)
+-- Internal panel — main display (laptops only)
 if laptop_panel then
     hl.monitor({
-        output   = "eDP-1",
+        output   = laptop_panel,
         mode     = "preferred",
         position = "auto",
         scale    = 1.2,
@@ -36,7 +38,7 @@ hl.monitor({
     scale    = 1.0,
 })
 
--- Fallback — on laptops mirror eDP-1 for unknown outputs (e.g. HDMI projector);
+-- Fallback — on laptops mirror internal panel for unknown outputs (e.g. HDMI projector);
 -- on desktops use independent auto-positioned outputs.
 if laptop_panel then
     hl.monitor({
@@ -44,7 +46,7 @@ if laptop_panel then
         mode     = "preferred",
         position = "auto",
         scale    = 1.0,
-        mirror   = "eDP-1",
+        mirror   = laptop_panel,
     })
 else
     hl.monitor({

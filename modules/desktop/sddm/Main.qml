@@ -191,19 +191,6 @@ Item {
         NumberAnimation { target: passwordBox; property: "shakeOffset"; to:   0; duration: 46; easing.type: Easing.OutQuad }
     }
 
-    // Subtle border pulse while authenticating
-    SequentialAnimation {
-        id: checkPulseAnim
-        running: root.isChecking
-        loops: Animation.Infinite
-        onRunningChanged: {
-            if (!running)
-                passwordBox.pulseAlpha = 1.0;
-        }
-        NumberAnimation { target: passwordBox; property: "pulseAlpha"; to: 0.45; duration: 420; easing.type: Easing.InOutSine }
-        NumberAnimation { target: passwordBox; property: "pulseAlpha"; to: 1.0;  duration: 420; easing.type: Easing.InOutSine }
-    }
-
     Item {
         id: uiLayer
         anchors.fill: parent
@@ -304,7 +291,6 @@ Item {
         Rectangle {
             id: passwordBox
             property real shakeOffset: 0
-            property real pulseAlpha: 1.0
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.horizontalCenterOffset: shakeOffset
@@ -315,7 +301,6 @@ Item {
             radius: 27
             color: root.colSurfaceInner
             scale: root.isChecking ? 0.985 : 1.0
-            opacity: pulseAlpha
             border.width: 2
             border.color: root.isFailed
                 ? root.colError
