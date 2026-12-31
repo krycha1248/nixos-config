@@ -12,8 +12,8 @@ LazyLoader {
     PanelWindow {
         id: calWin
 
-        property int viewYear: calLoader.shell.now.getFullYear()
-        property int viewMonth: calLoader.shell.now.getMonth() // 0..11
+        property int viewYear: new Date().getFullYear()
+        property int viewMonth: new Date().getMonth() // 0..11
         readonly property string todayKey: Qt.formatDate(calLoader.shell.now, "yyyy-MM-dd")
 
         readonly property var monthCells: {

@@ -8,6 +8,17 @@ Rectangle {
     required property var sinks
     required property var sources
     required property var cardProfiles
+    readonly property bool multiCardProfiles: {
+        let firstId = -1
+        for (let i = 0; i < cardProfiles.length; i++) {
+            const cid = cardProfiles[i].cardId
+            if (firstId < 0)
+                firstId = cid
+            else if (cid !== firstId)
+                return true
+        }
+        return false
+    }
 
     signal selectProfile(int cardId, int profileIndex)
 
@@ -39,7 +50,7 @@ Rectangle {
             model: root.sinks
             delegate: Rectangle {
                 required property var modelData
-                readonly property bool isDef: Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id
+                readonly property bool isDef: !!(Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.id === modelData.id)
                 Layout.fillWidth: true
                 height: 32
                 radius: 8
@@ -94,7 +105,7 @@ Rectangle {
             model: root.sources
             delegate: Rectangle {
                 required property var modelData
-                readonly property bool isDef: Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.id === modelData.id
+                readonly property bool isDef: !!(Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.id === modelData.id)
                 Layout.fillWidth: true
                 height: 32
                 radius: 8
@@ -170,7 +181,9 @@ Rectangle {
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: modelData.description || modelData.name
+                        text: (root.multiCardProfiles && modelData.cardName)
+                            ? (modelData.cardName + " — " + (modelData.description || modelData.name))
+                            : (modelData.description || modelData.name)
                         color: root.shell.colText
                         font.family: root.shell.fontSans
                         font.pixelSize: 12

@@ -7,6 +7,7 @@ Rectangle {
     id: root
     required property var shell
     required property var networks
+    property bool hasWifi: true
 
     visible: shell.ccSection === "network"
     Layout.fillWidth: true
@@ -61,7 +62,15 @@ Rectangle {
         }
 
         Text {
-            visible: !Networking.wifiEnabled
+            visible: !root.hasWifi
+            text: "No Wi-Fi adapter"
+            color: root.shell.colMuted
+            font.family: root.shell.fontSans
+            font.pixelSize: 12
+        }
+
+        Text {
+            visible: root.hasWifi && !Networking.wifiEnabled
             text: "Wi-Fi is turned off"
             color: root.shell.colMuted
             font.family: root.shell.fontSans
@@ -69,7 +78,7 @@ Rectangle {
         }
 
         Text {
-            visible: Networking.wifiEnabled && root.networks.length === 0
+            visible: root.hasWifi && Networking.wifiEnabled && root.networks.length === 0
             text: "Scanning for networks..."
             color: root.shell.colMuted
             font.family: root.shell.fontSans
@@ -77,7 +86,7 @@ Rectangle {
         }
 
         Repeater {
-            model: Networking.wifiEnabled ? root.networks : []
+            model: (root.hasWifi && Networking.wifiEnabled) ? root.networks : []
             delegate: Rectangle {
                 required property var modelData
                 Layout.fillWidth: true

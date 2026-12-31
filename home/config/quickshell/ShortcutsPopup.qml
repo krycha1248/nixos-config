@@ -510,7 +510,10 @@ LazyLoader {
 
                                 Component.onCompleted: forceActiveFocus()
 
-                                onTextChanged: shortcutsWin.query = text
+                                onTextChanged: {
+                                    shortcutsWin.query = text
+                                    shortcutsList.positionViewAtBeginning()
+                                }
 
                                 Keys.onEscapePressed: shortcutsLoader.shell.closePopups()
                                 Keys.onUpPressed: shortcutsList.scrollBy(-40)
@@ -562,6 +565,15 @@ LazyLoader {
 
                     ScrollBar.vertical: ScrollBar {
                         policy: ScrollBar.AsNeeded
+                    }
+
+                    Text {
+                        visible: shortcutsWin.filteredRows.length === 0
+                        anchors.centerIn: parent
+                        text: "No matching shortcuts"
+                        color: shortcutsLoader.shell.colMuted
+                        font.family: shortcutsLoader.shell.fontSans
+                        font.pixelSize: 14
                     }
 
                     delegate: Item {

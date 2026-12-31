@@ -29,7 +29,10 @@ syntax on
 
 filetype plugin indent on
 
-autocmd BufNewFile,BufRead *.pro set filetype=sh
+augroup ProFiletype
+  autocmd!
+  autocmd BufNewFile,BufRead *.pro set filetype=sh
+augroup END
 
 
 " ============================================================

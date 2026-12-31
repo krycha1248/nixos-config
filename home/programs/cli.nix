@@ -63,7 +63,7 @@
       "--alias"
       "fuck"
       "--prompt-prefix"
-      "❯ "
+      "'❯ '"
       "--nocnf"
     ];
   };

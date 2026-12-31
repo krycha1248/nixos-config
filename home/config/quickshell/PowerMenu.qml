@@ -118,6 +118,8 @@ LazyLoader {
                 event.accepted = true
             }
             Keys.onPressed: event => {
+                if (event.modifiers !== Qt.NoModifier)
+                    return
                 if (event.key === Qt.Key_L) { powerWin.runAction("lock"); event.accepted = true }
                 else if (event.key === Qt.Key_E) { powerWin.runAction("logout"); event.accepted = true }
                 else if (event.key === Qt.Key_S) { powerWin.runAction("suspend"); event.accepted = true }

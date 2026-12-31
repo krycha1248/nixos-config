@@ -25,7 +25,7 @@ let
       ${pkgs.util-linux}/bin/runuser -u "$user" -- ${pkgs.coreutils}/bin/env \
         DBUS_SESSION_BUS_ADDRESS="unix:path=$ud/bus" \
         ${pkgs.libnotify}/bin/notify-send \
-        -u "$urgency" -a BorgBackup -t "$timeout" "$title" "$body"
+        -u "$urgency" -a BorgBackup -t "$timeout" -- "$title" "$body"
     done
     exit 0
   '';
@@ -114,14 +114,16 @@ in
           ExecStart =
             let
               notifyScript = pkgs.writeShellScript "borg-notify-failure" ''
-                if ${pkgs.iputils}/bin/ping -c1 -W2 ${borgHost} >/dev/null 2>&1; then
-                  ${notifyAll} critical 0 \
-                    "Backup failed" \
-                    "Unit: $1 — see journalctl -u $1"
-                else
+                marker="/run/borg-notify/$1.unreachable"
+                if [ -f "$marker" ]; then
+                  ${pkgs.coreutils}/bin/rm -f "$marker"
                   ${notifyAll} normal 10000 \
                     "Backup skipped" \
                     "${borgHost} unreachable — will retry on next scheduled run"
+                else
+                  ${notifyAll} critical 0 \
+                    "Backup failed" \
+                    "Unit: $1 — see journalctl -u $1"
                 fi
               '';
             in
@@ -153,15 +155,22 @@ in
             onFailure = [ "borg-notify-failure@%N.service" ];
             onSuccess = [ "borg-notify-success@%N.service" ];
 
-            serviceConfig.TimeoutStartSec = "2h";
+            serviceConfig = {
+              TimeoutStartSec = "2h";
+              RuntimeDirectory = "borg-notify";
+              RuntimeDirectoryPreserve = "yes";
+            };
 
             preStart = lib.mkBefore ''
+              marker="/run/borg-notify/borgbackup-job-${name}.unreachable"
+              ${pkgs.coreutils}/bin/rm -f "$marker"
               echo "Waiting for network (${borgHost})..."
               tries=60
               until ${pkgs.iputils}/bin/ping -c1 -W2 ${borgHost} >/dev/null 2>&1; do
                 tries=$((tries - 1))
                 if [ "$tries" -le 0 ]; then
                   echo "Network unreachable: ${borgHost}" >&2
+                  ${pkgs.coreutils}/bin/touch "$marker"
                   exit 1
                 fi
                 ${pkgs.coreutils}/bin/sleep 5
