@@ -496,7 +496,7 @@ LazyLoader {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 64
                                 radius: ccLoader.shell.radiusCard
-                                readonly property bool isOn: Networking.wifiEnabled || ccLoader.shell.wiredConnected
+                                readonly property bool isOn: ccLoader.shell.wiredConnected || (ccWin.wifiDevice !== null && Networking.wifiEnabled)
                                 color: isOn
                                     ? Qt.rgba(ccLoader.shell.colPrimary.r, ccLoader.shell.colPrimary.g, ccLoader.shell.colPrimary.b, 0.24)
                                     : ccLoader.shell.colGlassSubtle
@@ -518,7 +518,7 @@ LazyLoader {
                                             spacing: 12
 
                                             Text {
-                                                text: ccLoader.shell.wiredConnected ? "󰈀" : (Networking.wifiEnabled ? "󰤨" : "󰤭")
+                                                text: ccLoader.shell.wiredConnected ? "󰈀" : ((ccWin.wifiDevice !== null && Networking.wifiEnabled) ? "󰤨" : "󰤭")
                                                 color: wifiTile.isOn ? ccLoader.shell.colPrimary : ccLoader.shell.colMuted
                                                 font.family: ccLoader.shell.fontMono
                                                 font.pixelSize: 21
