@@ -43,6 +43,7 @@ ShellRoot {
     property bool fprintRetryable: false
     property bool isSuspending: false
     property bool dpmsOff: false
+    property bool waitingDpmsUnlock: false
     property real lastWakeAttemptMs: 0
 
     function startFprint() {
@@ -170,12 +171,15 @@ ShellRoot {
             pam.abort()
 
         if (wasDpmsOff) {
-            // Skip fade-out animation while outputs are powered off so Qt's render
-            // thread never blocks waiting for wl_surface.frame before unlocking.
-            sessionLock.locked = false
-            setDpms("on")
-            quitTimer.interval = 150
-            quitTimer.restart()
+            // Wake outputs synchronously via hyprctl first; its exit guarantees Hyprland has
+            // completed the DPMS-on DRM commit before we destroy WlSessionLockSurface.
+            waitingDpmsUnlock = true
+            dpmsUnlockProc.command = [
+                "/run/current-system/sw/bin/hyprctl",
+                "dispatch",
+                Hyprland.usingLua ? 'hl.dsp.dpms({ action = "on" })' : "dpms on"
+            ]
+            dpmsUnlockProc.running = true
         } else {
             animateUnlock = true
             unlockFinishTimer.start()
@@ -214,6 +218,19 @@ ShellRoot {
             sessionLock.locked = false
             quitTimer.interval = 100
             quitTimer.restart()
+        }
+    }
+
+    // Wait for Hyprland's synchronous DPMS-on IPC reply before releasing WlSessionLock
+    Process {
+        id: dpmsUnlockProc
+        onRunningChanged: {
+            if (!running && root.waitingDpmsUnlock) {
+                root.waitingDpmsUnlock = false
+                sessionLock.locked = false
+                quitTimer.interval = 100
+                quitTimer.restart()
+            }
         }
     }
 
