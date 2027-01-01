@@ -263,7 +263,7 @@ ShellRoot {
         ]
 
         onExited: (exitCode, exitStatus) => {
-            if (mediaCheckProc.cancelled || exitStatus !== Process.NormalExit)
+            if (mediaCheckProc.cancelled || exitStatus !== 0)
                 return
             if (root.isUnlocking || root.isSuspending || root.dpmsOff)
                 return
