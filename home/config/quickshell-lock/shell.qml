@@ -445,6 +445,8 @@ ShellRoot {
     }
 
     Component.onCompleted: {
+        // Trigger lazy Hyprland IPC init immediately so Hyprland.usingLua is resolved before DPMS fires.
+        void Hyprland.usingLua
         startFprint()
         dpmsTimer.restart()
     }
